@@ -2584,7 +2584,14 @@
         const libMatch = getLibExercise(currentEx.id);
         const sugBox = document.getElementById("swapSuggestionsBox");
         if (libMatch && Array.isArray(libMatch.alternatives) && libMatch.alternatives.length > 0) {
-          const btns = libMatch.alternatives
+          // Samla alternativ + se till att grundövningar i samma grupp alltid går att växla tillbaka till
+          const altIds = [...libMatch.alternatives];
+          EXERCISE_LIBRARY.forEach((item) => {
+            if (item.id !== libMatch.id && Array.isArray(item.alternatives) && item.alternatives.includes(libMatch.id) && !altIds.includes(item.id)) {
+              altIds.push(item.id);
+            }
+          });
+          const btns = altIds
             .map((altId) => getLibExercise(altId))
             .filter(Boolean)
             .map(
@@ -2608,29 +2615,31 @@
       }
 
       function renderSwapLibrary() {
-        const cats = ["Alla", "Ben", "Rygg", "Bröst", "Axlar", "Armar", "Bål"];
-        const pills = document.getElementById("swapCategoryPills");
-        pills.innerHTML = cats
+        const categories = ["Alla", "Ben", "Rygg", "Bröst", "Axlar", "Armar", "Bål"];
+        const catWrap = document.getElementById("swapCategoryPills");
+        catWrap.innerHTML = categories
           .map(
-            (c) =>
-              `<button type="button" class="ex-nav-chip ${swapContext.selectedCategory === c ? "current" : ""}" data-swap-cat="${c}">${c}</button>`
+            (cat) =>
+              `<button type="button" class="mini-btn ${swapContext.selectedCategory === cat ? "emerald-tint" : ""}" style="${
+                swapContext.selectedCategory === cat ? "background: var(--emerald-dim); border-color: var(--emerald); color: var(--emerald-text);" : ""
+              }" data-swap-cat="${cat}">${cat}</button>`
           )
           .join("");
 
-        const list = document.getElementById("swapLibraryList");
-        const filtered = EXERCISE_LIBRARY.filter(
-          (e) => swapContext.selectedCategory === "Alla" || e.cat === swapContext.selectedCategory
-        );
+        const list =
+          swapContext.selectedCategory === "Alla"
+            ? EXERCISE_LIBRARY
+            : EXERCISE_LIBRARY.filter((e) => e.cat === swapContext.selectedCategory);
 
-        list.innerHTML = filtered
+        document.getElementById("swapLibraryList").innerHTML = list
           .map(
-            (e) => `
-            <button type="button" class="choice-card" style="padding: 9px 12px; margin-bottom: 6px;" data-pick-lib="${e.id}">
+            (item) => `
+            <button type="button" class="choice-card" style="padding: 9px 12px; margin-bottom: 6px;" data-pick-lib="${item.id}">
               <div>
-                <div style="font-weight: 700; font-size: 0.88rem;">${e.name}</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted);">${e.cat}</div>
+                <div style="font-weight: 800; font-size: 0.88rem;">${item.name}</div>
+                <div style="font-size: 0.72rem; color: var(--text-muted);">${item.cat}</div>
               </div>
-              <span style="font-size: 0.78rem; color: var(--emerald-text); font-weight: 700;">Välj</span>
+              <span style="font-size: 0.76rem; color: var(--emerald-text); font-weight: 700;">Välj &rarr;</span>
             </button>
           `
           )
@@ -2646,30 +2655,31 @@
         }
         const pickBtn = e.target.closest("[data-pick-lib]");
         if (pickBtn) {
-          const lib = getLibExercise(pickBtn.dataset.pickLib);
-          if (lib) {
-            swapContext.chosenLibObj = lib;
-            document.getElementById("swapChosenName").textContent = lib.name;
+          const libObj = getLibExercise(pickBtn.dataset.pickLib);
+          if (libObj) {
+            swapContext.chosenLibObj = libObj;
+            document.getElementById("swapChosenName").textContent = libObj.name;
             document.getElementById("swapConfirmPanel").style.display = "block";
           }
         }
       });
 
       document.getElementById("swapCustomSelectBtn").addEventListener("click", () => {
-        const rawName = document.getElementById("swapCustomNameInput").value.trim();
-        if (!rawName) {
-          showToast("Skriv in ett namn på övningen först.");
+        const val = document.getElementById("swapCustomNameInput").value.trim();
+        if (!val) {
+          showToast("Skriv in namnet på övningen först.");
           return;
         }
+        const customId = "custom_" + val.toLowerCase().replace(/[^a-z0-9åäö]/g, "_");
         swapContext.chosenLibObj = {
-          id: "custom_" + rawName.toLowerCase().replace(/[^a-z0-9åäö]+/g, "_"),
-          name: rawName,
+          id: customId,
+          name: val,
           cat: "Egen",
           defaultWeight: 20,
           unit: "reps",
           tip: ""
         };
-        document.getElementById("swapChosenName").textContent = rawName;
+        document.getElementById("swapChosenName").textContent = val;
         document.getElementById("swapConfirmPanel").style.display = "block";
       });
 
@@ -2678,42 +2688,30 @@
         if (!chosen) return;
 
         const day = state.program.days[swapContext.dayIdx];
-        const templateEx = day.exercises[swapContext.exIdx];
 
-        const updatedTemplate = makeProgramEx(
-          chosen.id,
-          templateEx.sets,
-          templateEx.minReps,
-          templateEx.maxReps,
-          templateEx.restSec,
-          {
-            name: chosen.name,
-            unit: chosen.unit || "reps",
-            defaultWeight: chosen.defaultWeight || 20,
-            isCore: templateEx.isCore,
-            supersetGroup: templateEx.supersetGroup,
-            tip: chosen.tip || ""
-          }
-        );
-
-        // Om permanent eller om bytet görs i lobbyn uppdateras schemat
-        if (permanent || swapContext.mode === "lobby") {
-          day.exercises[swapContext.exIdx] = updatedTemplate;
-        }
-
-        // Om vi är inne i ett aktivt pass uppdateras även det pågående passets övning med separata viktkurvor!
         if (swapContext.mode === "active" && state.activeSession) {
-          const prog = computeProgressionTarget(updatedTemplate);
+          const targetEx = state.activeSession.exercises[swapContext.exIdx];
+          const template = makeProgramEx(
+            chosen.id,
+            targetEx.sets.length,
+            targetEx.minReps,
+            targetEx.maxReps,
+            targetEx.restSec,
+            {
+              name: chosen.name,
+              unit: chosen.unit || targetEx.unit,
+              defaultWeight: chosen.defaultWeight,
+              tip: chosen.tip || ""
+            }
+          );
+          const prog = computeProgressionTarget(template);
+
           state.activeSession.exercises[swapContext.exIdx] = {
-            uid: updatedTemplate.uid,
-            id: updatedTemplate.id,
-            name: updatedTemplate.name,
-            minReps: updatedTemplate.minReps,
-            maxReps: updatedTemplate.maxReps,
-            restSec: updatedTemplate.restSec,
-            unit: updatedTemplate.unit,
-            supersetGroup: updatedTemplate.supersetGroup,
-            tip: updatedTemplate.tip,
+            ...targetEx,
+            id: chosen.id,
+            name: chosen.name,
+            unit: chosen.unit || targetEx.unit,
+            tip: chosen.tip || "",
             lastSummary: prog.lastSummary,
             goalSummary: prog.goalSummary,
             readyToIncrease: prog.readyToIncrease,
@@ -2724,52 +2722,251 @@
               rir: ""
             }))
           };
+
+          if (permanent && day) {
+            const progIdx = day.exercises.findIndex((item) => item.uid === targetEx.uid);
+            if (progIdx !== -1) {
+              day.exercises[progIdx] = {
+                ...day.exercises[progIdx],
+                id: chosen.id,
+                name: chosen.name,
+                unit: chosen.unit || day.exercises[progIdx].unit,
+                defaultWeight: chosen.defaultWeight,
+                tip: chosen.tip || ""
+              };
+            }
+          }
+        } else if (day && day.exercises[swapContext.exIdx]) {
+          const old = day.exercises[swapContext.exIdx];
+          day.exercises[swapContext.exIdx] = {
+            ...old,
+            id: chosen.id,
+            name: chosen.name,
+            unit: chosen.unit || old.unit,
+            defaultWeight: chosen.defaultWeight,
+            tip: chosen.tip || ""
+          };
         }
 
-        saveState();
         document.getElementById("swapModal").classList.remove("open");
+        saveState();
         renderTrainView();
-        renderSchemaEditorView();
-        showToast(
-          permanent
-            ? `Bytte permanent till ${chosen.name} i schemat.`
-            : `Bytte till ${chosen.name} för dagens pass.`
-        );
+        renderSchemaView();
+        showToast(permanent ? `Bytte ut till ${chosen.name} i schemat` : `Bytte till ${chosen.name} för dagens pass`);
       }
 
       document.getElementById("swapTodayOnlyBtn").addEventListener("click", () => executeExerciseSwap(false));
       document.getElementById("swapPermanentBtn").addEventListener("click", () => executeExerciseSwap(true));
 
       /* ======================================================================
-         10. GUIDAD 4-STEGS SCHEMABYGGARE (Onboarding + Bygg om schema)
+         10. GUIDAD 4-STEGS SCHEMABYGGARE (Onboarding & "Bygg schema")
          ====================================================================== */
       const wizardState = {
         step: 1,
-        goal: "strength",       // "strength" | "hypertrophy" | "beginner"
-        daysPerWeek: 2,         // 2 | 3 | 4
-        sessionMinutes: 60,     // 45 | 60
-        equipment: "full",      // "full" | "simple"
+        goal: "strength",
+        daysPerWeek: 2,
+        sessionMinutes: 60,
+        equipment: "full",
         spareLowerBack: true,
-        customSwaps: {}         // { oldLibId: newLibId }
+        customSwaps: {}
       };
 
-      function openWizardModal() {
-        wizardState.step = 1;
-        wizardState.goal = state.program.goal || "strength";
-        wizardState.daysPerWeek = state.program.daysPerWeek || 2;
-        wizardState.sessionMinutes = state.program.sessionMinutes || 60;
-        wizardState.spareLowerBack = state.program.spareLowerBack !== false;
-        wizardState.customSwaps = {};
-        renderWizardStep();
-        document.getElementById("wizardModal").classList.add("open");
+      function buildProgramFromWizard() {
+        const isStrength = wizardState.goal === "strength";
+        const isBeginner = wizardState.goal === "beginner";
+        const isMachinesOnly = wizardState.equipment === "machines";
+        const isHome = wizardState.equipment === "home";
+
+        const mainReps = isStrength ? [4, 6] : isBeginner ? [8, 12] : [6, 10];
+        const mainSets = isStrength ? 4 : 3;
+        const mainRest = isStrength ? 180 : 120;
+        const accReps = isStrength ? [8, 12] : [10, 15];
+
+        const resolveId = (baseId) => {
+          let id = baseId;
+          if (wizardState.spareLowerBack && id === "barbell_row") id = "chest_row";
+          if (isMachinesOnly) {
+            if (id === "squat") id = "leg_press";
+            if (id === "deadlift") id = "hip_thrust";
+            if (id === "bench") id = "chest_press_mach";
+            if (id === "ohp") id = "mach_shoulder_press";
+          } else if (isHome) {
+            if (id === "squat") id = "goblet_squat";
+            if (id === "deadlift") id = "rdl";
+            if (id === "bench") id = "db_bench";
+            if (id === "chest_row") id = "db_row";
+            if (id === "lat_pulldown") id = "db_row";
+            if (id === "ohp") id = "db_shoulder_press";
+          }
+          if (wizardState.customSwaps[id]) {
+            id = wizardState.customSwaps[id];
+          }
+          return id;
+        };
+
+        const goalLabel =
+          wizardState.goal === "strength"
+            ? "Maximal styrka"
+            : wizardState.goal === "hypertrophy"
+            ? "Styrka & muskelvolym"
+            : "Komma igång / Allround";
+
+        if (wizardState.daysPerWeek === 2) {
+          return {
+            name: `A/B ${goalLabel}`,
+            goal: wizardState.goal,
+            daysPerWeek: 2,
+            sessionMinutes: wizardState.sessionMinutes,
+            spareLowerBack: wizardState.spareLowerBack,
+            days: [
+              {
+                id: "day_A",
+                shortName: "Pass A",
+                title: "Pass A – Helkropp (Knäböj & Press)",
+                subtitle: "Underkropp fram • Horisontell press & rodd",
+                exercises: [
+                  makeProgramEx(resolveId("squat"), mainSets, mainReps[0], mainReps[1], mainRest, { isCore: true }),
+                  makeProgramEx(resolveId("bench"), mainSets, mainReps[0], mainReps[1], 150, { isCore: true }),
+                  makeProgramEx(resolveId("chest_row"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                  makeProgramEx(resolveId("ohp"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                  makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" }),
+                  makeProgramEx("triceps", 2, 10, 12, 90, { isCore: false, supersetGroup: "S1" })
+                ]
+              },
+              {
+                id: "day_B",
+                shortName: "Pass B",
+                title: "Pass B – Helkropp (Marklyft & Drag)",
+                subtitle: "Höftdominant • Lutande press & vertikalt drag",
+                exercises: [
+                  makeProgramEx(resolveId("deadlift"), 3, mainReps[0], mainReps[1], mainRest, { isCore: true }),
+                  makeProgramEx(resolveId("incline_db"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                  makeProgramEx(resolveId("lat_pulldown"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                  makeProgramEx(resolveId("hip_thrust"), 3, 8, 12, 90, { isCore: true }),
+                  makeProgramEx("lateral_raise", 2, 12, 15, 45, { isCore: false, supersetGroup: "S2" }),
+                  makeProgramEx("plank", 2, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0, supersetGroup: "S2" })
+                ]
+              }
+            ]
+          };
+        }
+
+        if (wizardState.daysPerWeek === 3) {
+          return {
+            name: `3-dagars ${goalLabel}`,
+            goal: wizardState.goal,
+            daysPerWeek: 3,
+            sessionMinutes: wizardState.sessionMinutes,
+            spareLowerBack: wizardState.spareLowerBack,
+            days: [
+              {
+                id: "day_1",
+                shortName: "Pass 1",
+                title: "Pass 1 – Helkropp A",
+                subtitle: "Knäböj • Bänkpress • Bröststödd rodd",
+                exercises: [
+                  makeProgramEx(resolveId("squat"), mainSets, mainReps[0], mainReps[1], mainRest, { isCore: true }),
+                  makeProgramEx(resolveId("bench"), mainSets, mainReps[0], mainReps[1], 150, { isCore: true }),
+                  makeProgramEx(resolveId("chest_row"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                  makeProgramEx("lateral_raise", 3, 12, 15, 60, { isCore: false })
+                ]
+              },
+              {
+                id: "day_2",
+                shortName: "Pass 2",
+                title: "Pass 2 – Helkropp B",
+                subtitle: "Marklyft • Axelpress • Latsdrag",
+                exercises: [
+                  makeProgramEx(resolveId("deadlift"), 3, mainReps[0], mainReps[1], mainRest, { isCore: true }),
+                  makeProgramEx(resolveId("ohp"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                  makeProgramEx(resolveId("lat_pulldown"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                  makeProgramEx("plank", 3, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })
+                ]
+              },
+              {
+                id: "day_3",
+                shortName: "Pass 3",
+                title: "Pass 3 – Helkropp C",
+                subtitle: "Benpress/Utfall • Lutande press • Armar",
+                exercises: [
+                  makeProgramEx(resolveId("leg_press"), 3, 8, 12, 120, { isCore: true }),
+                  makeProgramEx(resolveId("incline_db"), 3, 8, 12, 120, { isCore: true }),
+                  makeProgramEx(resolveId("seated_row"), 3, 8, 12, 90, { isCore: true }),
+                  makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" }),
+                  makeProgramEx("triceps", 2, 10, 12, 90, { isCore: false, supersetGroup: "S1" })
+                ]
+              }
+            ]
+          };
+        }
+
+        // 4 dagar: Överkropp / Underkropp
+        return {
+          name: `Över/Under ${goalLabel}`,
+          goal: wizardState.goal,
+          daysPerWeek: 4,
+          sessionMinutes: wizardState.sessionMinutes,
+          spareLowerBack: wizardState.spareLowerBack,
+          days: [
+            {
+              id: "day_upper_a",
+              shortName: "Över A",
+              title: "Överkropp A – Tung Press & Rodd",
+              subtitle: "Bänkpress • Bröststödd rodd • Axelpress",
+              exercises: [
+                makeProgramEx(resolveId("bench"), mainSets, mainReps[0], mainReps[1], 150, { isCore: true }),
+                makeProgramEx(resolveId("chest_row"), 4, accReps[0], accReps[1], 120, { isCore: true }),
+                makeProgramEx(resolveId("ohp"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" }),
+                makeProgramEx("triceps", 2, 10, 12, 90, { isCore: false, supersetGroup: "S1" })
+              ]
+            },
+            {
+              id: "day_lower_a",
+              shortName: "Under A",
+              title: "Underkropp A – Knäböjsfokus",
+              subtitle: "Knäböj • Höftlyft • Lårcurl & Bål",
+              exercises: [
+                makeProgramEx(resolveId("squat"), mainSets, mainReps[0], mainReps[1], mainRest, { isCore: true }),
+                makeProgramEx(resolveId("hip_thrust"), 3, 8, 12, 120, { isCore: true }),
+                makeProgramEx("leg_curl", 3, 10, 12, 90, { isCore: true }),
+                makeProgramEx("plank", 3, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })
+              ]
+            },
+            {
+              id: "day_upper_b",
+              shortName: "Över B",
+              title: "Överkropp B – Lutande & Lats",
+              subtitle: "Lutande press • Latsdrag • Sidolyft",
+              exercises: [
+                makeProgramEx(resolveId("incline_db"), 4, accReps[0], accReps[1], 120, { isCore: true }),
+                makeProgramEx(resolveId("lat_pulldown"), 4, accReps[0], accReps[1], 120, { isCore: true }),
+                makeProgramEx("lateral_raise", 3, 12, 15, 60, { isCore: false }),
+                makeProgramEx("face_pulls", 3, 12, 15, 60, { isCore: false })
+              ]
+            },
+            {
+              id: "day_lower_b",
+              shortName: "Under B",
+              title: "Underkropp B – Marklyftsfokus",
+              subtitle: "Marklyft • Benpress • Bål",
+              exercises: [
+                makeProgramEx(resolveId("deadlift"), 3, mainReps[0], mainReps[1], mainRest, { isCore: true }),
+                makeProgramEx(resolveId("leg_press"), 3, 8, 12, 120, { isCore: true }),
+                makeProgramEx("leg_curl", 3, 10, 12, 90, { isCore: false }),
+                makeProgramEx("ab_wheel", 3, 8, 12, 60, { isCore: false })
+              ]
+            }
+          ]
+        };
       }
 
       function renderWizardStep() {
         const s = wizardState.step;
         document.getElementById("wizStepBadge").textContent = `Steg ${s} av 4`;
-        [1, 2, 3, 4].forEach((n) => {
-          document.getElementById(`wizBar${n}`).classList.toggle("active", n <= s);
-        });
+        for (let i = 1; i <= 4; i++) {
+          document.getElementById(`wizBar${i}`).classList.toggle("active", i <= s);
+        }
 
         document.getElementById("wizBackBtn").style.visibility = s === 1 ? "hidden" : "visible";
         document.getElementById("wizNextBtn").textContent = s === 4 ? "Skapa mitt schema ✓" : "Nästa steg →";
@@ -2779,9 +2976,9 @@
         if (s === 1) {
           document.getElementById("wizardTitle").textContent = "1. Vad är ditt huvudmål?";
           const goals = [
-            { id: "strength", title: "Maximal styrka", desc: "Färre reps (4–6), tyngre vikter och 2–3 min vila mellan seten." },
-            { id: "hypertrophy", title: "Styrka & muskelvolym", desc: "Balanserat spann (6–10 reps) för både styrka och muskelmassa." },
-            { id: "beginner", title: "Komma igång / Allround", desc: "Trygga basövningar (8–12 reps) med fokus på vana och teknik." }
+            { id: "strength", title: "Maximal styrka", desc: "Tunga baslyft (4–6 reps), längre vila och tydlig viktprogression." },
+            { id: "hypertrophy", title: "Styrka & muskelvolym", desc: "Balanserat upplägg (6–10 reps) för både styrka och muskelbygge." },
+            { id: "beginner", title: "Komma igång / Allround", desc: "Trygg start (8–12 reps) med fokus på rutin, teknik och energi." }
           ];
           body.innerHTML = goals
             .map(
@@ -2789,76 +2986,92 @@
               <button type="button" class="choice-card ${wizardState.goal === g.id ? "selected" : ""}" data-wiz-goal="${g.id}">
                 <div>
                   <div style="font-weight: 800; font-size: 0.96rem;">${g.title}</div>
-                  <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">${g.desc}</div>
+                  <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">${g.desc}</div>
                 </div>
-                <span style="font-weight: 900; color: var(--emerald-text);">${wizardState.goal === g.id ? "✓" : ""}</span>
+                <span class="badge ${wizardState.goal === g.id ? "badge-emerald" : ""}">${wizardState.goal === g.id ? "Vald" : "Välj"}</span>
               </button>
             `
             )
             .join("");
         } else if (s === 2) {
-          document.getElementById("wizardTitle").textContent = "2. Hur ofta och hur länge tränar du?";
-          const freqs = [
-            { d: 2, title: "2 pass per vecka (A/B Helkropp)", desc: "Perfekt med jobb och familj – hela kroppen tränas varje vecka." },
-            { d: 3, title: "3 pass per vecka (Helkropp A/B/C)", desc: "Hög frekvens i baslyften med god återhämtning emellan." },
-            { d: 4, title: "4 pass per vecka (Över- / Underkropp)", desc: "Två överkroppspass och två underkroppspass i veckan." }
-          ];
-          const freqHtml = freqs
-            .map(
-              (f) => `
-              <button type="button" class="choice-card ${wizardState.daysPerWeek === f.d ? "selected" : ""}" data-wiz-days="${f.d}">
-                <div>
-                  <div style="font-weight: 800; font-size: 0.94rem;">${f.title}</div>
-                  <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">${f.desc}</div>
-                </div>
-                <span style="font-weight: 900; color: var(--emerald-text);">${wizardState.daysPerWeek === f.d ? "✓" : ""}</span>
-              </button>
-            `
-            )
-            .join("");
-
+          document.getElementById("wizardTitle").textContent = "2. Hur ofta & hur länge tränar du?";
           body.innerHTML = `
-            ${freqHtml}
-            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin: 10px 0 6px 0; text-transform: uppercase;">Tid per pass</div>
-            <div class="duration-toggle" style="margin-bottom:0;">
-              <button type="button" class="dur-btn ${wizardState.sessionMinutes === 45 ? "active" : ""}" data-wiz-min="45"><span>45 minuter</span><span style="font-size:0.7rem;">Kompakt fokus</span></button>
-              <button type="button" class="dur-btn ${wizardState.sessionMinutes === 60 ? "active" : ""}" data-wiz-min="60"><span>60 minuter</span><span style="font-size:0.7rem;">Fullt pass + superset</span></button>
+            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Antal pass per vecka</div>
+            ${[
+              { d: 2, title: "2 dagar / vecka (Rekommenderat A/B-schema)", desc: "Helkropp A & B med maximal återhämtning och hög styrkeutdelning." },
+              { d: 3, title: "3 dagar / vecka", desc: "Tre varierade helkroppspass med jämn fördelning." },
+              { d: 4, title: "4 dagar / vecka", desc: "Överkropp / Underkropp för mer träningsvolym." }
+            ]
+              .map(
+                (opt) => `
+                <button type="button" class="choice-card ${wizardState.daysPerWeek === opt.d ? "selected" : ""}" data-wiz-days="${opt.d}">
+                  <div>
+                    <div style="font-weight: 800; font-size: 0.92rem;">${opt.title}</div>
+                    <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px;">${opt.desc}</div>
+                  </div>
+                  <span class="badge ${wizardState.daysPerWeek === opt.d ? "badge-emerald" : ""}">${opt.d} d/v</span>
+                </button>
+              `
+              )
+              .join("")}
+
+            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin: 12px 0 6px 0; text-transform: uppercase;">Tid per pass</div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              ${[45, 60]
+                .map(
+                  (m) => `
+                  <button type="button" class="choice-card ${wizardState.sessionMinutes === m ? "selected" : ""}" data-wiz-min="${m}" style="justify-content:center; text-align:center;">
+                    <div>
+                      <div style="font-weight: 800;">~${m} minuter</div>
+                      <div style="font-size: 0.72rem; color: var(--text-muted);">${m === 45 ? "Kompakt tempo" : "Standardpass"}</div>
+                    </div>
+                  </button>
+                `
+                )
+                .join("")}
             </div>
           `;
         } else if (s === 3) {
           document.getElementById("wizardTitle").textContent = "3. Utrustning & hänsyn";
           body.innerHTML = `
-            <button type="button" class="choice-card ${wizardState.equipment === "full" ? "selected" : ""}" data-wiz-eq="full">
-              <div>
-                <div style="font-weight: 800;">Fullt gym (skivstänger, hantlar &amp; kablar)</div>
-                <div style="font-size: 0.78rem; color: var(--text-secondary);">Inkluderar knäböj, marklyft och bänkpress med stång.</div>
-              </div>
-              <span style="font-weight: 900; color: var(--emerald-text);">${wizardState.equipment === "full" ? "✓" : ""}</span>
-            </button>
-            <button type="button" class="choice-card ${wizardState.equipment === "simple" ? "selected" : ""}" data-wiz-eq="simple">
-              <div>
-                <div style="font-weight: 800;">Enklare gym (hantlar &amp; maskiner)</div>
-                <div style="font-size: 0.78rem; color: var(--text-secondary);">Byter ut fri skivstång mot hantlar, benpress och maskiner.</div>
-              </div>
-              <span style="font-weight: 900; color: var(--emerald-text);">${wizardState.equipment === "simple" ? "✓" : ""}</span>
-            </button>
+            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Vilken utrustning har du tillgång till?</div>
+            ${[
+              { id: "full", title: "Fullt gym (Skivstång, hantlar & maskiner)", desc: "Inkluderar knäböj, marklyft och bänkpress." },
+              { id: "machines", title: "Maskiner & hantlar", desc: "Fokus på benpress, bröstpress och stabila maskinövningar." },
+              { id: "home", title: "Hemmagym (Hantlar & kroppsvikt)", desc: "Anpassat med goblet squat, hantelpress och enarmsrodd." }
+            ]
+              .map(
+                (eq) => `
+                <button type="button" class="choice-card ${wizardState.equipment === eq.id ? "selected" : ""}" data-wiz-eq="${eq.id}">
+                  <div>
+                    <div style="font-weight: 800; font-size: 0.9rem;">${eq.title}</div>
+                    <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px;">${eq.desc}</div>
+                  </div>
+                </button>
+              `
+              )
+              .join("")}
 
-            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);">
-              <button type="button" class="choice-card ${wizardState.spareLowerBack ? "selected" : ""}" id="wizToggleBackBtn" style="margin-bottom:0;">
-                <div>
-                  <div style="font-weight: 800; color: var(--amber-text);">Spara ländryggen (Rekommenderas)</div>
-                  <div style="font-size: 0.78rem; color: var(--text-secondary);">Prioriterar bröststödd rodd och höftlyft för att avlasta ländryggen inför marklyft.</div>
-                </div>
-                <span style="font-weight: 900; color: var(--emerald-text);">${wizardState.spareLowerBack ? "PÅ" : "AV"}</span>
-              </button>
-            </div>
+            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin: 12px 0 6px 0; text-transform: uppercase;">Extra hänsyn</div>
+            <button type="button" class="choice-card ${wizardState.spareLowerBack ? "selected" : ""}" id="wizToggleBackBtn">
+              <div>
+                <div style="font-weight: 800; font-size: 0.9rem;">Spara ländryggen i rodd &amp; komplettering</div>
+                <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px;">Väljer bröststödd rodd och höftlyft så att ländryggen är fräsch till tunga lyft.</div>
+              </div>
+              <span class="badge ${wizardState.spareLowerBack ? "badge-emerald" : ""}">${wizardState.spareLowerBack ? "På" : "Av"}</span>
+            </button>
           `;
         } else if (s === 4) {
           document.getElementById("wizardTitle").textContent = "4. Favoriter & övningsval";
-          const previewProg = buildProgramFromWizard();
+          // Bygg baslistan utan customSwaps så att vi alltid känner till originalövningen för varje plats
+          const savedSwaps = { ...wizardState.customSwaps };
+          wizardState.customSwaps = {};
+          const baseProg = buildProgramFromWizard();
+          wizardState.customSwaps = savedSwaps;
+
           const uniqueMain = [];
           const seen = new Set();
-          previewProg.days.forEach((d) => {
+          baseProg.days.forEach((d) => {
             d.exercises.forEach((ex) => {
               if (!seen.has(ex.id) && ex.isCore) {
                 seen.add(ex.id);
@@ -2868,19 +3081,29 @@
           });
 
           const listHtml = uniqueMain
-            .map((ex) => {
-              const lib = getLibExercise(ex.id);
-              const altId = lib && lib.alternatives && lib.alternatives[0] ? lib.alternatives[0] : null;
+            .map((origEx) => {
+              const origLib = getLibExercise(origEx.id);
+              const altId = origLib && origLib.alternatives && origLib.alternatives[0] ? origLib.alternatives[0] : null;
               const altLib = altId ? getLibExercise(altId) : null;
+              const isSwapped = Boolean(wizardState.customSwaps[origEx.id] && altLib);
+              const activeName = isSwapped ? altLib.name : origEx.name;
+
               return `
-                <div class="lobby-ex-item" style="margin-bottom: 8px;">
-                  <div>
-                    <div style="font-weight: 800; font-size: 0.9rem;">${ex.name}</div>
-                    <div style="font-size: 0.74rem; color: var(--text-muted);">${ex.sets} × ${ex.minReps}–${ex.maxReps} ${ex.unit}</div>
+                <div class="lobby-ex-item" style="margin-bottom: 8px; ${isSwapped ? "border-color: var(--emerald); background: rgba(16, 185, 129, 0.08);" : ""}">
+                  <div style="min-width:0; flex:1;">
+                    <div style="display:flex; align-items:center; gap: 6px; flex-wrap:wrap;">
+                      <span style="font-weight: 800; font-size: 0.9rem;">${activeName}</span>
+                      ${isSwapped ? '<span class="badge badge-emerald" style="padding:2px 6px; font-size:0.65rem;">Utbytt</span>' : ""}
+                    </div>
+                    <div style="font-size: 0.74rem; color: var(--text-muted);">
+                      ${origEx.sets} × ${origEx.minReps}–${origEx.maxReps} ${origEx.unit}${isSwapped ? ` • Original: ${origEx.name}` : ""}
+                    </div>
                   </div>
                   ${
                     altLib
-                      ? `<button type="button" class="mini-btn" data-wiz-swap-from="${ex.id}" data-wiz-swap-to="${altLib.id}">Byt till ${altLib.name}</button>`
+                      ? `<button type="button" class="mini-btn" data-wiz-toggle-orig="${origEx.id}" data-wiz-toggle-alt="${altLib.id}" style="${isSwapped ? "border-color: var(--amber); color: var(--amber-text);" : ""}">
+                          ${isSwapped ? `↺ Tillbaka (${origEx.name})` : `Byt till ${altLib.name}`}
+                        </button>`
                       : ""
                   }
                 </div>
@@ -2890,7 +3113,7 @@
 
           body.innerHTML = `
             <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px;">
-              Här är dina valda basövningar. Klicka på en övning om du vill byta ut den direkt innan schemat skapas:
+              Här är dina valda basövningar. Klicka på knappen för att byta ut en övning – klicka på samma knapp igen för att byta tillbaka:
             </p>
             ${listHtml}
           `;
@@ -2927,213 +3150,29 @@
           renderWizardStep();
           return;
         }
-        const swapBtn = e.target.closest("[data-wiz-swap-from]");
-        if (swapBtn) {
-          wizardState.customSwaps[swapBtn.dataset.wizSwapFrom] = swapBtn.dataset.wizSwapTo;
+        const toggleBtn = e.target.closest("[data-wiz-toggle-orig]");
+        if (toggleBtn) {
+          const origId = toggleBtn.dataset.wizToggleOrig;
+          const altId = toggleBtn.dataset.wizToggleAlt;
+          if (wizardState.customSwaps[origId]) {
+            delete wizardState.customSwaps[origId];
+          } else {
+            wizardState.customSwaps[origId] = altId;
+          }
           renderWizardStep();
         }
       });
 
-      function buildProgramFromWizard() {
-        // Om exakt användarens 2-dagars styrkeschema valts, använd den finjusterade grundmallen
-        if (
-          wizardState.goal === "strength" &&
-          wizardState.daysPerWeek === 2 &&
-          wizardState.equipment === "full" &&
-          wizardState.spareLowerBack &&
-          Object.keys(wizardState.customSwaps).length === 0
-        ) {
-          const base = getUserDefaultProgram();
-          base.sessionMinutes = wizardState.sessionMinutes;
-          if (wizardState.sessionMinutes === 45) {
-            base.days.forEach((d) => {
-              d.exercises = d.exercises.filter((ex) => ex.isCore);
-            });
-          }
-          return base;
-        }
-
-        const repScheme =
-          wizardState.goal === "strength"
-            ? { mainSets: 4, mainMin: 4, mainMax: 6, accSets: 3, accMin: 6, accMax: 8, rest: 180 }
-            : wizardState.goal === "hypertrophy"
-            ? { mainSets: 3, mainMin: 6, mainMax: 10, accSets: 3, accMin: 8, accMax: 12, rest: 120 }
-            : { mainSets: 3, mainMin: 8, mainMax: 12, accSets: 2, accMin: 10, accMax: 15, rest: 90 };
-
-        const resolveId = (id) => {
-          let finalId = id;
-          if (wizardState.equipment === "simple") {
-            const simpleMap = {
-              squat: "leg_press",
-              deadlift: "rdl",
-              bench: "db_bench",
-              ohp: "db_shoulder_press",
-              barbell_row: "chest_row"
-            };
-            if (simpleMap[finalId]) finalId = simpleMap[finalId];
-          }
-          if (!wizardState.spareLowerBack && finalId === "chest_row") {
-            finalId = "barbell_row";
-          }
-          if (wizardState.customSwaps[finalId]) {
-            finalId = wizardState.customSwaps[finalId];
-          }
-          return finalId;
-        };
-
-        const includeAcc = wizardState.sessionMinutes >= 60;
-        const days = [];
-
-        if (wizardState.daysPerWeek === 2) {
-          const dayAEx = [
-            makeProgramEx(resolveId("squat"), repScheme.mainSets, repScheme.mainMin, repScheme.mainMax, repScheme.rest, { isCore: true }),
-            makeProgramEx(resolveId("bench"), repScheme.mainSets, repScheme.mainMin, repScheme.mainMax, 150, { isCore: true }),
-            makeProgramEx(resolveId("chest_row"), repScheme.accSets, repScheme.accMin, repScheme.accMax, 120, { isCore: true }),
-            makeProgramEx(resolveId("ohp"), repScheme.accSets, repScheme.accMin, repScheme.accMax, 120, { isCore: true })
-          ];
-          if (includeAcc) {
-            dayAEx.push(
-              makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" }),
-              makeProgramEx("triceps", 2, 10, 12, 90, { isCore: false, supersetGroup: "S1" })
-            );
-          }
-
-          const dayBEx = [
-            makeProgramEx(resolveId("deadlift"), 3, repScheme.mainMin, repScheme.mainMax, repScheme.rest, { isCore: true }),
-            makeProgramEx(resolveId("incline_db"), repScheme.accSets, repScheme.accMin, repScheme.accMax, 120, { isCore: true }),
-            makeProgramEx(resolveId("lat_pulldown"), repScheme.accSets, repScheme.accMin, repScheme.accMax, 120, { isCore: true }),
-            makeProgramEx(resolveId("hip_thrust"), repScheme.accSets, 8, 10, 90, { isCore: true })
-          ];
-          if (includeAcc) {
-            dayBEx.push(
-              makeProgramEx("lateral_raise", 2, 12, 15, 45, { isCore: false, supersetGroup: "S2" }),
-              makeProgramEx("plank", 2, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0, supersetGroup: "S2" })
-            );
-          }
-
-          days.push(
-            { id: "day_A", shortName: "Pass A", title: "Pass A – Helkropp", subtitle: "Knäböj • Press • Rodd", exercises: dayAEx },
-            { id: "day_B", shortName: "Pass B", title: "Pass B – Helkropp", subtitle: "Marklyft • Lutande • Lats", exercises: dayBEx }
-          );
-        } else if (wizardState.daysPerWeek === 3) {
-          days.push(
-            {
-              id: "day_1",
-              shortName: "Pass 1",
-              title: "Pass 1 – Knäböj & Press",
-              subtitle: "Knäböj • Bänkpress • Rodd",
-              exercises: [
-                makeProgramEx(resolveId("squat"), repScheme.mainSets, repScheme.mainMin, repScheme.mainMax, repScheme.rest, { isCore: true }),
-                makeProgramEx(resolveId("bench"), repScheme.mainSets, repScheme.mainMin, repScheme.mainMax, 150, { isCore: true }),
-                makeProgramEx(resolveId("chest_row"), repScheme.accSets, repScheme.accMin, repScheme.accMax, 120, { isCore: true }),
-                ...(includeAcc ? [makeProgramEx("lateral_raise", 3, 12, 15, 60, { isCore: false })] : [])
-              ]
-            },
-            {
-              id: "day_2",
-              shortName: "Pass 2",
-              title: "Pass 2 – Marklyft & Axlar",
-              subtitle: "Marklyft • Axelpress • Latsdrag",
-              exercises: [
-                makeProgramEx(resolveId("deadlift"), 3, repScheme.mainMin, repScheme.mainMax, repScheme.rest, { isCore: true }),
-                makeProgramEx(resolveId("ohp"), repScheme.accSets, repScheme.accMin, repScheme.accMax, 120, { isCore: true }),
-                makeProgramEx(resolveId("lat_pulldown"), repScheme.accSets, repScheme.accMin, repScheme.accMax, 120, { isCore: true }),
-                ...(includeAcc ? [makeProgramEx("plank", 2, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })] : [])
-              ]
-            },
-            {
-              id: "day_3",
-              shortName: "Pass 3",
-              title: "Pass 3 – Helkropp Komplettering",
-              subtitle: "Benpress • Lutande press • Höftlyft",
-              exercises: [
-                makeProgramEx(resolveId("leg_press"), repScheme.accSets, 8, 10, 120, { isCore: true }),
-                makeProgramEx(resolveId("incline_db"), repScheme.accSets, repScheme.accMin, repScheme.accMax, 120, { isCore: true }),
-                makeProgramEx(resolveId("hip_thrust"), repScheme.accSets, 8, 10, 90, { isCore: true }),
-                ...(includeAcc
-                  ? [
-                      makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S3" }),
-                      makeProgramEx("triceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S3" })
-                    ]
-                  : [])
-              ]
-            }
-          );
-        } else {
-          days.push(
-            {
-              id: "day_u1",
-              shortName: "Över A",
-              title: "Överkropp A – Tung Press",
-              subtitle: "Bänkpress • Bröststödd rodd • Axelpress",
-              exercises: [
-                makeProgramEx(resolveId("bench"), repScheme.mainSets, repScheme.mainMin, repScheme.mainMax, 150, { isCore: true }),
-                makeProgramEx(resolveId("chest_row"), repScheme.accSets, repScheme.accMin, repScheme.accMax, 120, { isCore: true }),
-                makeProgramEx(resolveId("ohp"), repScheme.accSets, repScheme.accMin, repScheme.accMax, 120, { isCore: true }),
-                ...(includeAcc ? [makeProgramEx("triceps", 3, 10, 12, 60, { isCore: false })] : [])
-              ]
-            },
-            {
-              id: "day_l1",
-              shortName: "Under A",
-              title: "Underkropp A – Knäböj",
-              subtitle: "Knäböj • Höftlyft • Bål",
-              exercises: [
-                makeProgramEx(resolveId("squat"), repScheme.mainSets, repScheme.mainMin, repScheme.mainMax, repScheme.rest, { isCore: true }),
-                makeProgramEx(resolveId("hip_thrust"), repScheme.accSets, 8, 10, 120, { isCore: true }),
-                makeProgramEx("leg_ext", 3, 10, 12, 90, { isCore: true }),
-                ...(includeAcc ? [makeProgramEx("plank", 3, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })] : [])
-              ]
-            },
-            {
-              id: "day_u2",
-              shortName: "Över B",
-              title: "Överkropp B – Tungt Drag",
-              subtitle: "Latsdrag • Lutande press • Sidolyft",
-              exercises: [
-                makeProgramEx(resolveId("lat_pulldown"), repScheme.mainSets, repScheme.mainMin, repScheme.mainMax, 150, { isCore: true }),
-                makeProgramEx(resolveId("incline_db"), repScheme.accSets, repScheme.accMin, repScheme.accMax, 120, { isCore: true }),
-                makeProgramEx("lateral_raise", 3, 12, 15, 60, { isCore: true }),
-                ...(includeAcc ? [makeProgramEx("biceps", 3, 10, 12, 60, { isCore: false })] : [])
-              ]
-            },
-            {
-              id: "day_l2",
-              shortName: "Under B",
-              title: "Underkropp B – Marklyft",
-              subtitle: "Marklyft • Benpress • Lårcurl",
-              exercises: [
-                makeProgramEx(resolveId("deadlift"), 3, repScheme.mainMin, repScheme.mainMax, repScheme.rest, { isCore: true }),
-                makeProgramEx(resolveId("leg_press"), repScheme.accSets, 8, 10, 120, { isCore: true }),
-                makeProgramEx("leg_curl", 3, 10, 12, 90, { isCore: true })
-              ]
-            }
-          );
-        }
-
-        const goalLabel =
-          wizardState.goal === "strength" ? "Styrka" : wizardState.goal === "hypertrophy" ? "Styrka & Volym" : "Allround";
-
-        return {
-          name: `${goalLabel} (${wizardState.daysPerWeek} pass/v)`,
-          goal: wizardState.goal,
-          daysPerWeek: wizardState.daysPerWeek,
-          sessionMinutes: wizardState.sessionMinutes,
-          spareLowerBack: wizardState.spareLowerBack,
-          days
-        };
-      }
-
       document.getElementById("wizBackBtn").addEventListener("click", () => {
         if (wizardState.step > 1) {
-          wizardState.step--;
+          wizardState.step -= 1;
           renderWizardStep();
         }
       });
 
       document.getElementById("wizNextBtn").addEventListener("click", () => {
         if (wizardState.step < 4) {
-          wizardState.step++;
+          wizardState.step += 1;
           renderWizardStep();
         } else {
           state.program = buildProgramFromWizard();
@@ -3142,82 +3181,85 @@
           state.schemaEditDayIdx = 0;
           saveState();
           document.getElementById("wizardModal").classList.remove("open");
-          renderTrainView();
-          renderSchemaEditorView();
-          showToast("Ditt skräddarsydda schema är redo!");
+          renderAll();
+          showToast("Ditt personliga schema är redo!");
         }
       });
 
       document.getElementById("wizQuickDefaultBtn").addEventListener("click", () => {
         state.program = getUserDefaultProgram();
         state.onboardingDone = true;
-        state.selectedLobbyDayIdx = 0;
+        state.selectedLobbyDayIdx = getRecommendedNextDayIdx();
         state.schemaEditDayIdx = 0;
         saveState();
         document.getElementById("wizardModal").classList.remove("open");
-        renderTrainView();
-        renderSchemaEditorView();
-        showToast("Ditt A/B-styrkeschema är laddat!");
+        renderAll();
+        showToast("A/B-styrkeschemat är laddat!");
       });
 
-      document.getElementById("openWizardBtn").addEventListener("click", openWizardModal);
+      document.getElementById("openWizardBtn").addEventListener("click", () => {
+        wizardState.step = 1;
+        wizardState.customSwaps = {};
+        renderWizardStep();
+        document.getElementById("wizardModal").classList.add("open");
+      });
 
       /* ======================================================================
-         11. SCHEMAREDIGERARE & DELNINGSBAR SCHEMAKOD
+         11. SCHEMAREDIGERARE & DELNINGSKOD
          ====================================================================== */
-      let editExContext = { dayIdx: 0, exIdx: null }; // exIdx === null -> ny övning
+      let editingExRef = null; // { dayIdx, exIdx } eller null vid ny övning
 
-      function renderSchemaEditorView() {
+      function renderSchemaView() {
         const days = state.program.days;
         if (state.schemaEditDayIdx >= days.length) state.schemaEditDayIdx = 0;
 
-        document.getElementById("schemaSummaryDesc").textContent =
-          `${state.program.name} • ${days.length} pass i rotationen`;
+        document.getElementById("schemaSummaryDesc").textContent = `${state.program.name} • ${state.program.daysPerWeek} pass/vecka`;
 
-        const tabs = document.getElementById("schemaDayTabs");
-        tabs.innerHTML = days
-          .map(
-            (d, idx) =>
-              `<button type="button" class="day-pill ${idx === state.schemaEditDayIdx ? "active" : ""}" data-schema-day="${idx}" style="min-width: 95px;">
-                <div style="font-weight: 800;">${d.shortName}</div>
-                <div style="font-size: 0.72rem; opacity: 0.8;">${d.exercises.length} övn.</div>
-              </button>`
-          )
-          .join("");
+        const tabsWrap = document.getElementById("schemaDayTabs");
+        tabsWrap.innerHTML = "";
+        days.forEach((d, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `day-pill ${idx === state.schemaEditDayIdx ? "active" : ""}`;
+          btn.innerHTML = `
+            <div style="font-weight: 800; font-size: 0.9rem;">${d.shortName}</div>
+            <div style="font-size: 0.72rem; opacity: 0.8;">${d.exercises.length} övningar</div>
+          `;
+          btn.addEventListener("click", () => {
+            state.schemaEditDayIdx = idx;
+            renderSchemaView();
+          });
+          tabsWrap.appendChild(btn);
+        });
 
-        const day = days[state.schemaEditDayIdx];
-        const list = document.getElementById("schemaEditorList");
-        list.innerHTML = day.exercises
-          .map(
-            (ex, idx) => `
-            <div class="lobby-ex-item">
-              <div style="min-width:0; flex:1;">
-                <div style="font-weight: 800; font-size: 0.92rem;">${idx + 1}. ${ex.name}</div>
-                <div style="font-size: 0.78rem; color: var(--text-secondary);">
-                  ${ex.sets} set × ${ex.minReps}–${ex.maxReps} ${ex.unit} • Vila ${formatSeconds(ex.restSec)}
-                </div>
-              </div>
-              <div style="display:flex; gap: 4px; flex-shrink:0;">
-                <button type="button" class="mini-btn" data-sch-move="up" data-idx="${idx}">&uarr;</button>
-                <button type="button" class="mini-btn" data-sch-move="down" data-idx="${idx}">&darr;</button>
-                <button type="button" class="mini-btn" data-sch-edit="${idx}">Ändra</button>
-                <button type="button" class="mini-btn danger" data-sch-del="${idx}">&times;</button>
+        const currentDay = days[state.schemaEditDayIdx];
+        const listEl = document.getElementById("schemaEditorList");
+        listEl.innerHTML = "";
+
+        currentDay.exercises.forEach((ex, exIdx) => {
+          const row = document.createElement("div");
+          row.className = `lobby-ex-item ${ex.supersetGroup ? "superset-linked" : ""}`;
+          row.innerHTML = `
+            <div style="min-width: 0; flex: 1;">
+              <div style="font-weight: 800; font-size: 0.92rem;">${exIdx + 1}. ${ex.name}</div>
+              <div style="font-size: 0.76rem; color: var(--text-secondary);">
+                ${ex.sets} set × ${ex.minReps}–${ex.maxReps} ${ex.unit} • Vila ${formatSeconds(ex.restSec)}
               </div>
             </div>
-          `
-          )
-          .join("");
+            <div style="display:flex; gap: 4px; flex-wrap:wrap; justify-content:flex-end;">
+              <button type="button" class="mini-btn" data-sch-move="up" data-idx="${exIdx}" aria-label="Upp">&uarr;</button>
+              <button type="button" class="mini-btn" data-sch-move="down" data-idx="${exIdx}" aria-label="Ner">&darr;</button>
+              <button type="button" class="mini-btn" data-sch-edit="${exIdx}">Ändra</button>
+              <button type="button" class="mini-btn danger" data-sch-del="${exIdx}" aria-label="Ta bort">&times;</button>
+            </div>
+          `;
+          listEl.appendChild(row);
+        });
       }
 
-      document.getElementById("schemaDayTabs").addEventListener("click", (e) => {
-        const btn = e.target.closest("[data-schema-day]");
-        if (!btn) return;
-        state.schemaEditDayIdx = parseInt(btn.dataset.schemaDay, 10);
-        renderSchemaEditorView();
-      });
-
       document.getElementById("schemaEditorList").addEventListener("click", (e) => {
-        const day = state.program.days[state.schemaEditDayIdx];
+        const dayIdx = state.schemaEditDayIdx;
+        const day = state.program.days[dayIdx];
         const moveBtn = e.target.closest("[data-sch-move]");
         const editBtn = e.target.closest("[data-sch-edit]");
         const delBtn = e.target.closest("[data-sch-del]");
@@ -3230,13 +3272,13 @@
             day.exercises[idx] = day.exercises[target];
             day.exercises[target] = tmp;
             saveState();
-            renderSchemaEditorView();
+            renderSchemaView();
             renderTrainLobby();
           }
         } else if (editBtn) {
-          const idx = parseInt(editBtn.dataset.schEdit, 10);
-          const ex = day.exercises[idx];
-          editExContext = { dayIdx: state.schemaEditDayIdx, exIdx: idx };
+          const exIdx = parseInt(editBtn.dataset.schEdit, 10);
+          const ex = day.exercises[exIdx];
+          editingExRef = { dayIdx, exIdx };
           document.getElementById("editExModalTitle").textContent = "Redigera övning";
           document.getElementById("editExName").value = ex.name;
           document.getElementById("editExSets").value = ex.sets;
@@ -3246,47 +3288,51 @@
           document.getElementById("editExUnit").value = ex.unit || "reps";
           document.getElementById("editExModal").classList.add("open");
         } else if (delBtn) {
-          const idx = parseInt(delBtn.dataset.schDel, 10);
-          const name = day.exercises[idx].name;
-          showConfirm("Ta bort övning?", `Vill du ta bort "${name}" från ${day.shortName}?`, () => {
-            day.exercises.splice(idx, 1);
-            saveState();
-            renderSchemaEditorView();
-            renderTrainLobby();
-          });
+          const exIdx = parseInt(delBtn.dataset.schDel, 10);
+          if (day.exercises.length <= 1) {
+            showToast("Passet måste innehålla minst en övning.");
+            return;
+          }
+          day.exercises.splice(exIdx, 1);
+          saveState();
+          renderSchemaView();
+          renderTrainLobby();
+          showToast("Övningen togs bort från schemat.");
         }
       });
 
       document.getElementById("schemaAddExBtn").addEventListener("click", () => {
-        editExContext = { dayIdx: state.schemaEditDayIdx, exIdx: null };
+        editingExRef = { dayIdx: state.schemaEditDayIdx, exIdx: -1 };
         document.getElementById("editExModalTitle").textContent = "Lägg till ny övning";
         document.getElementById("editExName").value = "";
         document.getElementById("editExSets").value = 3;
         document.getElementById("editExMinReps").value = 8;
-        document.getElementById("editExMaxReps").value = 10;
+        document.getElementById("editExMaxReps").value = 12;
         document.getElementById("editExRest").value = 90;
         document.getElementById("editExUnit").value = "reps";
         document.getElementById("editExModal").classList.add("open");
       });
 
       document.getElementById("saveEditExBtn").addEventListener("click", () => {
+        if (!editingExRef) return;
         const name = document.getElementById("editExName").value.trim();
         if (!name) {
-          showToast("Skriv in ett namn på övningen.");
+          showToast("Ange ett namn på övningen.");
           return;
         }
-        const sets = Math.max(1, Math.min(10, parseInt(document.getElementById("editExSets").value, 10) || 3));
+        const sets = Math.max(1, parseInt(document.getElementById("editExSets").value, 10) || 3);
         const minReps = Math.max(1, parseInt(document.getElementById("editExMinReps").value, 10) || 6);
         const maxReps = Math.max(minReps, parseInt(document.getElementById("editExMaxReps").value, 10) || minReps);
         const restSec = Math.max(15, parseInt(document.getElementById("editExRest").value, 10) || 90);
         const unit = document.getElementById("editExUnit").value;
 
-        const day = state.program.days[editExContext.dayIdx];
-        if (editExContext.exIdx === null) {
-          const slug = "custom_" + name.toLowerCase().replace(/[^a-z0-9åäö]+/g, "_");
-          day.exercises.push(makeProgramEx(slug, sets, minReps, maxReps, restSec, { name, unit, isCore: true }));
+        const day = state.program.days[editingExRef.dayIdx];
+        if (editingExRef.exIdx === -1) {
+          const libMatch = EXERCISE_LIBRARY.find((e) => e.name.toLowerCase() === name.toLowerCase());
+          const id = libMatch ? libMatch.id : "custom_" + name.toLowerCase().replace(/[^a-z0-9åäö]/g, "_");
+          day.exercises.push(makeProgramEx(id, sets, minReps, maxReps, restSec, { name, unit, isCore: true }));
         } else {
-          const ex = day.exercises[editExContext.exIdx];
+          const ex = day.exercises[editingExRef.exIdx];
           ex.name = name;
           ex.sets = sets;
           ex.minReps = minReps;
@@ -3295,19 +3341,23 @@
           ex.unit = unit;
         }
 
-        saveState();
         document.getElementById("editExModal").classList.remove("open");
-        renderSchemaEditorView();
+        saveState();
+        renderSchemaView();
         renderTrainLobby();
         showToast("Schemat uppdaterat!");
       });
 
-      // Delningsbar schemakod
+      // Delningskod för schema
       document.getElementById("openShareCodeBtn").addEventListener("click", () => {
-        const json = JSON.stringify(state.program);
-        const encoded = btoa(unescape(encodeURIComponent(json)));
-        document.getElementById("shareCodeTextarea").value = encoded;
-        document.getElementById("shareCodeModal").classList.add("open");
+        try {
+          const payload = JSON.stringify(state.program);
+          const encoded = btoa(unescape(encodeURIComponent(payload)));
+          document.getElementById("shareCodeTextarea").value = encoded;
+          document.getElementById("shareCodeModal").classList.add("open");
+        } catch (err) {
+          showToast("Kunde inte skapa delningskod.");
+        }
       });
 
       document.getElementById("copyShareCodeBtn").addEventListener("click", () => {
@@ -3316,7 +3366,7 @@
         ta.setSelectionRange(0, 99999);
         try {
           document.execCommand("copy");
-          showToast("Schemakod kopierad till urklipp!");
+          showToast("Schemakod kopierad!");
         } catch (_) {
           showToast("Markera och kopiera texten manuellt.");
         }
@@ -3324,372 +3374,380 @@
 
       document.getElementById("applyShareCodeBtn").addEventListener("click", () => {
         const raw = document.getElementById("shareCodeTextarea").value.trim();
-        if (!raw) return;
+        if (!raw) {
+          showToast("Klistra in en schemakod först.");
+          return;
+        }
         try {
           const decoded = decodeURIComponent(escape(atob(raw)));
           const parsed = JSON.parse(decoded);
           if (!parsed || !Array.isArray(parsed.days) || parsed.days.length === 0) {
-            showToast("Ogiltig schemakod.");
-            return;
+            throw new Error("Ogiltigt format");
           }
           state.program = parsed;
           state.selectedLobbyDayIdx = 0;
           state.schemaEditDayIdx = 0;
+          state.onboardingDone = true;
           saveState();
           document.getElementById("shareCodeModal").classList.remove("open");
-          renderTrainView();
-          renderSchemaEditorView();
-          showToast(`Laddade in schemat: ${parsed.name}`);
+          renderAll();
+          showToast(`Läste in schemat "${parsed.name}"!`);
         } catch (_) {
-          showToast("Kunde inte tolka schemakoden.");
+          showToast("Ogiltig schemakod. Kontrollera att hela koden kopierats.");
         }
       });
 
       /* ======================================================================
-         12. KALENDER & DETALJVY PER DAG
+         12. KALENDER & HISTORIK
          ====================================================================== */
-      const monthsSv = [
-        "Januari", "Februari", "Mars", "April", "Maj", "Juni",
-        "Juli", "Augusti", "September", "Oktober", "November", "December"
-      ];
-
       function renderCalendarView() {
-        const y = state.calendarYear;
-        const m = state.calendarMonth;
-        document.getElementById("calMonthLabel").textContent = `${monthsSv[m]} ${y}`;
+        const year = state.calendarYear;
+        const month = state.calendarMonth;
+        const firstDay = new Date(year, month, 1);
+        const monthLabel = firstDay.toLocaleDateString("sv-SE", { month: "long", year: "numeric" });
+        document.getElementById("calMonthLabel").textContent = monthLabel;
+
+        const startWeekday = (firstDay.getDay() + 6) % 7; // Mån = 0
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const todayStr = todayISO();
+
+        const workoutsByDate = {};
+        state.history.forEach((s) => {
+          if (!workoutsByDate[s.date]) workoutsByDate[s.date] = [];
+          workoutsByDate[s.date].push(s);
+        });
 
         const grid = document.getElementById("calendarGrid");
         grid.innerHTML = "";
 
-        const firstDay = new Date(y, m, 1);
-        const startOffset = (firstDay.getDay() + 6) % 7;
-        const daysInMonth = new Date(y, m + 1, 0).getDate();
-        const todayStr = todayISO();
-
-        for (let i = 0; i < startOffset; i++) {
+        for (let i = 0; i < startWeekday; i++) {
           const empty = document.createElement("div");
           empty.className = "cal-day empty";
           grid.appendChild(empty);
         }
 
         for (let d = 1; d <= daysInMonth; d++) {
-          const iso = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
-          const sessions = state.history.filter((s) => s.date === iso);
-          const cell = document.createElement("button");
-          cell.type = "button";
-          cell.className = `cal-day ${iso === todayStr ? "today" : ""} ${iso === state.selectedCalDate ? "selected" : ""} ${sessions.length > 0 ? "has-workout" : ""}`;
+          const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const list = workoutsByDate[iso] || [];
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `cal-day ${iso === todayStr ? "today" : ""} ${iso === state.selectedCalDate ? "selected" : ""} ${
+            list.length > 0 ? "has-workout" : ""
+          }`;
 
-          const dots = sessions
-            .map((s, idx) => `<span class="cal-dot ${idx % 2 === 1 ? "alt" : ""}"></span>`)
-            .join("");
+          let dots = "";
+          if (list.length > 0) {
+            dots = `<div class="cal-dot-row">${list
+              .map((w, i) => `<span class="cal-dot ${i % 2 === 1 ? "alt" : ""}"></span>`)
+              .join("")}</div>`;
+          }
 
-          cell.innerHTML = `<span>${d}</span>${dots ? `<div class="cal-dot-row">${dots}</div>` : ""}`;
-          cell.addEventListener("click", () => {
+          btn.innerHTML = `<span>${d}</span>${dots}`;
+          btn.addEventListener("click", () => {
             state.selectedCalDate = iso;
             renderCalendarView();
           });
-          grid.appendChild(cell);
+          grid.appendChild(btn);
         }
 
-        renderSelectedCalDayDetails();
-      }
+        // Detaljer för vald dag
+        const detailsBox = document.getElementById("selectedDayDetails");
+        const dayWorkouts = workoutsByDate[state.selectedCalDate] || [];
 
-      function renderSelectedCalDayDetails() {
-        const box = document.getElementById("selectedDayDetails");
-        const iso = state.selectedCalDate;
-        const sessions = state.history.filter((s) => s.date === iso);
-
-        if (sessions.length === 0) {
-          box.innerHTML = `
-            <div class="card" style="text-align:center; color: var(--text-secondary);">
-              <div style="font-weight: 800; color: var(--text-primary);">${formatDateSv(iso)}</div>
-              <div style="font-size: 0.84rem; margin-top: 2px;">Inget träningspass loggat denna dag.</div>
+        if (dayWorkouts.length === 0) {
+          detailsBox.innerHTML = `
+            <div class="card" style="text-align:center; color: var(--text-muted); font-size: 0.86rem;">
+              Inga loggade pass den ${formatDateSv(state.selectedCalDate)}.
             </div>
           `;
-          return;
-        }
-
-        box.innerHTML = sessions
-          .map((sess) => {
-            const exList = sess.exercises
-              .map((ex) => {
-                const isSec = ex.unit === "sek";
-                const setsStr = ex.sets
-                  .map((s) => (isSec ? `${s.reps}s` : `${s.weight}kg×${s.reps}`))
-                  .join(" • ");
-                return `
-                  <div style="padding: 6px 0; border-bottom: 1px dashed rgba(255,255,255,0.08); font-size: 0.85rem;">
-                    <div style="font-weight: 700;">${ex.name}</div>
-                    <div style="color: var(--text-secondary); font-size: 0.8rem;">${setsStr}</div>
+        } else {
+          detailsBox.innerHTML = dayWorkouts
+            .map((w) => {
+              const exHtml = w.exercises
+                .map((ex) => {
+                  const setsStr = ex.sets
+                    .map((s) => (ex.unit === "sek" ? `${s.reps}s` : `${s.weight} kg × ${s.reps}`))
+                    .join(", ");
+                  return `<div style="font-size: 0.82rem; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05);"><strong>${ex.name}:</strong> <span style="color: var(--text-secondary);">${setsStr}</span></div>`;
+                })
+                .join("");
+              return `
+                <div class="card">
+                  <div class="card-header-row">
+                    <div>
+                      <div style="font-weight: 800; font-size: 0.96rem;">${w.dayTitle}</div>
+                      <div style="font-size: 0.76rem; color: var(--emerald-text);">${formatDateSv(w.date)} • ${Math.round((w.durationSec || 0) / 60)} min</div>
+                    </div>
+                    <button type="button" class="mini-btn danger" data-del-session="${w.id}">Ta bort</button>
                   </div>
-                `;
-              })
-              .join("");
-
-            return `
-              <div class="card">
-                <div class="card-header-row" style="border-bottom: 1px solid var(--border); padding-bottom: 8px;">
-                  <div>
-                    <span class="badge badge-emerald">${formatDateSv(sess.date)}</span>
-                    <div style="font-weight: 800; font-size: 0.96rem; margin-top: 4px;">${sess.dayTitle}</div>
-                  </div>
-                  <button type="button" class="mini-btn danger" data-del-sess="${sess.id}">Radera</button>
+                  ${exHtml}
                 </div>
-                ${exList}
-              </div>
-            `;
-          })
-          .join("");
-
-        box.querySelectorAll("[data-del-sess]").forEach((btn) => {
-          btn.addEventListener("click", () => {
-            const id = btn.dataset.delSess;
-            showConfirm("Radera pass?", "Vill du ta bort detta pass från kalendern och historiken?", () => {
-              state.history = state.history.filter((s) => s.id !== id);
-              saveState();
-              renderCalendarView();
-              renderTrainView();
-              showToast("Passet raderades.");
-            });
-          });
-        });
+              `;
+            })
+            .join("");
+        }
       }
 
       document.getElementById("prevMonthBtn").addEventListener("click", () => {
-        state.calendarMonth--;
+        state.calendarMonth -= 1;
         if (state.calendarMonth < 0) {
           state.calendarMonth = 11;
-          state.calendarYear--;
+          state.calendarYear -= 1;
         }
         renderCalendarView();
       });
 
       document.getElementById("nextMonthBtn").addEventListener("click", () => {
-        state.calendarMonth++;
+        state.calendarMonth += 1;
         if (state.calendarMonth > 11) {
           state.calendarMonth = 0;
-          state.calendarYear++;
+          state.calendarYear += 1;
         }
         renderCalendarView();
       });
 
-      /* ======================================================================
-         13. PROGRESSIONSGRAFER (HTML5 Canvas) & PB-LISTA
-         ====================================================================== */
-      function populateChartExerciseSelect() {
-        const sel = document.getElementById("chartExerciseSelect");
-        const map = new Map();
+      document.getElementById("selectedDayDetails").addEventListener("click", (e) => {
+        const delBtn = e.target.closest("[data-del-session]");
+        if (!delBtn) return;
+        const id = delBtn.dataset.delSession;
+        showConfirm("Ta bort träningspass?", "Passet raderas permanent från din kalender och statistik.", () => {
+          state.history = state.history.filter((s) => s.id !== id);
+          saveState();
+          renderAll();
+          showToast("Passet raderades.");
+        });
+      });
 
+      /* ======================================================================
+         13. GRAFER & PERSONBÄSTA (PB)
+         ====================================================================== */
+      function renderStatsView() {
+        const totalWorkouts = state.history.length;
+        const thisMonthPrefix = todayISO().slice(0, 7);
+        const monthCount = state.history.filter((s) => s.date.startsWith(thisMonthPrefix)).length;
+
+        let totalKg = 0;
+        state.history.forEach((s) => {
+          s.exercises.forEach((ex) => {
+            if (ex.unit === "sek") return;
+            ex.sets.forEach((set) => {
+              totalKg += (Number(set.weight) || 0) * (Number(set.reps) || 0);
+            });
+          });
+        });
+
+        document.getElementById("statTotalWorkouts").textContent = String(totalWorkouts);
+        document.getElementById("statSubSplit").textContent = `${monthCount} pass denna månad`;
+        document.getElementById("statTotalVolume").textContent =
+          totalKg >= 1000 ? `${(totalKg / 1000).toFixed(1)} ton` : `${Math.round(totalKg)} kg`;
+
+        // Bygg övningslista utifrån schema + historik
+        const exMap = new Map();
         state.program.days.forEach((d) => {
           d.exercises.forEach((ex) => {
-            if (ex.unit !== "sek") map.set(ex.id, ex.name);
+            if (ex.unit !== "sek") exMap.set(ex.id, ex.name);
           });
         });
         state.history.forEach((s) => {
           s.exercises.forEach((ex) => {
-            if (ex.unit !== "sek" && !map.has(ex.id)) map.set(ex.id, ex.name);
+            if (ex.unit !== "sek" && !exMap.has(ex.id)) exMap.set(ex.id, ex.name);
           });
         });
 
-        const prev = state.chartExerciseId;
-        sel.innerHTML = "";
-        map.forEach((name, id) => {
+        const select = document.getElementById("chartExerciseSelect");
+        select.innerHTML = "";
+        exMap.forEach((name, id) => {
           const opt = document.createElement("option");
           opt.value = id;
           opt.textContent = name;
-          sel.appendChild(opt);
+          select.appendChild(opt);
         });
 
-        if (map.has(prev)) sel.value = prev;
-        else if (map.size > 0) state.chartExerciseId = sel.options[0].value;
+        if (exMap.has(state.chartExerciseId)) {
+          select.value = state.chartExerciseId;
+        } else if (select.options.length > 0) {
+          state.chartExerciseId = select.options[0].value;
+        }
+
+        document.getElementById("metricWeightBtn").classList.toggle("active", state.chartMetric === "weight");
+        document.getElementById("metric1RMBtn").classList.toggle("active", state.chartMetric === "1rm");
+        document.getElementById("metricVolumeBtn").classList.toggle("active", state.chartMetric === "volume");
+
+        drawProgressChart();
+        renderPBList(exMap);
       }
 
-      function getChartPoints(exerciseId) {
-        const sorted = [...state.history].sort((a, b) => (a.date > b.date ? 1 : -1));
-        const pts = [];
-        sorted.forEach((sess) => {
-          const ex = sess.exercises.find((item) => item.id === exerciseId);
-          if (!ex || !ex.sets || ex.sets.length === 0) return;
+      function renderPBList(exMap) {
+        const container = document.getElementById("pbListContainer");
+        const rows = [];
 
-          let maxW = 0;
-          let max1RM = 0;
-          let vol = 0;
-
-          ex.sets.forEach((s) => {
-            const w = Number(s.weight) || 0;
-            const r = Number(s.reps) || 0;
-            if (w > maxW) maxW = w;
-            const est = calc1RM(w, r);
-            if (est > max1RM) max1RM = est;
-            vol += w * r;
-          });
-
-          if (maxW > 0) {
-            pts.push({
-              date: sess.date,
-              label: formatDateSv(sess.date).replace(/\s\d{4}$/, ""),
-              weight: maxW,
-              oneRM: max1RM,
-              volume: Math.round(vol)
+        exMap.forEach((name, id) => {
+          const hist = getExerciseHistory(id, name);
+          if (hist.length === 0) return;
+          let maxWeight = 0;
+          let best1RM = 0;
+          let bestSetText = "";
+          hist.forEach((h) => {
+            h.sets.forEach((s) => {
+              const w = Number(s.weight) || 0;
+              const r = Number(s.reps) || 0;
+              const est = calc1RM(w, r);
+              if (w > maxWeight) maxWeight = w;
+              if (est > best1RM) {
+                best1RM = est;
+                bestSetText = `${w} kg × ${r}`;
+              }
             });
+          });
+          if (maxWeight > 0) {
+            rows.push({ name, maxWeight, best1RM, bestSetText });
           }
         });
-        return pts;
+
+        if (rows.length === 0) {
+          container.innerHTML = `<div style="font-size: 0.82rem; color: var(--text-muted);">Logga ett pass (eller ladda exempeldata under inställningar) för att se dina personbästa här.</div>`;
+          return;
+        }
+
+        container.innerHTML = rows
+          .map(
+            (r) => `
+            <div style="display:flex; align-items:center; justify-content:space-between; padding: 9px 0; border-bottom: 1px solid var(--border);">
+              <div>
+                <div style="font-weight: 800; font-size: 0.9rem;">${r.name}</div>
+                <div style="font-size: 0.74rem; color: var(--text-muted);">Bästa set: ${r.bestSetText} (~${r.best1RM} kg 1RM)</div>
+              </div>
+              <span class="badge badge-emerald">${r.maxWeight} kg</span>
+            </div>
+          `
+          )
+          .join("");
       }
 
       function drawProgressChart() {
         const canvas = document.getElementById("progressChart");
-        if (!canvas) return;
-        const rect = canvas.parentElement.getBoundingClientRect();
+        const wrap = canvas.parentElement;
         const dpr = window.devicePixelRatio || 1;
-        const W = Math.max(280, rect.width);
-        const H = 235;
-        canvas.width = W * dpr;
-        canvas.height = H * dpr;
+        const width = wrap.clientWidth || 320;
+        const height = wrap.clientHeight || 235;
 
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
         const ctx = canvas.getContext("2d");
         ctx.scale(dpr, dpr);
-        ctx.clearRect(0, 0, W, H);
+        ctx.clearRect(0, 0, width, height);
 
-        const pts = getChartPoints(state.chartExerciseId);
-        if (pts.length === 0) {
+        const select = document.getElementById("chartExerciseSelect");
+        const exId = select.value;
+        const exName = select.options[select.selectedIndex] ? select.options[select.selectedIndex].textContent : "";
+
+        const hist = getExerciseHistory(exId, exName).reverse(); // äldst till nyast
+        const points = hist.map((h) => {
+          let val = 0;
+          if (state.chartMetric === "weight") {
+            val = Math.max(...h.sets.map((s) => Number(s.weight) || 0));
+          } else if (state.chartMetric === "1rm") {
+            val = Math.max(...h.sets.map((s) => calc1RM(s.weight, s.reps)));
+          } else {
+            val = h.sets.reduce((acc, s) => acc + (Number(s.weight) || 0) * (Number(s.reps) || 0), 0);
+          }
+          return { date: h.date.slice(5), value: val };
+        });
+
+        const captionEl = document.getElementById("chartCaption");
+        if (state.chartMetric === "weight") captionEl.textContent = "Visar tyngsta set per pass (kg).";
+        else if (state.chartMetric === "1rm") captionEl.textContent = "Visar beräknat 1RM (Epley-formeln) per pass.";
+        else captionEl.textContent = "Visar total lyft arbetsvolym (kg) per pass.";
+
+        if (points.length === 0) {
           ctx.fillStyle = "#94a3b8";
-          ctx.font = "700 13px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.font = "600 13px sans-serif";
           ctx.textAlign = "center";
-          ctx.fillText("Ingen data loggad för denna övning ännu.", W / 2, H / 2 - 8);
-          ctx.font = "400 12px -apple-system, BlinkMacSystemFont, sans-serif";
-          ctx.fillText("Logga ett pass eller ladda in exempeldata under Inställningar.", W / 2, H / 2 + 14);
+          ctx.fillText("Ingen historik för denna övning ännu", width / 2, height / 2);
           return;
         }
 
-        const values = pts.map((p) =>
-          state.chartMetric === "1rm" ? p.oneRM : state.chartMetric === "volume" ? p.volume : p.weight
-        );
-        const rawMin = Math.min(...values);
-        const rawMax = Math.max(...values);
-        const span = Math.max(5, rawMax - rawMin);
-        const minVal = Math.max(0, Math.floor((rawMin - span * 0.25) / 2.5) * 2.5);
-        const maxVal = Math.ceil((rawMax + span * 0.25) / 2.5) * 2.5;
+        const padL = 44;
+        const padR = 18;
+        const padT = 22;
+        const padB = 30;
+        const plotW = width - padL - padR;
+        const plotH = height - padT - padB;
 
-        const padL = 50;
-        const padR = 22;
-        const padT = 26;
-        const padB = 34;
-        const plotW = W - padL - padR;
-        const plotH = H - padT - padB;
+        const vals = points.map((p) => p.value);
+        let minV = Math.min(...vals);
+        let maxV = Math.max(...vals);
+        if (minV === maxV) {
+          minV = Math.max(0, minV - 5);
+          maxV = maxV + 5;
+        } else {
+          const margin = (maxV - minV) * 0.15;
+          minV = Math.max(0, minV - margin);
+          maxV = maxV + margin;
+        }
 
+        // Stödlinjer
         ctx.strokeStyle = "#334155";
         ctx.lineWidth = 1;
         ctx.fillStyle = "#94a3b8";
-        ctx.font = "600 11px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.font = "600 11px sans-serif";
         ctx.textAlign = "right";
 
-        for (let i = 0; i <= 4; i++) {
-          const r = i / 4;
-          const y = padT + plotH - r * plotH;
-          const v = minVal + r * (maxVal - minVal);
+        for (let i = 0; i <= 3; i++) {
+          const y = padT + (plotH * i) / 3;
+          const v = maxV - ((maxV - minV) * i) / 3;
           ctx.beginPath();
           ctx.moveTo(padL, y);
-          ctx.lineTo(W - padR, y);
+          ctx.lineTo(width - padR, y);
           ctx.stroke();
-          ctx.fillText(`${Math.round(v)}`, padL - 7, y + 4);
+          ctx.fillText(Math.round(v), padL - 6, y + 4);
         }
 
-        const coords = pts.map((p, idx) => {
-          const x = pts.length === 1 ? padL + plotW / 2 : padL + (idx / (pts.length - 1)) * plotW;
-          const v = values[idx];
-          const y = padT + plotH - ((v - minVal) / (maxVal - minVal || 1)) * plotH;
-          return { x, y, val: v, label: p.label };
+        const coords = points.map((p, idx) => {
+          const x = points.length === 1 ? padL + plotW / 2 : padL + (plotW * idx) / (points.length - 1);
+          const y = padT + plotH - ((p.value - minV) / (maxV - minV)) * plotH;
+          return { x, y, label: p.date, val: p.value };
         });
 
+        // Area under linjen
         if (coords.length > 1) {
           const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
-          grad.addColorStop(0, "rgba(16, 185, 129, 0.3)");
+          grad.addColorStop(0, "rgba(16, 185, 129, 0.35)");
           grad.addColorStop(1, "rgba(16, 185, 129, 0.0)");
-
+          ctx.fillStyle = grad;
           ctx.beginPath();
           ctx.moveTo(coords[0].x, padT + plotH);
           coords.forEach((c) => ctx.lineTo(c.x, c.y));
           ctx.lineTo(coords[coords.length - 1].x, padT + plotH);
           ctx.closePath();
-          ctx.fillStyle = grad;
           ctx.fill();
 
-          ctx.beginPath();
-          coords.forEach((c, i) => (i === 0 ? ctx.moveTo(c.x, c.y) : ctx.lineTo(c.x, c.y)));
+          // Kurva
           ctx.strokeStyle = "#10b981";
           ctx.lineWidth = 3;
           ctx.lineJoin = "round";
+          ctx.beginPath();
+          coords.forEach((c, i) => (i === 0 ? ctx.moveTo(c.x, c.y) : ctx.lineTo(c.x, c.y)));
           ctx.stroke();
         }
 
+        // Punkter och etiketter
         coords.forEach((c, idx) => {
-          ctx.beginPath();
-          ctx.arc(c.x, c.y, 5, 0, Math.PI * 2);
           ctx.fillStyle = "#10b981";
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, 4.5, 0, Math.PI * 2);
           ctx.fill();
-          ctx.lineWidth = 2;
           ctx.strokeStyle = "#0f172a";
+          ctx.lineWidth = 1.5;
           ctx.stroke();
 
-          ctx.fillStyle = "#f8fafc";
-          ctx.font = "700 11px -apple-system, BlinkMacSystemFont, sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText(`${c.val}`, c.x, c.y - 10);
-
-          const step = Math.ceil(coords.length / 5);
-          if (idx % step === 0 || idx === coords.length - 1) {
+          if (coords.length <= 7 || idx === 0 || idx === coords.length - 1 || idx % 2 === 0) {
             ctx.fillStyle = "#cbd5e1";
-            ctx.font = "600 10px -apple-system, BlinkMacSystemFont, sans-serif";
-            ctx.fillText(c.label, c.x, H - 10);
+            ctx.font = "600 10px sans-serif";
+            ctx.textAlign = "center";
+            ctx.fillText(c.label, c.x, height - 10);
           }
         });
-      }
-
-      function renderStatsView() {
-        const total = state.history.length;
-        const now = new Date();
-        const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-        const monthCount = state.history.filter((s) => s.date.startsWith(ym)).length;
-
-        let totalKg = 0;
-        state.history.forEach((s) =>
-          s.exercises.forEach((ex) => {
-            if (ex.unit !== "sek") ex.sets.forEach((set) => (totalKg += (Number(set.weight) || 0) * (Number(set.reps) || 0)));
-          })
-        );
-
-        document.getElementById("statTotalWorkouts").textContent = String(total);
-        document.getElementById("statSubSplit").textContent = `${monthCount} pass denna månad`;
-        document.getElementById("statTotalVolume").textContent =
-          totalKg >= 1000 ? `${(totalKg / 1000).toFixed(1)} ton` : `${Math.round(totalKg)} kg`;
-
-        populateChartExerciseSelect();
-        drawProgressChart();
-
-        const keyIds = ["deadlift", "squat", "bench", "ohp", "chest_row", "lat_pulldown"];
-        const pbBox = document.getElementById("pbListContainer");
-        pbBox.innerHTML = keyIds
-          .map((id) => {
-            const lib = getLibExercise(id);
-            const pts = getChartPoints(id);
-            if (pts.length === 0) {
-              return `<div style="display:flex; justify-content:space-between; padding: 9px 0; border-bottom: 1px solid var(--border); font-size:0.88rem;">
-                <span>${lib ? lib.name : id}</span>
-                <span style="color: var(--text-muted); font-size:0.8rem;">Ej loggad ännu</span>
-              </div>`;
-            }
-            const bestW = Math.max(...pts.map((p) => p.weight));
-            const best1RM = Math.max(...pts.map((p) => p.oneRM));
-            return `<div style="display:flex; justify-content:space-between; align-items:center; padding: 9px 0; border-bottom: 1px solid var(--border); font-size:0.9rem;">
-              <div>
-                <div style="font-weight: 800;">${lib ? lib.name : id}</div>
-                <div style="font-size: 0.74rem; color: var(--text-secondary);">Beräknat 1RM: ~${best1RM} kg</div>
-              </div>
-              <div style="font-weight: 900; color: var(--emerald-text); font-size: 1rem;">${bestW} kg</div>
-            </div>`;
-          })
-          .join("");
       }
 
       document.getElementById("chartExerciseSelect").addEventListener("change", (e) => {
@@ -3697,67 +3755,132 @@
         drawProgressChart();
       });
 
-      [
-        { btn: "metricWeightBtn", metric: "weight", cap: "Visar tyngsta set per pass (kg)." },
-        { btn: "metric1RMBtn", metric: "1rm", cap: "Visar uppskattat 1RM (Epley-formeln)." },
-        { btn: "metricVolumeBtn", metric: "volume", cap: "Visar total arbetsvolym (set × reps × kg) per pass." }
-      ].forEach((cfg) => {
-        document.getElementById(cfg.btn).addEventListener("click", () => {
-          state.chartMetric = cfg.metric;
-          document.querySelectorAll(".metric-tab").forEach((t) => t.classList.remove("active"));
-          document.getElementById(cfg.btn).classList.add("active");
-          document.getElementById("chartCaption").textContent = cfg.cap;
-          drawProgressChart();
-        });
+      document.getElementById("metricWeightBtn").addEventListener("click", () => {
+        state.chartMetric = "weight";
+        renderStatsView();
+      });
+      document.getElementById("metric1RMBtn").addEventListener("click", () => {
+        state.chartMetric = "1rm";
+        renderStatsView();
+      });
+      document.getElementById("metricVolumeBtn").addEventListener("click", () => {
+        state.chartMetric = "volume";
+        renderStatsView();
       });
 
       window.addEventListener("resize", () => {
-        if (document.getElementById("view-stats").classList.contains("active")) drawProgressChart();
+        if (document.getElementById("view-stats").classList.contains("active")) {
+          drawProgressChart();
+        }
       });
 
       /* ======================================================================
-         14. NAVIGATION, BACKUP & EXEMPELDATA
+         14. INSTÄLLNINGAR, EXEMPELDATA & JSON-BACKUP
          ====================================================================== */
-      document.querySelectorAll(".nav-item").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const target = btn.dataset.view;
-          document.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
-          btn.classList.add("active");
-          document.querySelectorAll(".view-section").forEach((s) => s.classList.remove("active"));
-          document.getElementById(`view-${target}`).classList.add("active");
-
-          if (target === "train") renderTrainView();
-          if (target === "schema") renderSchemaEditorView();
-          if (target === "calendar") renderCalendarView();
-          if (target === "stats") renderStatsView();
-        });
-      });
-
       document.getElementById("openSettingsBtn").addEventListener("click", () => {
         document.getElementById("settingsModal").classList.add("open");
       });
 
-      document.querySelectorAll("[data-close-modal]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.getElementById(btn.dataset.closeModal).classList.remove("open");
-        });
+      document.getElementById("loadDemoBtn").addEventListener("click", () => {
+        const makePastDate = (daysAgo) => {
+          const d = new Date();
+          d.setDate(d.getDate() - daysAgo);
+          const tz = d.getTimezoneOffset() * 60000;
+          return new Date(d.getTime() - tz).toISOString().split("T")[0];
+        };
+
+        state.history = [
+          {
+            id: "demo_1",
+            date: makePastDate(35),
+            dayId: "day_A",
+            dayTitle: "Pass A – Knäböj, Press & Rodd",
+            durationSec: 3420,
+            exercises: [
+              { id: "squat", name: "Knäböj", unit: "reps", sets: [{ weight: 65, reps: 5 }, { weight: 65, reps: 5 }, { weight: 65, reps: 5 }] },
+              { id: "bench", name: "Bänkpress", unit: "reps", sets: [{ weight: 60, reps: 5 }, { weight: 60, reps: 5 }, { weight: 60, reps: 5 }] },
+              { id: "chest_row", name: "Bröststödd rodd", unit: "reps", sets: [{ weight: 40, reps: 8 }, { weight: 40, reps: 8 }, { weight: 40, reps: 8 }] }
+            ]
+          },
+          {
+            id: "demo_2",
+            date: makePastDate(31),
+            dayId: "day_B",
+            dayTitle: "Pass B – Marklyft & Överkropp",
+            durationSec: 3300,
+            exercises: [
+              { id: "deadlift", name: "Marklyft", unit: "reps", sets: [{ weight: 100, reps: 5 }, { weight: 100, reps: 5 }, { weight: 100, reps: 5 }] },
+              { id: "incline_db", name: "Lutande hantelpress", unit: "reps", sets: [{ weight: 22, reps: 8 }, { weight: 22, reps: 8 }, { weight: 22, reps: 8 }] },
+              { id: "lat_pulldown", name: "Latsdrag / Chins", unit: "reps", sets: [{ weight: 55, reps: 8 }, { weight: 55, reps: 8 }, { weight: 55, reps: 8 }] }
+            ]
+          },
+          {
+            id: "demo_3",
+            date: makePastDate(21),
+            dayId: "day_B",
+            dayTitle: "Pass B – Marklyft & Överkropp",
+            durationSec: 3480,
+            exercises: [
+              { id: "deadlift", name: "Marklyft", unit: "reps", sets: [{ weight: 105, reps: 5 }, { weight: 105, reps: 5 }, { weight: 105, reps: 4 }] },
+              { id: "incline_db", name: "Lutande hantelpress", unit: "reps", sets: [{ weight: 24, reps: 7 }, { weight: 24, reps: 7 }, { weight: 24, reps: 6 }] },
+              { id: "lat_pulldown", name: "Latsdrag / Chins", unit: "reps", sets: [{ weight: 60, reps: 7 }, { weight: 60, reps: 7 }, { weight: 60, reps: 6 }] }
+            ]
+          },
+          {
+            id: "demo_4",
+            date: makePastDate(10),
+            dayId: "day_A",
+            dayTitle: "Pass A – Knäböj, Press & Rodd",
+            durationSec: 3540,
+            exercises: [
+              { id: "squat", name: "Knäböj", unit: "reps", sets: [{ weight: 70, reps: 6 }, { weight: 70, reps: 6 }, { weight: 70, reps: 6 }, { weight: 70, reps: 6 }] },
+              { id: "bench", name: "Bänkpress", unit: "reps", sets: [{ weight: 65, reps: 5 }, { weight: 65, reps: 5 }, { weight: 65, reps: 4 }] },
+              { id: "chest_row", name: "Bröststödd rodd", unit: "reps", sets: [{ weight: 45, reps: 8 }, { weight: 45, reps: 8 }, { weight: 45, reps: 8 }] }
+            ]
+          },
+          {
+            id: "demo_5",
+            date: makePastDate(4),
+            dayId: "day_B",
+            dayTitle: "Pass B – Marklyft & Överkropp",
+            durationSec: 3600,
+            exercises: [
+              { id: "deadlift", name: "Marklyft", unit: "reps", sets: [{ weight: 110, reps: 3 }, { weight: 110, reps: 3 }, { weight: 110, reps: 3 }] },
+              { id: "incline_db", name: "Lutande hantelpress", unit: "reps", sets: [{ weight: 24, reps: 8 }, { weight: 24, reps: 8 }, { weight: 24, reps: 8 }] },
+              { id: "lat_pulldown", name: "Latsdrag / Chins", unit: "reps", sets: [{ weight: 60, reps: 8 }, { weight: 60, reps: 8 }, { weight: 60, reps: 7 }] }
+            ]
+          }
+        ];
+
+        state.onboardingDone = true;
+        state.selectedLobbyDayIdx = getRecommendedNextDayIdx();
+        saveState();
+        document.getElementById("settingsModal").classList.remove("open");
+        renderAll();
+        showToast("Exempeldata inladdad! Kika under Träna & Grafer.");
       });
 
-      document.querySelectorAll(".modal-backdrop").forEach((backdrop) => {
-        backdrop.addEventListener("click", (e) => {
-          if (e.target === backdrop) backdrop.classList.remove("open");
+      document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+        showConfirm("Rensa all historik?", "Alla loggade pass tas bort permanent. Ditt schema behålls.", () => {
+          state.history = [];
+          saveState();
+          document.getElementById("settingsModal").classList.remove("open");
+          renderAll();
+          showToast("Historiken är rensad.");
         });
       });
 
       document.getElementById("exportJsonBtn").addEventListener("click", () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const blob = new Blob([JSON.stringify({ program: state.program, history: state.history }, null, 2)], {
+          type: "application/json"
+        });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
         a.download = `styrkeloggen-backup-${todayISO()}.json`;
         document.body.appendChild(a);
         a.click();
-        document.body.removeChild(a);
+        a.remove();
         URL.revokeObjectURL(url);
         showToast("Backup-fil nedladdad!");
       });
@@ -3768,147 +3891,61 @@
         const reader = new FileReader();
         reader.onload = (ev) => {
           try {
-            const p = JSON.parse(ev.target.result);
-            if (p.program) state.program = p.program;
-            if (Array.isArray(p.history)) state.history = p.history;
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed.program && Array.isArray(parsed.program.days)) state.program = parsed.program;
+            if (Array.isArray(parsed.history)) state.history = parsed.history;
+            state.onboardingDone = true;
             saveState();
-            renderTrainView();
-            renderSchemaEditorView();
-            renderCalendarView();
-            renderStatsView();
             document.getElementById("settingsModal").classList.remove("open");
-            showToast("Backup inläst!");
+            renderAll();
+            showToast("Backup återställd!");
           } catch (_) {
-            showToast("Ogiltig backup-fil.");
+            showToast("Kunde inte läsa JSON-filen.");
           }
         };
         reader.readAsText(file);
         e.target.value = "";
       });
 
-      document.getElementById("loadDemoBtn").addEventListener("click", () => {
-        const now = new Date();
-        const ago = (days) => {
-          const d = new Date(now.getTime() - days * 86400000);
-          const tz = d.getTimezoneOffset() * 60000;
-          return new Date(d.getTime() - tz).toISOString().split("T")[0];
-        };
-
-        state.program = getUserDefaultProgram();
-        state.history = [
-          {
-            id: "demo1",
-            date: ago(38),
-            dayId: "day_A",
-            dayTitle: "Pass A – Knäböj, Press & Rodd",
-            durationSec: 3420,
-            exercises: [
-              { id: "squat", name: "Knäböj", unit: "reps", sets: [{ weight: 65, reps: 5 }, { weight: 65, reps: 5 }, { weight: 65, reps: 5 }, { weight: 65, reps: 5 }] },
-              { id: "bench", name: "Bänkpress", unit: "reps", sets: [{ weight: 60, reps: 5 }, { weight: 60, reps: 5 }, { weight: 60, reps: 5 }, { weight: 60, reps: 5 }] },
-              { id: "chest_row", name: "Bröststödd rodd", unit: "reps", sets: [{ weight: 40, reps: 7 }, { weight: 40, reps: 7 }, { weight: 40, reps: 7 }] },
-              { id: "ohp", name: "Militärpress / Hantelaxelpress", unit: "reps", sets: [{ weight: 32.5, reps: 6 }, { weight: 32.5, reps: 6 }, { weight: 32.5, reps: 6 }] }
-            ]
-          },
-          {
-            id: "demo2",
-            date: ago(34),
-            dayId: "day_B",
-            dayTitle: "Pass B – Marklyft & Överkropp",
-            durationSec: 3300,
-            exercises: [
-              { id: "deadlift", name: "Marklyft", unit: "reps", sets: [{ weight: 100, reps: 5 }, { weight: 100, reps: 5 }, { weight: 100, reps: 4 }] },
-              { id: "incline_db", name: "Lutande hantelpress", unit: "reps", sets: [{ weight: 22, reps: 7 }, { weight: 22, reps: 7 }, { weight: 22, reps: 7 }] },
-              { id: "lat_pulldown", name: "Latsdrag / Chins", unit: "reps", sets: [{ weight: 55, reps: 7 }, { weight: 55, reps: 7 }, { weight: 55, reps: 7 }] },
-              { id: "hip_thrust", name: "Höftlyft / Lårcurl", unit: "reps", sets: [{ weight: 65, reps: 9 }, { weight: 65, reps: 9 }, { weight: 65, reps: 8 }] }
-            ]
-          },
-          {
-            id: "demo3",
-            date: ago(25),
-            dayId: "day_A",
-            dayTitle: "Pass A – Knäböj, Press & Rodd",
-            durationSec: 3500,
-            exercises: [
-              { id: "squat", name: "Knäböj", unit: "reps", sets: [{ weight: 67.5, reps: 6 }, { weight: 67.5, reps: 6 }, { weight: 67.5, reps: 6 }, { weight: 67.5, reps: 6 }] },
-              { id: "bench", name: "Bänkpress", unit: "reps", sets: [{ weight: 62.5, reps: 6 }, { weight: 62.5, reps: 6 }, { weight: 62.5, reps: 6 }, { weight: 62.5, reps: 6 }] },
-              { id: "chest_row", name: "Bröststödd rodd", unit: "reps", sets: [{ weight: 42.5, reps: 8 }, { weight: 42.5, reps: 8 }, { weight: 42.5, reps: 8 }] },
-              { id: "ohp", name: "Militärpress / Hantelaxelpress", unit: "reps", sets: [{ weight: 35, reps: 7 }, { weight: 35, reps: 7 }, { weight: 35, reps: 6 }] }
-            ]
-          },
-          {
-            id: "demo4",
-            date: ago(20),
-            dayId: "day_B",
-            dayTitle: "Pass B – Marklyft & Överkropp",
-            durationSec: 3480,
-            exercises: [
-              { id: "deadlift", name: "Marklyft", unit: "reps", sets: [{ weight: 105, reps: 5 }, { weight: 105, reps: 5 }, { weight: 105, reps: 5 }] },
-              { id: "incline_db", name: "Lutande hantelpress", unit: "reps", sets: [{ weight: 24, reps: 7 }, { weight: 24, reps: 7 }, { weight: 24, reps: 6 }] },
-              { id: "lat_pulldown", name: "Latsdrag / Chins", unit: "reps", sets: [{ weight: 60, reps: 7 }, { weight: 60, reps: 7 }, { weight: 60, reps: 7 }] },
-              { id: "hip_thrust", name: "Höftlyft / Lårcurl", unit: "reps", sets: [{ weight: 70, reps: 9 }, { weight: 70, reps: 9 }, { weight: 70, reps: 9 }] }
-            ]
-          },
-          {
-            id: "demo5",
-            date: ago(11),
-            dayId: "day_A",
-            dayTitle: "Pass A – Knäböj, Press & Rodd",
-            durationSec: 3390,
-            exercises: [
-              { id: "squat", name: "Knäböj", unit: "reps", sets: [{ weight: 70, reps: 6 }, { weight: 70, reps: 6 }, { weight: 70, reps: 6 }, { weight: 70, reps: 6 }] },
-              { id: "bench", name: "Bänkpress", unit: "reps", sets: [{ weight: 65, reps: 5 }, { weight: 65, reps: 5 }, { weight: 65, reps: 5 }, { weight: 65, reps: 5 }] },
-              { id: "chest_row", name: "Bröststödd rodd", unit: "reps", sets: [{ weight: 45, reps: 8 }, { weight: 45, reps: 8 }, { weight: 45, reps: 8 }] },
-              { id: "ohp", name: "Militärpress / Hantelaxelpress", unit: "reps", sets: [{ weight: 35, reps: 8 }, { weight: 35, reps: 8 }, { weight: 35, reps: 8 }] }
-            ]
-          },
-          {
-            id: "demo6",
-            date: ago(4),
-            dayId: "day_B",
-            dayTitle: "Pass B – Marklyft & Överkropp",
-            durationSec: 3540,
-            exercises: [
-              { id: "deadlift", name: "Marklyft", unit: "reps", sets: [{ weight: 110, reps: 3 }, { weight: 110, reps: 3 }, { weight: 110, reps: 3 }] },
-              { id: "incline_db", name: "Lutande hantelpress", unit: "reps", sets: [{ weight: 24, reps: 8 }, { weight: 24, reps: 8 }, { weight: 24, reps: 8 }] },
-              { id: "lat_pulldown", name: "Latsdrag / Chins", unit: "reps", sets: [{ weight: 60, reps: 8 }, { weight: 60, reps: 8 }, { weight: 60, reps: 8 }] },
-              { id: "hip_thrust", name: "Höftlyft / Lårcurl", unit: "reps", sets: [{ weight: 75, reps: 10 }, { weight: 75, reps: 10 }, { weight: 75, reps: 10 }] }
-            ]
-          }
-        ];
-
-        state.selectedLobbyDayIdx = getRecommendedNextDayIdx();
-        saveState();
-        document.getElementById("settingsModal").classList.remove("open");
-        renderTrainView();
-        renderCalendarView();
-        renderStatsView();
-        showToast("Exempeldata inladdad! Se 'Redo för +2,5 kg' på Pass A och graferna.");
-      });
-
-      document.getElementById("clearHistoryBtn").addEventListener("click", () => {
-        showConfirm("Rensa all historik?", "Vill du ta bort alla loggade pass och börja från noll?", () => {
-          state.history = [];
-          saveState();
-          document.getElementById("settingsModal").classList.remove("open");
-          renderTrainView();
-          renderCalendarView();
-          renderStatsView();
-          showToast("Historiken är rensad.");
+      /* ======================================================================
+         15. NAVIGATION, MODALSTÄNGNING & INITIERING
+         ====================================================================== */
+      document.querySelectorAll(".nav-item").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.view;
+          document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b === btn));
+          document.querySelectorAll(".view-section").forEach((sec) => {
+            sec.classList.toggle("active", sec.id === `view-${target}`);
+          });
+          if (target === "train") renderTrainView();
+          else if (target === "schema") renderSchemaView();
+          else if (target === "calendar") renderCalendarView();
+          else if (target === "stats") renderStatsView();
         });
       });
 
-      /* ======================================================================
-         15. INITIERING VID START
-         ====================================================================== */
+      document.addEventListener("click", (e) => {
+        const closeBtn = e.target.closest("[data-close-modal]");
+        if (closeBtn) {
+          document.getElementById(closeBtn.dataset.closeModal).classList.remove("open");
+        }
+      });
+
+      function renderAll() {
+        renderTrainView();
+        renderSchemaView();
+        renderCalendarView();
+        renderStatsView();
+        renderTimerUI();
+      }
+
       window.addEventListener("DOMContentLoaded", () => {
         loadState();
-        renderTrainView();
-        renderSchemaEditorView();
-        renderTimerUI();
-
-        // Visa den guidade 4-stegs schemabyggaren vid allra första besöket
-        if (!state.onboardingDone) {
-          openWizardModal();
+        renderAll();
+        if (!state.onboardingDone && state.history.length === 0 && !state.activeSession) {
+          wizardState.step = 1;
+          renderWizardStep();
+          document.getElementById("wizardModal").classList.add("open");
         }
       });
     })();
