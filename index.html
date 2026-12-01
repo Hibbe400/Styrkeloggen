@@ -1091,6 +1091,10 @@
       </div>
 
       <div class="header-actions">
+        <button type="button" class="icon-btn" id="openAccountBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="headerAccountLabel">Logga in</span>
+        </button>
         <button type="button" class="icon-btn emerald-tint" id="openWizardBtn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
           <span>Bygg schema</span>
@@ -1273,42 +1277,224 @@
   </div>
 
   <!-- ========================================================================
-       SMART VILOTIMER + RIR-BAR (Flytande ovanför bottenmenyn)
+       MODAL 5: INSTÄLLNINGAR, GOOGLE-INLOGGNING & BACKUP
        ======================================================================== -->
-  <div id="timerDock" class="timer-dock" role="region" aria-label="Vilotimer">
-    <div class="timer-main-row">
-      <div style="display:flex; align-items:center; gap: 10px; min-width: 0;">
-        <div class="timer-display" id="timerDisplay">03:00</div>
-        <div style="min-width: 0;">
-          <div id="timerStatusText" style="font-size: 0.78rem; font-weight: 800;">Vilotimer redo</div>
-          <div id="timerExerciseLabel" style="font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Startar automatiskt när du bockar av ett set</div>
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="card-header-row">
+        <h2 class="section-title">Konto, Molnsynk &amp; Inställningar</h2>
+        <button type="button" class="mini-btn" data-close-modal="settingsModal">Stäng</button>
+      </div>
+
+      <!-- Google-inloggning via Firebase -->
+      <div style="background: var(--bg-input); border: 1px solid rgba(16, 185, 129, 0.45); border-radius: var(--radius-md); padding: 12px; margin-bottom: 10px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom: 6px;">
+          <div style="font-weight: 800; color: var(--emerald-text); font-size: 0.92rem;">Google-inloggning &amp; Molnsynk</div>
+          <span class="badge badge-emerald" id="cloudSyncBadge">Ej inloggad</span>
+        </div>
+        <div id="accountSignedOutBox">
+          <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px;">
+            Logga in med ditt Google-konto för att spara ditt schema och all träningshistorik i molnet (Firebase) mellan telefon och dator.
+          </p>
+          <button type="button" class="btn-primary" id="googleSignInBtn" style="min-height: 44px; font-size: 0.9rem;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1H12v2.98h5.35c-.23 1.24-.94 2.29-2 3v2.49h3.24c1.9-1.75 2.99-4.32 2.99-7.35 0-.71-.06-1.4-.23-2.12z"/><path d="M12 22c2.7 0 4.96-.9 6.62-2.43l-3.24-2.49c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.07v2.58A9.99 9.99 0 0 0 12 22z"/><path d="M6.41 13.92A6 6 0 0 1 6.1 12c0-.66.11-1.31.31-1.92V7.5H3.07A9.99 9.99 0 0 0 2 12c0 1.61.39 3.14 1.07 4.5l3.34-2.58z"/><path d="M12 5.96c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 2.98 14.7 2 12 2a9.99 9.99 0 0 0-8.93 5.5l3.34 2.58c.79-2.36 2.99-4.12 5.59-4.12z"/></svg>
+            <span>Logga in med Google</span>
+          </button>
+        </div>
+        <div id="accountSignedInBox" style="display:none;">
+          <div style="font-size: 0.86rem; font-weight: 800; color: var(--text-primary);" id="accountUserName">Inloggad användare</div>
+          <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 4px;" id="accountUserEmail"></div>
+          <div style="font-size: 0.72rem; color: var(--text-muted); word-break: break-all; margin-bottom: 10px;">Användar-ID: <span id="accountUserId"></span></div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <button type="button" class="btn-secondary" id="manualCloudSyncBtn" style="min-height: 40px; font-size: 0.82rem;">Synka nu</button>
+            <button type="button" class="btn-secondary" id="googleSignOutBtn" style="min-height: 40px; font-size: 0.82rem; color: #fca5a5; border-color: rgba(239,68,68,0.4);">Logga ut</button>
+          </div>
         </div>
       </div>
 
-      <div class="timer-controls">
-        <button type="button" class="t-btn" id="timerMinusBtn">-15s</button>
-        <button type="button" class="t-btn" id="timerPlusBtn">+30s</button>
-        <button type="button" class="t-btn amber" id="timerToggleBtn">Start</button>
-        <button type="button" class="t-btn" id="timerSkipBtn">Hoppa över</button>
+      <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 10px;">
+        <div style="font-weight: 800; color: var(--emerald-text); font-size: 0.9rem; margin-bottom: 4px;">Exempeldata &amp; Backup (JSON)</div>
+        <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 10px;">
+          Testa appen med 5 veckors realistisk träningshistorik eller ladda ner/återställ en säkerhetskopia.
+        </p>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
+          <button type="button" class="btn-secondary" id="loadDemoBtn" style="min-height: 40px; font-size: 0.8rem;">Ladda exempeldata</button>
+          <button type="button" class="btn-secondary" id="exportJsonBtn" style="min-height: 40px; font-size: 0.8rem;">Exportera JSON</button>
+        </div>
+        <label class="btn-secondary" style="min-height: 40px; font-size: 0.8rem; cursor: pointer;">
+          <span>Importera JSON-backup</span>
+          <input type="file" id="importJsonInput" accept="application/json,.json" style="display:none;" />
+        </label>
+      </div>
+
+      <button type="button" class="btn-secondary" id="clearHistoryBtn" style="color: #fca5a5; border-color: rgba(239,68,68,0.35);">
+        Rensa all historik
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 1: GUIDAD 4-STEGS SCHEMABYGGARE (Onboarding)
+       ======================================================================== -->
+  <div id="wizardModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="card-header-row" style="margin-bottom: 10px;">
+        <span class="badge badge-emerald" id="wizStepBadge">Steg 1 av 4</span>
+        <button type="button" class="mini-btn" id="wizQuickDefaultBtn">Kör A/B direkt &rarr;</button>
+      </div>
+      <div class="wizard-progress">
+        <div id="wizBar1" class="wiz-bar active"></div>
+        <div id="wizBar2" class="wiz-bar"></div>
+        <div id="wizBar3" class="wiz-bar"></div>
+        <div id="wizBar4" class="wiz-bar"></div>
+      </div>
+      <h2 id="wizardTitle" class="section-title" style="font-size: 1.12rem; margin-bottom: 10px;">1. Vad är ditt huvudmål?</h2>
+      <div id="wizardBody"></div>
+      <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; margin-top: 16px;">
+        <button type="button" class="btn-secondary" id="wizBackBtn">&larr; Tillbaka</button>
+        <button type="button" class="btn-primary" id="wizNextBtn">Nästa steg &rarr;</button>
       </div>
     </div>
+  </div>
 
-    <!-- Snabbknappar för RIR / Känsla under vilan -->
-    <div id="rirBar" class="rir-bar">
-      <span style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted); white-space: nowrap;">Känsla:</span>
+  <!-- ========================================================================
+       MODAL 2: SMART ÖVNINGSBYTE (Bara idag / Byt ut i schema)
+       ======================================================================== -->
+  <div id="swapModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="card-header-row">
+        <h2 id="swapModalTitle" class="section-title">Byt övning</h2>
+        <button type="button" class="mini-btn" data-close-modal="swapModal">Stäng</button>
+      </div>
+      <div id="swapSuggestionsBox"></div>
+      <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin: 10px 0 6px 0; text-transform: uppercase;">Filtrera muskelgrupp</div>
+      <div id="swapCategoryPills" style="display:flex; gap: 6px; flex-wrap:wrap; margin-bottom: 8px;"></div>
+      <div id="swapLibraryList" style="max-height: 200px; overflow-y: auto; margin-bottom: 10px;"></div>
+      <div style="display:flex; gap: 8px; margin-bottom: 10px;">
+        <input type="text" id="swapCustomNameInput" class="text-input" placeholder="Egen övning / maskin..." />
+        <button type="button" class="mini-btn" id="swapCustomSelectBtn" style="padding: 0 14px;">Välj</button>
+      </div>
+      <div id="swapConfirmPanel" style="display:none; background: var(--bg-input); border: 1px solid var(--emerald); border-radius: var(--radius-md); padding: 12px;">
+        <div style="font-size: 0.85rem; font-weight: 800; margin-bottom: 8px;">Vald övning: <span id="swapChosenName" style="color: var(--emerald-text);"></span></div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button type="button" class="btn-secondary" id="swapTodayOnlyBtn" style="min-height: 42px; font-size: 0.82rem;">Bara idag</button>
+          <button type="button" class="btn-primary" id="swapPermanentBtn" style="min-height: 42px; font-size: 0.82rem;">Byt ut i mitt schema</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: REDIGERA / LÄGG TILL ÖVNING I SCHEMA
+       ======================================================================== -->
+  <div id="editExModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="card-header-row">
+        <h2 id="editExModalTitle" class="section-title">Redigera övning</h2>
+        <button type="button" class="mini-btn" data-close-modal="editExModal">Stäng</button>
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); display:block; margin-bottom: 4px;">Övningsnamn</label>
+        <input type="text" id="editExName" class="text-input" />
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;">
+        <div>
+          <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); display:block; margin-bottom: 4px;">Set</label>
+          <input type="number" id="editExSets" class="text-input" min="1" max="12" />
+        </div>
+        <div>
+          <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); display:block; margin-bottom: 4px;">Min reps/sek</label>
+          <input type="number" id="editExMinReps" class="text-input" min="1" max="120" />
+        </div>
+        <div>
+          <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); display:block; margin-bottom: 4px;">Max reps/sek</label>
+          <input type="number" id="editExMaxReps" class="text-input" min="1" max="120" />
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+        <div>
+          <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); display:block; margin-bottom: 4px;">Vilotid (sek)</label>
+          <input type="number" id="editExRest" class="text-input" min="15" max="600" step="15" />
+        </div>
+        <div>
+          <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); display:block; margin-bottom: 4px;">Enhet</label>
+          <select id="editExUnit" class="select-box" style="margin-bottom:0; height: 44px;">
+            <option value="reps">Reps</option>
+            <option value="sek">Sekunder</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="btn-primary" id="saveEditExBtn">Spara ändring</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 4: DELNINGSKOD FÖR SCHEMA
+       ======================================================================== -->
+  <div id="shareCodeModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="card-header-row">
+        <h2 class="section-title">Dela eller läs in schema</h2>
+        <button type="button" class="mini-btn" data-close-modal="shareCodeModal">Stäng</button>
+      </div>
+      <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px;">
+        Kopiera koden för att dela ditt schema med en vän eller familjemedlem, eller klistra in en kod här för att läsa in ett schema:
+      </p>
+      <textarea id="shareCodeTextarea" class="textarea-input" rows="4" style="margin-bottom: 10px;"></textarea>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <button type="button" class="btn-secondary" id="copyShareCodeBtn">Kopiera kod</button>
+        <button type="button" class="btn-primary" id="applyShareCodeBtn">Läs in kod</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 6: KVITTO EFTER AVSLUTAT PASS
+       ======================================================================== -->
+  <div id="receiptModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <span class="badge badge-emerald">Pass genomfört!</span>
+      <h2 style="font-size: 1.25rem; font-weight: 900; margin-top: 8px;">Snyggt jobbat!</h2>
+      <p id="receiptSubtitle" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 12px;"></p>
+      <div id="receiptStatsGrid" class="stats-grid"></div>
+      <div id="receiptHighlights" style="margin-bottom: 12px;"></div>
+      <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 14px; font-size: 0.82rem;">
+        <span style="color: var(--text-muted);">Nästa pass på tur:</span>
+        <strong id="receiptNextUp" style="color: var(--emerald-text); margin-left: 4px;"></strong>
+      </div>
+      <button type="button" class="btn-primary" id="closeReceiptBtn">Klar</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       SMART VILOTIMER-DOCKA + BOTTENNAVIGATION
+       ======================================================================== -->
+  <div id="timerDock" class="timer-dock">
+    <div class="timer-main-row">
+      <div>
+        <div style="font-size: 0.68rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase;" id="timerStatusText">Vilotimer</div>
+        <div class="timer-display" id="timerDisplay">03:00</div>
+        <div style="font-size: 0.72rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 195px;" id="timerExerciseLabel">Startar automatiskt när du bockar av ett set</div>
+      </div>
+      <div class="timer-controls">
+        <button type="button" class="t-btn" id="timerMinusBtn">−15s</button>
+        <button type="button" class="t-btn" id="timerPlusBtn">+30s</button>
+        <button type="button" class="t-btn amber" id="timerToggleBtn">Start</button>
+        <button type="button" class="t-btn" id="timerSkipBtn">Återställ</button>
+      </div>
+    </div>
+    <div class="rir-bar" id="rirBar">
+      <span style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted); flex-shrink: 0;">Känsla:</span>
       <button type="button" class="rir-btn" data-rir="easy">Lätt (3+ kvar)</button>
       <button type="button" class="rir-btn" data-rir="good">Lagom (1–2 kvar)</button>
       <button type="button" class="rir-btn" data-rir="max">Max (0 kvar)</button>
     </div>
   </div>
 
-  <!-- ========================================================================
-       BOTTENNAVIGATION (4 flikar)
-       ======================================================================== -->
   <nav class="bottom-nav" aria-label="Huvudmeny">
     <div class="bottom-nav-inner">
       <button type="button" class="nav-item active" data-view="train">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11M6.5 17.5h11M3 10v4M21 10v4M7 8v8M17 8v8M12 6.5v11"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         <span>Träna</span>
       </button>
       <button type="button" class="nav-item" data-view="schema">
@@ -1327,205 +1513,6 @@
   </nav>
 
   <!-- ========================================================================
-       MODAL 1: GUIDAD 4-STEGS SCHEMABYGGARE (Onboarding + Bygg om schema)
-       ======================================================================== -->
-  <div id="wizardModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wizardTitle">
-    <div class="modal-sheet">
-      <div class="card-header-row">
-        <div>
-          <span class="badge badge-emerald" id="wizStepBadge">Steg 1 av 4</span>
-          <h2 id="wizardTitle" style="font-size: 1.15rem; font-weight: 900; margin-top: 4px;">Skapa ditt träningsschema</h2>
-        </div>
-        <button type="button" class="mini-btn" id="wizQuickDefaultBtn" style="border-color: rgba(16,185,129,0.5); color: var(--emerald-text);">Kör A/B direkt &rarr;</button>
-      </div>
-
-      <div class="wizard-progress">
-        <div class="wiz-bar active" id="wizBar1"></div>
-        <div class="wiz-bar" id="wizBar2"></div>
-        <div class="wiz-bar" id="wizBar3"></div>
-        <div class="wiz-bar" id="wizBar4"></div>
-      </div>
-
-      <!-- Steg-innehåll renderas dynamiskt -->
-      <div id="wizardBody"></div>
-
-      <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; margin-top: 14px;">
-        <button type="button" class="btn-secondary" id="wizBackBtn">Tillbaka</button>
-        <button type="button" class="btn-primary" id="wizNextBtn" style="min-height: 48px;">Nästa steg &rarr;</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       MODAL 2: SMART ÖVNINGSBYTE (Före eller under passet)
-       ======================================================================== -->
-  <div id="swapModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="swapModalTitle">
-    <div class="modal-sheet">
-      <div class="card-header-row">
-        <div>
-          <span class="badge badge-amber">Byt övning</span>
-          <h2 id="swapModalTitle" style="font-size: 1.1rem; font-weight: 900; margin-top: 4px;">Välj alternativ övning</h2>
-        </div>
-        <button type="button" class="mini-btn" data-close-modal="swapModal">Stäng</button>
-      </div>
-
-      <div id="swapSuggestionsBox" style="margin-bottom: 12px;"></div>
-
-      <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Filtrera på muskelgrupp</div>
-      <div class="day-pills-scroll" id="swapCategoryPills" style="margin-bottom: 10px;"></div>
-
-      <div id="swapLibraryList" style="max-height: 190px; overflow-y: auto; margin-bottom: 12px;"></div>
-
-      <div style="border-top: 1px solid var(--border); padding-top: 10px; margin-bottom: 12px;">
-        <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px;">Eller skriv in en egen övning (t.ex. specifik maskin)</div>
-        <div style="display:flex; gap: 8px;">
-          <input type="text" id="swapCustomNameInput" class="text-input" placeholder="Namn på egen övning..." />
-          <button type="button" class="mini-btn" id="swapCustomSelectBtn" style="white-space:nowrap; padding: 0 14px; color: var(--emerald-text); border-color: rgba(16,185,129,0.4);">Välj</button>
-        </div>
-      </div>
-
-      <!-- Vald ersättare + val: Bara idag vs Byt ut i schemat -->
-      <div id="swapConfirmPanel" style="display:none; background: var(--bg-input); border: 1px solid var(--emerald); border-radius: var(--radius-md); padding: 12px;">
-        <div style="font-size: 0.85rem; margin-bottom: 8px;">Ersätt med: <strong id="swapChosenName" style="color: var(--emerald-text);"></strong></div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-          <button type="button" class="btn-secondary" id="swapTodayOnlyBtn" style="min-height: 44px; font-size: 0.84rem;">Bara idag</button>
-          <button type="button" class="btn-primary" id="swapPermanentBtn" style="min-height: 44px; font-size: 0.84rem;">Byt ut i mitt schema</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       MODAL 3: AVSLUTA PASS – KVITTO & FRAMSTEG
-       ======================================================================== -->
-  <div id="receiptModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="receiptTitle">
-    <div class="modal-sheet">
-      <div style="text-align: center; margin-bottom: 14px;">
-        <span class="badge badge-emerald">Snyggt jobbat!</span>
-        <h2 id="receiptTitle" style="font-size: 1.3rem; font-weight: 900; margin-top: 6px;">Passet är sparat</h2>
-        <p id="receiptSubtitle" style="font-size: 0.85rem; color: var(--text-secondary);">Bra investering i din styrka.</p>
-      </div>
-
-      <div id="receiptStatsGrid" class="stats-grid"></div>
-      <div id="receiptHighlights" style="margin-bottom: 14px;"></div>
-
-      <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 14px;">
-        <div style="font-size: 0.74rem; color: var(--text-muted); font-weight: 800; text-transform: uppercase;">Nästa pass på tur</div>
-        <div id="receiptNextUp" style="font-size: 0.96rem; font-weight: 800; color: var(--emerald-text); margin-top: 2px;"></div>
-      </div>
-
-      <button type="button" class="btn-primary" id="closeReceiptBtn">Tillbaka till start</button>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       MODAL 4: DELA / IMPORTERA SCHEMAKOD
-       ======================================================================== -->
-  <div id="shareCodeModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-sheet">
-      <div class="card-header-row">
-        <h2 class="section-title">Dela schema med vänner &amp; familj</h2>
-        <button type="button" class="mini-btn" data-close-modal="shareCodeModal">Stäng</button>
-      </div>
-      <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 10px;">
-        Kopiera koden nedan och skicka på SMS/chatt, eller klistra in en kod du fått från någon annan.
-      </p>
-      <textarea id="shareCodeTextarea" class="textarea-input" rows="4" style="font-size: 0.78rem; margin-bottom: 10px;"></textarea>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-        <button type="button" class="btn-secondary" id="copyShareCodeBtn">Kopiera kod</button>
-        <button type="button" class="btn-primary" id="applyShareCodeBtn" style="min-height: 46px; font-size: 0.9rem;">Läs in kod</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       MODAL 5: INSTÄLLNINGAR, BACKUP, EXEMPELDATA & HEMSKÄRMSGUIDE
-       ======================================================================== -->
-  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-sheet">
-      <div class="card-header-row">
-        <h2 class="section-title">Inställningar &amp; Backup</h2>
-        <button type="button" class="mini-btn" data-close-modal="settingsModal">Stäng</button>
-      </div>
-
-      <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 10px;">
-        <div style="font-weight: 800; color: var(--emerald-text); font-size: 0.9rem; margin-bottom: 4px;">Installera på hemskärmen (Offline-app)</div>
-        <div style="font-size: 0.8rem; color: var(--text-secondary); line-height: 1.5;">
-          <b>1. Android (Chrome):</b> Öppna filen i Chrome &rarr; tryck på <b>&vellip;</b> uppe till höger &rarr; välj <b>"Lägg till på startskärmen"</b>.<br>
-          <b>2. iPhone (Safari):</b> Öppna filen i Safari &rarr; tryck på <b>Dela-ikonen</b> &rarr; välj <b>"Lägg till på hemskärmen"</b>.<br>
-          <b>3. Klart:</b> Appen öppnas i helskärm utan webbläsarfält och sparar all data lokalt i mobilen.
-        </div>
-      </div>
-
-      <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 10px;">
-        <div style="font-weight: 800; font-size: 0.9rem; margin-bottom: 4px;">Testa grafer &amp; progressionsförslag</div>
-        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px;">
-          Ladda in 6 veckors exempeldata (inkl. marklyftsprogression upp till 110 kg &times; 3) för att se hur grafer och mål fungerar.
-        </p>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-          <button type="button" class="btn-secondary" id="loadDemoBtn" style="min-height: 40px; font-size: 0.82rem;">Ladda exempeldata</button>
-          <button type="button" class="btn-secondary" id="clearHistoryBtn" style="min-height: 40px; font-size: 0.82rem; color: #fca5a5; border-color: rgba(239,68,68,0.4);">Rensa historik</button>
-        </div>
-      </div>
-
-      <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px;">
-        <div style="font-weight: 800; font-size: 0.9rem; margin-bottom: 4px;">Säkerhetskopia (JSON)</div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
-          <button type="button" class="btn-secondary" id="exportJsonBtn" style="min-height: 40px; font-size: 0.82rem;">Exportera backup</button>
-          <label class="btn-secondary" style="min-height: 40px; font-size: 0.82rem; cursor: pointer;">
-            Importera backup
-            <input type="file" id="importJsonInput" accept=".json,application/json" style="display:none;" />
-          </label>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       MODAL 6: REDIGERA / LÄGG TILL ÖVNING I SCHEMA
-       ======================================================================== -->
-  <div id="editExModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-sheet">
-      <div class="card-header-row">
-        <h2 class="section-title" id="editExModalTitle">Redigera övning</h2>
-        <button type="button" class="mini-btn" data-close-modal="editExModal">Avbryt</button>
-      </div>
-      <div style="margin-bottom: 10px;">
-        <label style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); display:block; margin-bottom:4px;">Övningens namn</label>
-        <input type="text" id="editExName" class="text-input" />
-      </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px;">
-        <div>
-          <label style="font-size: 0.76rem; font-weight: 700; color: var(--text-secondary); display:block; margin-bottom:4px;">Antal set</label>
-          <input type="number" id="editExSets" class="text-input" min="1" max="10" />
-        </div>
-        <div>
-          <label style="font-size: 0.76rem; font-weight: 700; color: var(--text-secondary); display:block; margin-bottom:4px;">Min reps</label>
-          <input type="number" id="editExMinReps" class="text-input" min="1" max="120" />
-        </div>
-        <div>
-          <label style="font-size: 0.76rem; font-weight: 700; color: var(--text-secondary); display:block; margin-bottom:4px;">Max reps</label>
-          <input type="number" id="editExMaxReps" class="text-input" min="1" max="120" />
-        </div>
-      </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
-        <div>
-          <label style="font-size: 0.76rem; font-weight: 700; color: var(--text-secondary); display:block; margin-bottom:4px;">Vila (sekunder)</label>
-          <input type="number" id="editExRest" class="text-input" step="15" min="15" max="600" />
-        </div>
-        <div>
-          <label style="font-size: 0.76rem; font-weight: 700; color: var(--text-secondary); display:block; margin-bottom:4px;">Enhet</label>
-          <select id="editExUnit" class="select-box" style="margin-bottom:0; height: 44px;">
-            <option value="reps">Repetitioner</option>
-            <option value="sek">Sekunder (tid)</option>
-          </select>
-        </div>
-      </div>
-      <button type="button" class="btn-primary" id="saveEditExBtn" style="min-height: 48px;">Spara ändringar</button>
-    </div>
-  </div>
-
-  <!-- ========================================================================
        MODAL 7: BEKRÄFTELSEDIALOG (Ersätter alert/confirm)
        ======================================================================== -->
   <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
@@ -1538,6 +1525,233 @@
       </div>
     </div>
   </div>
+
+  <!-- ========================================================================
+       FIREBASE SDK (Auth + Firestore)
+       ======================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signInWithCustomToken,
+      signInAnonymously,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBoEN3iUAbzGZd0hJ-CqAQ16uzzB-1z7TM",
+      authDomain: "styrkeloggen-6214a.firebaseapp.com",
+      projectId: "styrkeloggen-6214a",
+      storageBucket: "styrkeloggen-6214a.firebasestorage.app",
+      messagingSenderId: "728677227307",
+      appId: "1:728677227307:web:52a16c63c504f43017436e",
+      measurementId: "G-ZTSQ2SKDE9"
+    };
+
+    const firebaseConfig =
+      typeof __firebase_config !== "undefined"
+        ? JSON.parse(__firebase_config)
+        : DEFAULT_FIREBASE_CONFIG;
+
+    const appId = typeof __app_id !== "undefined" ? __app_id : "styrkeloggen-6214a";
+
+    const fbApp = initializeApp(firebaseConfig);
+    const fbAuth = getAuth(fbApp);
+    const fbDb = getFirestore(fbApp);
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: "select_account" });
+
+    let currentFbUser = null;
+    let unsubscribeUserDoc = null;
+    let isApplyingCloudUpdate = false;
+
+    function getUserDataDocRef(uid) {
+      return doc(fbDb, "artifacts", appId, "users", uid, "appData", "profile");
+    }
+
+    async function pushStateToCloud(payloadObj) {
+      if (!currentFbUser || currentFbUser.isAnonymous || isApplyingCloudUpdate) return;
+      try {
+        const badge = document.getElementById("cloudSyncBadge");
+        if (badge) badge.textContent = "Synkar...";
+        await setDoc(
+          getUserDataDocRef(currentFbUser.uid),
+          {
+            onboardingDone: Boolean(payloadObj.onboardingDone),
+            programJson: JSON.stringify(payloadObj.program),
+            historyJson: JSON.stringify(payloadObj.history || []),
+            selectedLobbyDayIdx: Number(payloadObj.selectedLobbyDayIdx) || 0,
+            sessionDurationMode: payloadObj.sessionDurationMode || "full",
+            updatedAt: Date.now()
+          },
+          { merge: true }
+        );
+        if (badge) badge.textContent = "Synkad ✓";
+      } catch (err) {
+        console.error("Fel vid molnsynk:", err);
+        const badge = document.getElementById("cloudSyncBadge");
+        if (badge) badge.textContent = "Synkfel";
+      }
+    }
+
+    function updateAccountUI(user) {
+      const headerLabel = document.getElementById("headerAccountLabel");
+      const badge = document.getElementById("cloudSyncBadge");
+      const signedOutBox = document.getElementById("accountSignedOutBox");
+      const signedInBox = document.getElementById("accountSignedInBox");
+
+      if (user && !user.isAnonymous) {
+        const firstName = (user.displayName || user.email || "Konto").split(" ")[0];
+        if (headerLabel) headerLabel.textContent = firstName;
+        if (badge) badge.textContent = "Synkad ✓";
+        if (signedOutBox) signedOutBox.style.display = "none";
+        if (signedInBox) signedInBox.style.display = "block";
+        document.getElementById("accountUserName").textContent = user.displayName || "Google-användare";
+        document.getElementById("accountUserEmail").textContent = user.email || "";
+        document.getElementById("accountUserId").textContent = user.uid;
+      } else {
+        if (headerLabel) headerLabel.textContent = "Logga in";
+        if (badge) badge.textContent = "Ej inloggad";
+        if (signedOutBox) signedOutBox.style.display = "block";
+        if (signedInBox) signedInBox.style.display = "none";
+      }
+    }
+
+    function attachUserSnapshot(user) {
+      if (unsubscribeUserDoc) {
+        unsubscribeUserDoc();
+        unsubscribeUserDoc = null;
+      }
+      if (!user || user.isAnonymous) return;
+
+      const ref = getUserDataDocRef(user.uid);
+      unsubscribeUserDoc = onSnapshot(
+        ref,
+        (snap) => {
+          if (!snap.exists()) {
+            // Första inloggningen: ladda upp eventuell lokal data till molnet
+            if (window.StyrkeBridge && typeof window.StyrkeBridge.getLocalPayload === "function") {
+              pushStateToCloud(window.StyrkeBridge.getLocalPayload());
+            }
+            return;
+          }
+          const data = snap.data();
+          if (data && window.StyrkeBridge && typeof window.StyrkeBridge.applyCloudPayload === "function") {
+            isApplyingCloudUpdate = true;
+            try {
+              window.StyrkeBridge.applyCloudPayload({
+                onboardingDone: data.onboardingDone,
+                program: data.programJson ? JSON.parse(data.programJson) : null,
+                history: data.historyJson ? JSON.parse(data.historyJson) : [],
+                selectedLobbyDayIdx: data.selectedLobbyDayIdx,
+                sessionDurationMode: data.sessionDurationMode
+              });
+            } finally {
+              isApplyingCloudUpdate = false;
+            }
+          }
+        },
+        (err) => {
+          console.error("Firestore lyssnarfel:", err);
+        }
+      );
+    }
+
+    window.FirebaseSync = {
+      saveToCloud: pushStateToCloud,
+      signInWithGoogle: async () => {
+        try {
+          await signInWithPopup(fbAuth, googleProvider);
+          if (window.StyrkeBridge) window.StyrkeBridge.toast("Inloggad med Google!");
+        } catch (err) {
+          const code = (err && err.code) || "";
+          if (
+            code === "auth/popup-blocked" ||
+            code === "auth/popup-closed-by-user" ||
+            code === "auth/operation-not-supported-in-this-environment" ||
+            code === "auth/cancelled-popup-request"
+          ) {
+            try {
+              if (window.StyrkeBridge) window.StyrkeBridge.toast("Öppnar Google-inloggning...");
+              await signInWithRedirect(fbAuth, googleProvider);
+              return;
+            } catch (redErr) {
+              console.error("Redirect-inloggningsfel:", redErr);
+              if (window.StyrkeBridge) {
+                window.StyrkeBridge.toast(`Inloggning avbröts (${(redErr && redErr.code) || "okänt fel"})`);
+              }
+              return;
+            }
+          }
+          if (code === "auth/unauthorized-domain") {
+            if (window.StyrkeBridge) {
+              window.StyrkeBridge.toast("Lägg till domänen i Firebase → Auth → Authorized domains.");
+            }
+          } else if (code === "auth/operation-not-allowed") {
+            if (window.StyrkeBridge) {
+              window.StyrkeBridge.toast("Aktivera Google i Firebase → Auth → Sign-in method.");
+            }
+          } else if (code === "auth/network-request-failed") {
+            if (window.StyrkeBridge) {
+              window.StyrkeBridge.toast("Nätverksfel – kontrollera uppkoppling eller annonsblockerare.");
+            }
+          } else {
+            console.error("Google-inloggningsfel:", err);
+            if (window.StyrkeBridge) {
+              window.StyrkeBridge.toast(`Kunde inte logga in (${code || err?.message || "fel"})`);
+            }
+          }
+        }
+      },
+      signOutUser: async () => {
+        try {
+          await signOut(fbAuth);
+          if (window.StyrkeBridge) window.StyrkeBridge.toast("Du har loggat ut.");
+        } catch (err) {
+          console.error("Utloggningsfel:", err);
+        }
+      }
+    };
+
+    // Initiera Auth-flöde
+    (async () => {
+      try {
+        const res = await getRedirectResult(fbAuth);
+        if (res && res.user && !res.user.isAnonymous && window.StyrkeBridge) {
+          window.StyrkeBridge.toast("Inloggad med Google!");
+        }
+      } catch (redErr) {
+        console.error("getRedirectResult fel:", redErr);
+        if (redErr && redErr.code && window.StyrkeBridge) {
+          window.StyrkeBridge.toast(`Inloggningsfel: ${redErr.code}`);
+        }
+      }
+
+      if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+        try {
+          await signInWithCustomToken(fbAuth, __initial_auth_token);
+        } catch (_) {}
+      }
+
+      onAuthStateChanged(fbAuth, (user) => {
+        currentFbUser = user;
+        updateAccountUI(user);
+        attachUserSnapshot(user);
+      });
+    })();
+  </script>
 
   <script>
     (function () {
@@ -1665,9 +1879,18 @@
       }
 
       /* ======================================================================
-         3. APPLIKATIONSTILLSTÅND & LAGRING
+         3. APPLIKATIONSTILLSTÅND, LAGRING & FIREBASE MOLNSYNK
          ====================================================================== */
       const STORAGE_KEY = "styrkeloggen_v2_state";
+      const FB_CONFIG_KEY = "styrkeloggen_firebase_config";
+      const appId = typeof __app_id !== "undefined" ? __app_id : "styrkeloggen-app";
+
+      let fbAuth = null;
+      let fbDb = null;
+      let currentUser = null;
+      let unsubscribeCloud = null;
+      let isApplyingCloudUpdate = false;
+      let cloudSaveDebounce = null;
 
       function todayISO() {
         const d = new Date();
@@ -1711,22 +1934,63 @@
       }
 
       function saveState() {
+        const payload = {
+          onboardingDone: state.onboardingDone,
+          program: state.program,
+          selectedLobbyDayIdx: state.selectedLobbyDayIdx,
+          sessionDurationMode: state.sessionDurationMode,
+          activeSession: state.activeSession,
+          history: state.history
+        };
         try {
-          localStorage.setItem(
-            STORAGE_KEY,
-            JSON.stringify({
-              onboardingDone: state.onboardingDone,
-              program: state.program,
-              selectedLobbyDayIdx: state.selectedLobbyDayIdx,
-              sessionDurationMode: state.sessionDurationMode,
-              activeSession: state.activeSession,
-              history: state.history
-            })
-          );
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         } catch (err) {
           console.error("Fel vid sparande:", err);
         }
+        if (window.FirebaseSync && typeof window.FirebaseSync.saveToCloud === "function") {
+          window.FirebaseSync.saveToCloud(payload);
+        }
       }
+
+      window.StyrkeBridge = {
+        getLocalPayload: () => ({
+          onboardingDone: state.onboardingDone,
+          program: state.program,
+          selectedLobbyDayIdx: state.selectedLobbyDayIdx,
+          sessionDurationMode: state.sessionDurationMode,
+          history: state.history
+        }),
+        applyCloudPayload: (cloud) => {
+          if (!cloud) return;
+          if (typeof cloud.onboardingDone === "boolean") state.onboardingDone = cloud.onboardingDone;
+          if (cloud.program && Array.isArray(cloud.program.days) && cloud.program.days.length > 0) {
+            state.program = cloud.program;
+          }
+          if (Array.isArray(cloud.history)) {
+            state.history = cloud.history;
+          }
+          if (typeof cloud.selectedLobbyDayIdx === "number") state.selectedLobbyDayIdx = cloud.selectedLobbyDayIdx;
+          if (cloud.sessionDurationMode) state.sessionDurationMode = cloud.sessionDurationMode;
+          try {
+            localStorage.setItem(
+              STORAGE_KEY,
+              JSON.stringify({
+                onboardingDone: state.onboardingDone,
+                program: state.program,
+                selectedLobbyDayIdx: state.selectedLobbyDayIdx,
+                sessionDurationMode: state.sessionDurationMode,
+                activeSession: state.activeSession,
+                history: state.history
+              })
+            );
+          } catch (_) {}
+          if (state.onboardingDone) {
+            document.getElementById("wizardModal").classList.remove("open");
+          }
+          renderAll();
+        },
+        toast: (msg) => showToast(msg)
+      };
 
       /* ======================================================================
          4. PROGRESSIONSBERÄKNING & HISTORIK-HJÄLPARE
@@ -1928,6 +2192,8 @@
         const lbl = document.getElementById("timerExerciseLabel");
         const toggleBtn = document.getElementById("timerToggleBtn");
         const rirBar = document.getElementById("rirBar");
+
+        if (!dock || !disp || !status || !lbl || !toggleBtn || !rirBar) return;
 
         disp.textContent = formatSeconds(timer.remaining);
         lbl.textContent = timer.label;
@@ -3777,8 +4043,25 @@
       /* ======================================================================
          14. INSTÄLLNINGAR, EXEMPELDATA & JSON-BACKUP
          ====================================================================== */
+      document.getElementById("openAccountBtn").addEventListener("click", () => {
+        document.getElementById("settingsModal").classList.add("open");
+      });
+
       document.getElementById("openSettingsBtn").addEventListener("click", () => {
         document.getElementById("settingsModal").classList.add("open");
+      });
+
+      document.getElementById("googleSignInBtn").addEventListener("click", () => {
+        if (window.FirebaseSync) window.FirebaseSync.signInWithGoogle();
+      });
+
+      document.getElementById("googleSignOutBtn").addEventListener("click", () => {
+        if (window.FirebaseSync) window.FirebaseSync.signOutUser();
+      });
+
+      document.getElementById("manualCloudSyncBtn").addEventListener("click", () => {
+        saveState();
+        showToast("Synkade data till molnet!");
       });
 
       document.getElementById("loadDemoBtn").addEventListener("click", () => {
@@ -3932,11 +4215,11 @@
       });
 
       function renderAll() {
-        renderTrainView();
-        renderSchemaView();
-        renderCalendarView();
-        renderStatsView();
-        renderTimerUI();
+        try { renderTrainView(); } catch (e) { console.error("renderTrainView:", e); }
+        try { renderSchemaView(); } catch (e) { console.error("renderSchemaView:", e); }
+        try { renderCalendarView(); } catch (e) { console.error("renderCalendarView:", e); }
+        try { renderStatsView(); } catch (e) { console.error("renderStatsView:", e); }
+        try { renderTimerUI(); } catch (e) { console.error("renderTimerUI:", e); }
       }
 
       window.addEventListener("DOMContentLoaded", () => {
@@ -3945,7 +4228,8 @@
         if (!state.onboardingDone && state.history.length === 0 && !state.activeSession) {
           wizardState.step = 1;
           renderWizardStep();
-          document.getElementById("wizardModal").classList.add("open");
+          const wizModal = document.getElementById("wizardModal");
+          if (wizModal) wizModal.classList.add("open");
         }
       });
     })();
