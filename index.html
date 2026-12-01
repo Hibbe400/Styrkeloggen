@@ -7,11 +7,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="StyrkeLoggen" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>StyrkeLoggen 2.0 – Styrka &amp; Progression</title>
 
-  <!-- Inline SVG App-ikon för hemskärmen -->
+  <!-- Inline SVG App-ikon & dynamiskt PWA-manifest för hemskärmen -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2310b981'/%3E%3Cpath d='M120 216h32v80h-32zm240 0h32v80h-32zM72 184h36v144H72zm332 0h36v144h-36zM152 240h208v32H152z' fill='%230f172a'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2310b981'/%3E%3Cpath d='M120 216h32v80h-32zm240 0h32v80h-32zM72 184h36v144H72zm332 0h36v144h-36zM152 240h208v32H152z' fill='%230f172a'/%3E%3C/svg%3E" />
+  <link id="pwaManifestLink" rel="manifest" href="" />
 
   <style>
     /* ==========================================================================
@@ -1312,6 +1314,30 @@
         </div>
       </div>
 
+      <!-- Installera som app (PWA & Offline) -->
+      <div id="pwaInstallCard" style="background: var(--bg-input); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: var(--radius-md); padding: 12px; margin-bottom: 10px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom: 6px;">
+          <div style="font-weight: 800; color: var(--blue); font-size: 0.92rem;">Installera på hemskärmen</div>
+          <span class="badge badge-blue" id="pwaStatusBadge">App-läge</span>
+        </div>
+        <p id="pwaInstallDesc" style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 10px;">
+          Lägg till StyrkeLoggen på mobilens hemskärm för helskärmsläge utan webbläsarram och snabb start även utan täckning på gymmet.
+        </p>
+        <button type="button" class="btn-primary" id="pwaInstallTriggerBtn" style="display:none; min-height: 44px; font-size: 0.9rem; margin-bottom: 8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Installera StyrkeLoggen</span>
+        </button>
+        <div id="pwaIosInstructions" style="display:none; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 0.78rem; color: var(--text-secondary);">
+          <strong style="color: var(--text-primary); display:block; margin-bottom: 4px;">Så installerar du på iPhone / iPad (Safari):</strong>
+          1. Tryck på <strong>Dela-ikonen</strong> (fyrkanten med pil uppåt) längst ner eller uppe i Safari.<br/>
+          2. Scrolla ner och välj <strong>"Lägg till på hemskärmen"</strong>.<br/>
+          3. Tryck på <strong>Lägg till</strong> uppe till höger.
+        </div>
+        <div id="pwaGenericInstructions" style="font-size: 0.76rem; color: var(--text-muted);">
+          Tips: Öppna webbläsarens meny (<strong>⋮</strong> eller <strong>Dela</strong>) och välj <em>"Lägg till på hemskärmen"</em> eller <em>"Installera app"</em>.
+        </div>
+      </div>
+
       <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 10px;">
         <div style="font-weight: 800; color: var(--emerald-text); font-size: 0.9rem; margin-bottom: 4px;">Exempeldata &amp; Backup (JSON)</div>
         <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 10px;">
@@ -1538,14 +1564,12 @@
       signInWithRedirect,
       getRedirectResult,
       signInWithCustomToken,
-      signInAnonymously,
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore,
       doc,
-      getDoc,
       setDoc,
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -1576,33 +1600,75 @@
     let currentFbUser = null;
     let unsubscribeUserDoc = null;
     let isApplyingCloudUpdate = false;
+    let lastSyncedPayloadHash = "";
+    let cloudSyncDebounce = null;
+    let cloudSyncTimeout = null;
 
     function getUserDataDocRef(uid) {
       return doc(fbDb, "artifacts", appId, "users", uid, "appData", "profile");
     }
 
-    async function pushStateToCloud(payloadObj) {
+    function buildCloudDocumentPayload(payloadObj) {
+      return {
+        onboardingDone: Boolean(payloadObj.onboardingDone),
+        programJson: JSON.stringify(payloadObj.program),
+        historyJson: JSON.stringify(payloadObj.history || []),
+        selectedLobbyDayIdx: Number(payloadObj.selectedLobbyDayIdx) || 0,
+        sessionDurationMode: payloadObj.sessionDurationMode || "full",
+        updatedAt: Date.now()
+      };
+    }
+
+    function computeContentHash(docPayload) {
+      return `${docPayload.onboardingDone}|${docPayload.selectedLobbyDayIdx}|${docPayload.sessionDurationMode}|${docPayload.programJson}|${docPayload.historyJson}`;
+    }
+
+    async function flushStateToCloud(payloadObj, force = false) {
       if (!currentFbUser || currentFbUser.isAnonymous || isApplyingCloudUpdate) return;
+      const badge = document.getElementById("cloudSyncBadge");
+      const docPayload = buildCloudDocumentPayload(payloadObj);
+      const nextHash = computeContentHash(docPayload);
+
+      if (!force && nextHash === lastSyncedPayloadHash) {
+        if (badge && badge.textContent === "Synkar...") badge.textContent = "Synkad ✓";
+        return;
+      }
+
+      clearTimeout(cloudSyncTimeout);
+      if (badge) badge.textContent = "Synkar...";
+
+      cloudSyncTimeout = setTimeout(() => {
+        const b = document.getElementById("cloudSyncBadge");
+        if (b && b.textContent === "Synkar...") b.textContent = "Synkad lokalt";
+      }, 6000);
+
       try {
-        const badge = document.getElementById("cloudSyncBadge");
-        if (badge) badge.textContent = "Synkar...";
-        await setDoc(
-          getUserDataDocRef(currentFbUser.uid),
-          {
-            onboardingDone: Boolean(payloadObj.onboardingDone),
-            programJson: JSON.stringify(payloadObj.program),
-            historyJson: JSON.stringify(payloadObj.history || []),
-            selectedLobbyDayIdx: Number(payloadObj.selectedLobbyDayIdx) || 0,
-            sessionDurationMode: payloadObj.sessionDurationMode || "full",
-            updatedAt: Date.now()
-          },
-          { merge: true }
-        );
+        await setDoc(getUserDataDocRef(currentFbUser.uid), docPayload, { merge: true });
+        clearTimeout(cloudSyncTimeout);
+        lastSyncedPayloadHash = nextHash;
         if (badge) badge.textContent = "Synkad ✓";
       } catch (err) {
+        clearTimeout(cloudSyncTimeout);
         console.error("Fel vid molnsynk:", err);
-        const badge = document.getElementById("cloudSyncBadge");
-        if (badge) badge.textContent = "Synkfel";
+        const code = (err && err.code) || "";
+        if (badge) {
+          badge.textContent = code === "permission-denied" ? "Nekad (Rules)" : "Synkfel";
+        }
+        if (code === "permission-denied" && window.StyrkeBridge) {
+          window.StyrkeBridge.toast("Firestore nekade skrivning – kontrollera Rules i Firebase.");
+        }
+      }
+    }
+
+    function pushStateToCloud(payloadObj, immediate = false) {
+      if (!currentFbUser || currentFbUser.isAnonymous || isApplyingCloudUpdate) return;
+      clearTimeout(cloudSyncDebounce);
+      if (immediate) {
+        flushStateToCloud(payloadObj, true);
+      } else {
+        cloudSyncDebounce = setTimeout(() => {
+          flushStateToCloud(payloadObj, false);
+        }, 450);
       }
     }
 
@@ -1641,14 +1707,20 @@
         ref,
         (snap) => {
           if (!snap.exists()) {
-            // Första inloggningen: ladda upp eventuell lokal data till molnet
             if (window.StyrkeBridge && typeof window.StyrkeBridge.getLocalPayload === "function") {
-              pushStateToCloud(window.StyrkeBridge.getLocalPayload());
+              pushStateToCloud(window.StyrkeBridge.getLocalPayload(), true);
             }
             return;
           }
           const data = snap.data();
           if (data && window.StyrkeBridge && typeof window.StyrkeBridge.applyCloudPayload === "function") {
+            const incomingHash = `${Boolean(data.onboardingDone)}|${Number(data.selectedLobbyDayIdx) || 0}|${data.sessionDurationMode || "full"}|${data.programJson || ""}|${data.historyJson || "[]"}`;
+            if (incomingHash === lastSyncedPayloadHash) {
+              const badge = document.getElementById("cloudSyncBadge");
+              if (badge) badge.textContent = "Synkad ✓";
+              return;
+            }
+            lastSyncedPayloadHash = incomingHash;
             isApplyingCloudUpdate = true;
             try {
               window.StyrkeBridge.applyCloudPayload({
@@ -1658,6 +1730,8 @@
                 selectedLobbyDayIdx: data.selectedLobbyDayIdx,
                 sessionDurationMode: data.sessionDurationMode
               });
+              const badge = document.getElementById("cloudSyncBadge");
+              if (badge) badge.textContent = "Synkad ✓";
             } finally {
               isApplyingCloudUpdate = false;
             }
@@ -1670,7 +1744,7 @@
     }
 
     window.FirebaseSync = {
-      saveToCloud: pushStateToCloud,
+      saveToCloud: (payloadObj, immediate = false) => pushStateToCloud(payloadObj, immediate),
       signInWithGoogle: async () => {
         try {
           await signInWithPopup(fbAuth, googleProvider);
@@ -1686,41 +1760,30 @@
             try {
               if (window.StyrkeBridge) window.StyrkeBridge.toast("Öppnar Google-inloggning...");
               await signInWithRedirect(fbAuth, googleProvider);
-              return;
             } catch (redErr) {
-              console.error("Redirect-inloggningsfel:", redErr);
-              if (window.StyrkeBridge) {
-                window.StyrkeBridge.toast(`Inloggning avbröts (${(redErr && redErr.code) || "okänt fel"})`);
-              }
-              return;
-            }
-          }
-          if (code === "auth/unauthorized-domain") {
-            if (window.StyrkeBridge) {
-              window.StyrkeBridge.toast("Lägg till domänen i Firebase → Auth → Authorized domains.");
-            }
-          } else if (code === "auth/operation-not-allowed") {
-            if (window.StyrkeBridge) {
-              window.StyrkeBridge.toast("Aktivera Google i Firebase → Auth → Sign-in method.");
-            }
-          } else if (code === "auth/network-request-failed") {
-            if (window.StyrkeBridge) {
-              window.StyrkeBridge.toast("Nätverksfel – kontrollera uppkoppling eller annonsblockerare.");
+              console.error("Redirect-inloggning misslyckades:", redErr);
+              if (window.StyrkeBridge) window.StyrkeBridge.toast("Kunde inte logga in med Google.");
             }
           } else {
-            console.error("Google-inloggningsfel:", err);
+            console.error("Google-inloggning misslyckades:", err);
             if (window.StyrkeBridge) {
-              window.StyrkeBridge.toast(`Kunde inte logga in (${code || err?.message || "fel"})`);
+              window.StyrkeBridge.toast(code ? `Kunde inte logga in (${code})` : "Kunde inte logga in med Google.");
             }
           }
         }
       },
       signOutUser: async () => {
         try {
+          if (unsubscribeUserDoc) {
+            unsubscribeUserDoc();
+            unsubscribeUserDoc = null;
+          }
+          lastSyncedPayloadHash = "";
           await signOut(fbAuth);
-          if (window.StyrkeBridge) window.StyrkeBridge.toast("Du har loggat ut.");
+          if (window.StyrkeBridge) window.StyrkeBridge.toast("Utloggad.");
         } catch (err) {
-          console.error("Utloggningsfel:", err);
+          console.error("Utloggning misslyckades:", err);
+          if (window.StyrkeBridge) window.StyrkeBridge.toast("Kunde inte logga ut.");
         }
       }
     };
@@ -1834,7 +1897,6 @@
         };
       }
 
-      // Användarens förkonfigurerade A/B-styrkeschema (2 pass/vecka, 60 min, spara ländryggen)
       function getUserDefaultProgram() {
         return {
           name: "A/B Styrka (Ländryggssmart)",
@@ -1882,15 +1944,6 @@
          3. APPLIKATIONSTILLSTÅND, LAGRING & FIREBASE MOLNSYNK
          ====================================================================== */
       const STORAGE_KEY = "styrkeloggen_v2_state";
-      const FB_CONFIG_KEY = "styrkeloggen_firebase_config";
-      const appId = typeof __app_id !== "undefined" ? __app_id : "styrkeloggen-app";
-
-      let fbAuth = null;
-      let fbDb = null;
-      let currentUser = null;
-      let unsubscribeCloud = null;
-      let isApplyingCloudUpdate = false;
-      let cloudSaveDebounce = null;
 
       function todayISO() {
         const d = new Date();
@@ -1902,15 +1955,15 @@
         onboardingDone: false,
         program: getUserDefaultProgram(),
         selectedLobbyDayIdx: 0,
-        sessionDurationMode: "full", // "full" | "short"
-        activeSession: null, // { dayId, dayTitle, startTime, durationMode, currentExIdx, exercises: [...] }
-        history: [], // [{ id, date, dayId, dayTitle, durationSec, exercises: [{ id, name, unit, sets: [{ weight, reps, rir }] }] }]
+        sessionDurationMode: "full",
+        activeSession: null,
+        history: [],
         schemaEditDayIdx: 0,
         calendarMonth: new Date().getMonth(),
         calendarYear: new Date().getFullYear(),
         selectedCalDate: todayISO(),
         chartExerciseId: "deadlift",
-        chartMetric: "weight" // "weight" | "1rm" | "volume"
+        chartMetric: "weight"
       };
 
       function loadState() {
@@ -1925,7 +1978,6 @@
             if (p.activeSession) state.activeSession = p.activeSession;
             if (Array.isArray(p.history)) state.history = p.history;
           } else {
-            // Välj rekommenderat nästa pass första gången
             state.selectedLobbyDayIdx = getRecommendedNextDayIdx();
           }
         } catch (err) {
@@ -1948,7 +2000,7 @@
           console.error("Fel vid sparande:", err);
         }
         if (window.FirebaseSync && typeof window.FirebaseSync.saveToCloud === "function") {
-          window.FirebaseSync.saveToCloud(payload);
+          window.FirebaseSync.saveToCloud(payload, false);
         }
       }
 
@@ -2020,7 +2072,6 @@
         return matches;
       }
 
-      // Beräknar smart progressionsförslag inför dagens pass
       function computeProgressionTarget(progEx) {
         const hist = getExerciseHistory(progEx.id, progEx.name);
         const isSec = progEx.unit === "sek";
@@ -2046,7 +2097,6 @@
           .map((s) => (isSec ? `${s.reps}s` : `${s.weight} kg × ${s.reps}`))
           .join(", ");
 
-        // Kontrollera om alla set nådde övre repsgränsen (maxReps) senast
         const hitUpperAll =
           lastSets.length >= progEx.sets &&
           lastSets.slice(0, progEx.sets).every((s) => Number(s.reps) >= progEx.maxReps);
@@ -2067,7 +2117,6 @@
           };
         }
 
-        // Annars: behåll vikten och föreslå +1 rep upp till maxReps
         const suggestedSets = Array.from({ length: progEx.sets }, (_, idx) => {
           const prevSet = lastSets[idx] || lastSets[lastSets.length - 1];
           const w = Number(prevSet.weight) || baseWeight;
@@ -2098,7 +2147,7 @@
 
       function getWorkoutsThisWeek() {
         const now = new Date();
-        const day = (now.getDay() + 6) % 7; // Mån = 0
+        const day = (now.getDay() + 6) % 7;
         const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day);
         const tz = monday.getTimezoneOffset() * 60000;
         const mondayISO = new Date(monday.getTime() - tz).toISOString().split("T")[0];
@@ -2212,7 +2261,6 @@
           toggleBtn.textContent = "Start";
         }
 
-        // Visa RIR-knapparna om vi har ett nyss avbockat set i ett pågående pass
         if (
           state.activeSession &&
           timer.targetExIdx !== null &&
@@ -2328,7 +2376,6 @@
         const recIdx = getRecommendedNextDayIdx();
         const currentDay = days[state.selectedLobbyDayIdx];
 
-        // Veckopuls
         const doneThisWeek = getWorkoutsThisWeek();
         const goalPerWeek = state.program.daysPerWeek || 2;
         document.getElementById("weekPulseText").textContent =
@@ -2345,7 +2392,6 @@
           dotsWrap.appendChild(dot);
         }
 
-        // Passväljare (Pass A / Pass B / etc.)
         const pillsWrap = document.getElementById("lobbyDaySelector");
         pillsWrap.innerHTML = "";
         days.forEach((d, idx) => {
@@ -2365,7 +2411,6 @@
           pillsWrap.appendChild(btn);
         });
 
-        // Huvudkort
         document.getElementById("lobbyNextBadge").style.display =
           state.selectedLobbyDayIdx === recIdx ? "inline-flex" : "none";
         document.getElementById("lobbyDayTitle").textContent = currentDay.title;
@@ -2374,7 +2419,6 @@
         document.getElementById("durFullBtn").classList.toggle("active", state.sessionDurationMode === "full");
         document.getElementById("durShortBtn").classList.toggle("active", state.sessionDurationMode === "short");
 
-        // Filtrera övningar utifrån Fullt pass vs Kort pass (~35 min)
         const visibleExercises =
           state.sessionDurationMode === "short"
             ? currentDay.exercises.filter((ex) => ex.isCore !== false)
@@ -2447,7 +2491,6 @@
         }
       });
 
-      // Starta aktivt pass
       document.getElementById("startWorkoutBtn").addEventListener("click", () => {
         const day = state.program.days[state.selectedLobbyDayIdx];
         const chosenExercises =
@@ -2506,7 +2549,7 @@
       }
 
       /* ======================================================================
-         8. FOKUSVY UNDER PÅGÅENDE PASS (En övning i taget + smidiga kontroller)
+         8. FOKUSVY UNDER PÅGÅENDE PASS
          ====================================================================== */
       function renderActiveFocusSession() {
         const sess = state.activeSession;
@@ -2515,7 +2558,6 @@
 
         document.getElementById("activeSessionHeaderTitle").textContent = sess.dayTitle;
 
-        // Övningsnavigering längst upp (pills)
         const navStrip = document.getElementById("activeExNavStrip");
         navStrip.innerHTML = "";
         sess.exercises.forEach((ex, idx) => {
@@ -2532,7 +2574,6 @@
           navStrip.appendChild(chip);
         });
 
-        // Fokus-kortet för aktuell övning
         const idx = Math.min(sess.currentExIdx, sess.exercises.length - 1);
         sess.currentExIdx = idx;
         const ex = sess.exercises[idx];
@@ -2581,7 +2622,6 @@
               </button>
             </div>
 
-            <!-- Progressionsruta -->
             <div class="progression-box ${ex.readyToIncrease ? "ready-up" : ""}">
               <div style="font-size: 0.78rem; color: var(--text-secondary);">${ex.lastSummary}</div>
               <div style="font-size: 0.88rem; font-weight: 800; color: ${ex.readyToIncrease ? "var(--emerald-text)" : "var(--amber-text)"};">${ex.goalSummary}</div>
@@ -2623,7 +2663,6 @@
         `;
       }
 
-      // Event delegation i Fokusvyn
       document.getElementById("activeFocusCardContainer").addEventListener("click", (e) => {
         const sess = state.activeSession;
         if (!sess) return;
@@ -2783,7 +2822,6 @@
         saveState();
         renderTrainView();
 
-        // Visa kvitto-modalen
         const mins = Math.round(durationSec / 60);
         document.getElementById("receiptSubtitle").textContent = `${newRecord.dayTitle} • ${formatDateSv(newRecord.date)}`;
         document.getElementById("receiptStatsGrid").innerHTML = `
@@ -2819,10 +2857,10 @@
       });
 
       /* ======================================================================
-         9. SMART ÖVNINGSBYTE (Modal för "Bara idag" eller "Byt ut i schema")
+         9. SMART ÖVNINGSBYTE
          ====================================================================== */
       const swapContext = {
-        mode: "lobby", // "lobby" | "active"
+        mode: "lobby",
         dayIdx: 0,
         exIdx: 0,
         selectedCategory: "Alla",
@@ -2846,11 +2884,9 @@
 
         document.getElementById("swapModalTitle").textContent = `Byt ut: ${currentEx.name}`;
 
-        // Smarta syskonövningar
         const libMatch = getLibExercise(currentEx.id);
         const sugBox = document.getElementById("swapSuggestionsBox");
         if (libMatch && Array.isArray(libMatch.alternatives) && libMatch.alternatives.length > 0) {
-          // Samla alternativ + se till att grundövningar i samma grupp alltid går att växla tillbaka till
           const altIds = [...libMatch.alternatives];
           EXERCISE_LIBRARY.forEach((item) => {
             if (item.id !== libMatch.id && Array.isArray(item.alternatives) && item.alternatives.includes(libMatch.id) && !altIds.includes(item.id)) {
@@ -3025,7 +3061,7 @@
       document.getElementById("swapPermanentBtn").addEventListener("click", () => executeExerciseSwap(true));
 
       /* ======================================================================
-         10. GUIDAD 4-STEGS SCHEMABYGGARE (Onboarding & "Bygg schema")
+         10. GUIDAD 4-STEGS SCHEMABYGGARE
          ====================================================================== */
       const wizardState = {
         step: 1,
@@ -3166,7 +3202,6 @@
           };
         }
 
-        // 4 dagar: Överkropp / Underkropp
         return {
           name: `Över/Under ${goalLabel}`,
           goal: wizardState.goal,
@@ -3329,7 +3364,6 @@
           `;
         } else if (s === 4) {
           document.getElementById("wizardTitle").textContent = "4. Favoriter & övningsval";
-          // Bygg baslistan utan customSwaps så att vi alltid känner till originalövningen för varje plats
           const savedSwaps = { ...wizardState.customSwaps };
           wizardState.customSwaps = {};
           const baseProg = buildProgramFromWizard();
@@ -3473,7 +3507,7 @@
       /* ======================================================================
          11. SCHEMAREDIGERARE & DELNINGSKOD
          ====================================================================== */
-      let editingExRef = null; // { dayIdx, exIdx } eller null vid ny övning
+      let editingExRef = null;
 
       function renderSchemaView() {
         const days = state.program.days;
@@ -3614,7 +3648,6 @@
         showToast("Schemat uppdaterat!");
       });
 
-      // Delningskod för schema
       document.getElementById("openShareCodeBtn").addEventListener("click", () => {
         try {
           const payload = JSON.stringify(state.program);
@@ -3673,7 +3706,7 @@
         const monthLabel = firstDay.toLocaleDateString("sv-SE", { month: "long", year: "numeric" });
         document.getElementById("calMonthLabel").textContent = monthLabel;
 
-        const startWeekday = (firstDay.getDay() + 6) % 7; // Mån = 0
+        const startWeekday = (firstDay.getDay() + 6) % 7;
         const daysInMonth = new Date(year, month + 1, 0).getDate();
         const todayStr = todayISO();
 
@@ -3716,7 +3749,6 @@
           grid.appendChild(btn);
         }
 
-        // Detaljer för vald dag
         const detailsBox = document.getElementById("selectedDayDetails");
         const dayWorkouts = workoutsByDate[state.selectedCalDate] || [];
 
@@ -3807,7 +3839,6 @@
         document.getElementById("statTotalVolume").textContent =
           totalKg >= 1000 ? `${(totalKg / 1000).toFixed(1)} ton` : `${Math.round(totalKg)} kg`;
 
-        // Bygg övningslista utifrån schema + historik
         const exMap = new Map();
         state.program.days.forEach((d) => {
           d.exercises.forEach((ex) => {
@@ -3907,7 +3938,7 @@
         const exId = select.value;
         const exName = select.options[select.selectedIndex] ? select.options[select.selectedIndex].textContent : "";
 
-        const hist = getExerciseHistory(exId, exName).reverse(); // äldst till nyast
+        const hist = getExerciseHistory(exId, exName).reverse();
         const points = hist.map((h) => {
           let val = 0;
           if (state.chartMetric === "weight") {
@@ -3952,7 +3983,6 @@
           maxV = maxV + margin;
         }
 
-        // Stödlinjer
         ctx.strokeStyle = "#334155";
         ctx.lineWidth = 1;
         ctx.fillStyle = "#94a3b8";
@@ -3975,7 +4005,6 @@
           return { x, y, label: p.date, val: p.value };
         });
 
-        // Area under linjen
         if (coords.length > 1) {
           const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
           grad.addColorStop(0, "rgba(16, 185, 129, 0.35)");
@@ -3988,7 +4017,6 @@
           ctx.closePath();
           ctx.fill();
 
-          // Kurva
           ctx.strokeStyle = "#10b981";
           ctx.lineWidth = 3;
           ctx.lineJoin = "round";
@@ -3997,7 +4025,6 @@
           ctx.stroke();
         }
 
-        // Punkter och etiketter
         coords.forEach((c, idx) => {
           ctx.fillStyle = "#10b981";
           ctx.beginPath();
@@ -4060,8 +4087,20 @@
       });
 
       document.getElementById("manualCloudSyncBtn").addEventListener("click", () => {
-        saveState();
-        showToast("Synkade data till molnet!");
+        const payload = {
+          onboardingDone: state.onboardingDone,
+          program: state.program,
+          selectedLobbyDayIdx: state.selectedLobbyDayIdx,
+          sessionDurationMode: state.sessionDurationMode,
+          history: state.history
+        };
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, activeSession: state.activeSession }));
+        } catch (_) {}
+        if (window.FirebaseSync && typeof window.FirebaseSync.saveToCloud === "function") {
+          window.FirebaseSync.saveToCloud(payload, true);
+        }
+        showToast("Synkar mot molnet...");
       });
 
       document.getElementById("loadDemoBtn").addEventListener("click", () => {
@@ -4223,6 +4262,7 @@
       }
 
       window.addEventListener("DOMContentLoaded", () => {
+        initPWAFeatures();
         loadState();
         renderAll();
         if (!state.onboardingDone && state.history.length === 0 && !state.activeSession) {
@@ -4232,6 +4272,129 @@
           if (wizModal) wizModal.classList.add("open");
         }
       });
+
+      /* ======================================================================
+         16. PWA (MANIFEST, OFFLINE SERVICE WORKER & INSTALLATIONSGUIDE)
+         ====================================================================== */
+      let deferredInstallPrompt = null;
+
+      function initPWAFeatures() {
+        // 1. Skapa PWA-manifest med vektorikon (fungerar direkt på GitHub Pages utan extra filer)
+        try {
+          const iconSvg =
+            "data:image/svg+xml," +
+            encodeURIComponent(
+              "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='#10b981'/><path d='M120 216h32v80h-32zm240 0h32v80h-32zM72 184h36v144H72zm332 0h36v144h-36zM152 240h208v32H152z' fill='#0f172a'/></svg>"
+            );
+          const manifestObj = {
+            name: "StyrkeLoggen 2.0",
+            short_name: "StyrkeLoggen",
+            description: "Svensk träningslogg med smart progression, vilotimer och molnsynk.",
+            start_url: window.location.pathname || "./",
+            scope: "./",
+            display: "standalone",
+            orientation: "portrait",
+            background_color: "#0f172a",
+            theme_color: "#0f172a",
+            icons: [
+              { src: iconSvg, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+              { src: iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+            ]
+          };
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+          const manifestUrl = URL.createObjectURL(manifestBlob);
+          const linkEl = document.getElementById("pwaManifestLink");
+          if (linkEl) linkEl.href = manifestUrl;
+        } catch (err) {
+          console.warn("Manifest kunde inte initieras:", err);
+        }
+
+        // 2. Registrera inline Service Worker för offline-stöd i gym utan täckning
+        if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
+          try {
+            const swCode = `
+              const CACHE_NAME = 'styrkeloggen-pwa-v1';
+              self.addEventListener('install', (event) => {
+                self.skipWaiting();
+                event.waitUntil(
+                  caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {}))
+                );
+              });
+              self.addEventListener('activate', (event) => {
+                event.waitUntil(self.clients.claim());
+              });
+              self.addEventListener('fetch', (event) => {
+                if (event.request.method !== 'GET') return;
+                const url = new URL(event.request.url);
+                if (url.origin !== self.location.origin) return;
+                event.respondWith(
+                  fetch(event.request)
+                    .then((res) => {
+                      const copy = res.clone();
+                      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+                      return res;
+                    })
+                    .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./')))
+                );
+              });
+            `;
+            const swBlob = new Blob([swCode], { type: "application/javascript" });
+            const swUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl).catch(() => {});
+          } catch (_) {}
+        }
+
+        // 3. Anpassa installationskortet efter enhet (installerad / Android-Chrome / iOS)
+        const isStandalone =
+          window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+        const statusBadge = document.getElementById("pwaStatusBadge");
+        const triggerBtn = document.getElementById("pwaInstallTriggerBtn");
+        const iosBox = document.getElementById("pwaIosInstructions");
+        const genericBox = document.getElementById("pwaGenericInstructions");
+        const descEl = document.getElementById("pwaInstallDesc");
+
+        if (isStandalone) {
+          if (statusBadge) statusBadge.textContent = "Installerad ✓";
+          if (descEl) descEl.textContent = "Du kör redan StyrkeLoggen som en installerad app i helskärmsläge.";
+          if (genericBox) genericBox.style.display = "none";
+          return;
+        }
+
+        if (isIos && iosBox) {
+          iosBox.style.display = "block";
+          if (genericBox) genericBox.style.display = "none";
+        }
+
+        window.addEventListener("beforeinstallprompt", (e) => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          if (triggerBtn) triggerBtn.style.display = "flex";
+          if (genericBox) genericBox.style.display = "none";
+          if (statusBadge) statusBadge.textContent = "Redo att installera";
+        });
+
+        if (triggerBtn) {
+          triggerBtn.addEventListener("click", async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === "accepted") {
+              showToast("StyrkeLoggen installeras på hemskärmen!");
+              triggerBtn.style.display = "none";
+              if (statusBadge) statusBadge.textContent = "Installerad ✓";
+            }
+            deferredInstallPrompt = null;
+          });
+        }
+
+        window.addEventListener("appinstalled", () => {
+          if (triggerBtn) triggerBtn.style.display = "none";
+          if (statusBadge) statusBadge.textContent = "Installerad ✓";
+          showToast("Appen är nu installerad!");
+        });
+      }
     })();
   </script>
 </body>
