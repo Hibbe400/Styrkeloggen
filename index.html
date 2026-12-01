@@ -1836,11 +1836,10 @@
         { id: "deadlift", name: "Marklyft", cat: "Rygg", defaultWeight: 110, unit: "reps", alternatives: ["rdl", "trap_bar", "hip_thrust"], tip: "Stång över mitten av foten, 360° båltryck, tryck golvet ifrån dig innan höften reser sig." },
         { id: "rdl", name: "Rumänska marklyft", cat: "Rygg", defaultWeight: 80, unit: "reps", alternatives: ["deadlift", "hip_thrust", "leg_curl"], tip: "Fäll i höften med lätt böjda knän och håll stången nära låren." },
         { id: "trap_bar", name: "Trap bar-marklyft", cat: "Rygg", defaultWeight: 115, unit: "reps", alternatives: ["deadlift", "rdl", "leg_press"], tip: "Mer upprätt överkropp som avlastar ländryggen jämfört med rak stång." },
-        { id: "chest_row", name: "Bröststödd rodd", cat: "Rygg", defaultWeight: 45, unit: "reps", alternatives: ["seated_row", "db_row", "barbell_row"], tip: "Kör i maskin eller på snedbänk med hantlar – sparar ländryggen inför marklyft." },
-        { id: "seated_row", name: "Sittande kabelrodd", cat: "Rygg", defaultWeight: 50, unit: "reps", alternatives: ["chest_row", "db_row", "lat_pulldown"], tip: "Håll bröstet högt och dra handtaget mot nedre delen av bröstkorgen." },
-        { id: "db_row", name: "Enarms hantelrodd", cat: "Rygg", defaultWeight: 26, unit: "reps", alternatives: ["chest_row", "seated_row", "barbell_row"], tip: "Stöd ena handen mot en bänk för att avlasta ländryggen." },
-        { id: "barbell_row", name: "Skivstångsrodd", cat: "Rygg", defaultWeight: 55, unit: "reps", alternatives: ["chest_row", "seated_row", "db_row"], tip: "Håll neutral rygg och spänn bålen genom hela setet." },
-        { id: "lat_pulldown", name: "Latsdrag / Chins", cat: "Rygg", defaultWeight: 60, unit: "reps", alternatives: ["assisted_chins", "seated_row", "chest_row"], tip: "Dra armbågarna ner mot höfterna och brösta upp i toppläget." },
+        { id: "seated_row", name: "Sittande kabelrodd", cat: "Rygg", defaultWeight: 50, unit: "reps", alternatives: ["barbell_row", "db_row", "lat_pulldown"], tip: "Håll bröstet högt och dra handtaget mot nedre delen av bröstkorgen." },
+        { id: "db_row", name: "Enarms hantelrodd", cat: "Rygg", defaultWeight: 26, unit: "reps", alternatives: ["seated_row", "barbell_row", "lat_pulldown"], tip: "Stöd ena handen mot en bänk för stabilitet och dra armbågen bakåt mot höften." },
+        { id: "barbell_row", name: "Skivstångsrodd", cat: "Rygg", defaultWeight: 55, unit: "reps", alternatives: ["seated_row", "db_row", "lat_pulldown"], tip: "Fäll fram överkroppen med rak rygg, spänn bålen och dra stången mot nedre delen av bröstet." },
+        { id: "lat_pulldown", name: "Latsdrag / Chins", cat: "Rygg", defaultWeight: 60, unit: "reps", alternatives: ["assisted_chins", "seated_row", "barbell_row"], tip: "Dra armbågarna ner mot höfterna och brösta upp i toppläget." },
         { id: "assisted_chins", name: "Chins (med eller utan hjälp)", cat: "Rygg", defaultWeight: 0, unit: "reps", alternatives: ["lat_pulldown", "seated_row"], tip: "Fullt sträck i botten och hakan över stången i toppen." },
         { id: "hip_thrust", name: "Höftlyft / Lårcurl", cat: "Ben", defaultWeight: 70, unit: "reps", alternatives: ["leg_curl", "rdl", "leg_press"], tip: "Stärker säte och baksida lår utan att belasta ländryggen." },
         { id: "leg_curl", name: "Lårcurl (sittande/liggande)", cat: "Ben", defaultWeight: 40, unit: "reps", alternatives: ["hip_thrust", "rdl"], tip: "Håll höften stilla mot dynan och bromsa vikten på tillbakavägen." },
@@ -1859,7 +1858,7 @@
         { id: "mach_shoulder_press", name: "Axelpress i maskin", cat: "Axlar", defaultWeight: 35, unit: "reps", alternatives: ["ohp", "db_shoulder_press"], tip: "Smidigt alternativ som ger stabil rörelsebana." },
         { id: "lateral_raise", name: "Sidolyft med hantlar", cat: "Axlar", defaultWeight: 8, unit: "reps", alternatives: ["cable_lateral", "face_pulls"], tip: "Superset-vänlig övning för mellersta axlar. Lyft ut åt sidorna utan att svinga." },
         { id: "cable_lateral", name: "Sidolyft i kabel", cat: "Axlar", defaultWeight: 7.5, unit: "reps", alternatives: ["lateral_raise", "face_pulls"], tip: "Ger jämnt motstånd genom hela lyftet." },
-        { id: "face_pulls", name: "Face pulls i kabel", cat: "Axlar", defaultWeight: 20, unit: "reps", alternatives: ["lateral_raise", "chest_row"], tip: "Dra repet mot pannan och rotera ut tummarna bakåt." },
+        { id: "face_pulls", name: "Face pulls i kabel", cat: "Axlar", defaultWeight: 20, unit: "reps", alternatives: ["lateral_raise", "seated_row"], tip: "Dra repet mot pannan och rotera ut tummarna bakåt." },
 
         // Armar & Bål
         { id: "biceps", name: "Bicepscurl", cat: "Armar", defaultWeight: 14, unit: "reps", alternatives: ["hammer_curl", "cable_curl"], tip: "Håll överarmarna stilla längs sidorna." },
@@ -1909,11 +1908,11 @@
               id: "day_A",
               shortName: "Pass A",
               title: "Pass A – Knäböj, Press & Rodd",
-              subtitle: "Knäböj • Bänkpress • Bröststödd rodd",
+              subtitle: "Knäböj • Bänkpress • Sittande kabelrodd",
               exercises: [
                 makeProgramEx("squat", 4, 5, 6, 180, { isCore: true }),
                 makeProgramEx("bench", 4, 5, 6, 150, { isCore: true }),
-                makeProgramEx("chest_row", 3, 6, 8, 120, { isCore: true }),
+                makeProgramEx("seated_row", 3, 6, 8, 120, { isCore: true }),
                 makeProgramEx("ohp", 3, 6, 8, 120, { isCore: true }),
                 makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" }),
                 makeProgramEx("triceps", 2, 10, 12, 90, { isCore: false, supersetGroup: "S1" })
@@ -3086,17 +3085,19 @@
 
         const resolveId = (baseId) => {
           let id = baseId;
-          if (wizardState.spareLowerBack && id === "barbell_row") id = "chest_row";
+          if (!wizardState.spareLowerBack && id === "seated_row") id = "barbell_row";
           if (isMachinesOnly) {
             if (id === "squat") id = "leg_press";
             if (id === "deadlift") id = "hip_thrust";
             if (id === "bench") id = "chest_press_mach";
             if (id === "ohp") id = "mach_shoulder_press";
+            if (id === "barbell_row") id = "seated_row";
           } else if (isHome) {
             if (id === "squat") id = "goblet_squat";
             if (id === "deadlift") id = "rdl";
             if (id === "bench") id = "db_bench";
-            if (id === "chest_row") id = "db_row";
+            if (id === "seated_row") id = "db_row";
+            if (id === "barbell_row") id = "db_row";
             if (id === "lat_pulldown") id = "db_row";
             if (id === "ohp") id = "db_shoulder_press";
           }
@@ -3112,6 +3113,33 @@
             : wizardState.goal === "hypertrophy"
             ? "Styrka & muskelvolym"
             : "Komma igång / Allround";
+
+        if (wizardState.daysPerWeek === 1) {
+          return {
+            name: `1-dagspass ${goalLabel}`,
+            goal: wizardState.goal,
+            daysPerWeek: 1,
+            sessionMinutes: wizardState.sessionMinutes,
+            spareLowerBack: wizardState.spareLowerBack,
+            days: [
+              {
+                id: "day_1_full",
+                shortName: "Helkropp",
+                title: "Helkroppspass – Veckans Guldpass",
+                subtitle: "Knäböj • Bänkpress • Sittande kabelrodd • Rumänska marklyft • Latsdrag",
+                exercises: [
+                  makeProgramEx(resolveId("squat"), mainSets, 6, 8, mainRest, { isCore: true }),
+                  makeProgramEx(resolveId("bench"), mainSets, 6, 8, 150, { isCore: true }),
+                  makeProgramEx(resolveId("seated_row"), 3, 8, 10, 120, { isCore: true }),
+                  makeProgramEx(resolveId("rdl"), 3, 8, 10, 120, { isCore: true }),
+                  makeProgramEx(resolveId("lat_pulldown"), 3, 8, 10, 120, { isCore: true }),
+                  makeProgramEx("lateral_raise", 2, 12, 15, 45, { isCore: false, supersetGroup: "S1" }),
+                  makeProgramEx("plank", 2, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0, supersetGroup: "S1" })
+                ]
+              }
+            ]
+          };
+        }
 
         if (wizardState.daysPerWeek === 2) {
           return {
@@ -3129,7 +3157,7 @@
                 exercises: [
                   makeProgramEx(resolveId("squat"), mainSets, mainReps[0], mainReps[1], mainRest, { isCore: true }),
                   makeProgramEx(resolveId("bench"), mainSets, mainReps[0], mainReps[1], 150, { isCore: true }),
-                  makeProgramEx(resolveId("chest_row"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                  makeProgramEx(resolveId("seated_row"), 3, accReps[0], accReps[1], 120, { isCore: true }),
                   makeProgramEx(resolveId("ohp"), 3, accReps[0], accReps[1], 120, { isCore: true }),
                   makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" }),
                   makeProgramEx("triceps", 2, 10, 12, 90, { isCore: false, supersetGroup: "S1" })
@@ -3165,11 +3193,11 @@
                 id: "day_1",
                 shortName: "Pass 1",
                 title: "Pass 1 – Helkropp A",
-                subtitle: "Knäböj • Bänkpress • Bröststödd rodd",
+                subtitle: "Knäböj • Bänkpress • Sittande kabelrodd",
                 exercises: [
                   makeProgramEx(resolveId("squat"), mainSets, mainReps[0], mainReps[1], mainRest, { isCore: true }),
                   makeProgramEx(resolveId("bench"), mainSets, mainReps[0], mainReps[1], 150, { isCore: true }),
-                  makeProgramEx(resolveId("chest_row"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                  makeProgramEx(resolveId("seated_row"), 3, accReps[0], accReps[1], 120, { isCore: true }),
                   makeProgramEx("lateral_raise", 3, 12, 15, 60, { isCore: false })
                 ]
               },
@@ -3213,10 +3241,10 @@
               id: "day_upper_a",
               shortName: "Över A",
               title: "Överkropp A – Tung Press & Rodd",
-              subtitle: "Bänkpress • Bröststödd rodd • Axelpress",
+              subtitle: "Bänkpress • Sittande kabelrodd • Axelpress",
               exercises: [
                 makeProgramEx(resolveId("bench"), mainSets, mainReps[0], mainReps[1], 150, { isCore: true }),
-                makeProgramEx(resolveId("chest_row"), 4, accReps[0], accReps[1], 120, { isCore: true }),
+                makeProgramEx(resolveId("seated_row"), 4, accReps[0], accReps[1], 120, { isCore: true }),
                 makeProgramEx(resolveId("ohp"), 3, accReps[0], accReps[1], 120, { isCore: true }),
                 makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" }),
                 makeProgramEx("triceps", 2, 10, 12, 90, { isCore: false, supersetGroup: "S1" })
@@ -3299,6 +3327,7 @@
           body.innerHTML = `
             <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Antal pass per vecka</div>
             ${[
+              { d: 1, title: "1 dag / vecka (Effektivt helkroppspass)", desc: "Ett komplett guldpass med tunga basövningar för hela kroppen på ca 45–55 min." },
               { d: 2, title: "2 dagar / vecka (Rekommenderat A/B-schema)", desc: "Helkropp A & B med maximal återhämtning och hög styrkeutdelning." },
               { d: 3, title: "3 dagar / vecka", desc: "Tre varierade helkroppspass med jämn fördelning." },
               { d: 4, title: "4 dagar / vecka", desc: "Överkropp / Underkropp för mer träningsvolym." }
@@ -3357,7 +3386,7 @@
             <button type="button" class="choice-card ${wizardState.spareLowerBack ? "selected" : ""}" id="wizToggleBackBtn">
               <div>
                 <div style="font-weight: 800; font-size: 0.9rem;">Spara ländryggen i rodd &amp; komplettering</div>
-                <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px;">Väljer bröststödd rodd och höftlyft så att ländryggen är fräsch till tunga lyft.</div>
+                <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px;">Väljer sittande kabelrodd istället för fri skivstångsrodd så att ländryggen är fräsch.</div>
               </div>
               <span class="badge ${wizardState.spareLowerBack ? "badge-emerald" : ""}">${wizardState.spareLowerBack ? "På" : "Av"}</span>
             </button>
@@ -4121,7 +4150,43 @@
             exercises: [
               { id: "squat", name: "Knäböj", unit: "reps", sets: [{ weight: 65, reps: 5 }, { weight: 65, reps: 5 }, { weight: 65, reps: 5 }] },
               { id: "bench", name: "Bänkpress", unit: "reps", sets: [{ weight: 60, reps: 5 }, { weight: 60, reps: 5 }, { weight: 60, reps: 5 }] },
-              { id: "chest_row", name: "Bröststödd rodd", unit: "reps", sets: [{ weight: 40, reps: 8 }, { weight: 40, reps: 8 }, { weight: 40, reps: 8 }] }
+              { id: "seated_row", name: "Sittande kabelrodd", unit: "reps", sets: [{ weight: 45, reps: 8 }, { weight: 45, reps: 8 }, { weight: 45, reps: 8 }] }
+            ]
+          },
+          {
+            id: "demo_2",
+            date: makePastDate(31),
+            dayId: "day_B",
+            dayTitle: "Pass B – Marklyft & Överkropp",
+            durationSec: 3300,
+            exercises: [
+              { id: "deadlift", name: "Marklyft", unit: "reps", sets: [{ weight: 100, reps: 5 }, { weight: 100, reps: 5 }, { weight: 100, reps: 5 }] },
+              { id: "incline_db", name: "Lutande hantelpress", unit: "reps", sets: [{ weight: 22, reps: 8 }, { weight: 22, reps: 8 }, { weight: 22, reps: 8 }] },
+              { id: "lat_pulldown", name: "Latsdrag / Chins", unit: "reps", sets: [{ weight: 55, reps: 8 }, { weight: 55, reps: 8 }, { weight: 55, reps: 8 }] }
+            ]
+          },
+          {
+            id: "demo_3",
+            date: makePastDate(21),
+            dayId: "day_B",
+            dayTitle: "Pass B – Marklyft & Överkropp",
+            durationSec: 3480,
+            exercises: [
+              { id: "deadlift", name: "Marklyft", unit: "reps", sets: [{ weight: 105, reps: 5 }, { weight: 105, reps: 5 }, { weight: 105, reps: 4 }] },
+              { id: "incline_db", name: "Lutande hantelpress", unit: "reps", sets: [{ weight: 24, reps: 7 }, { weight: 24, reps: 7 }, { weight: 24, reps: 6 }] },
+              { id: "lat_pulldown", name: "Latsdrag / Chins", unit: "reps", sets: [{ weight: 60, reps: 7 }, { weight: 60, reps: 7 }, { weight: 60, reps: 6 }] }
+            ]
+          },
+          {
+            id: "demo_4",
+            date: makePastDate(10),
+            dayId: "day_A",
+            dayTitle: "Pass A – Knäböj, Press & Rodd",
+            durationSec: 3540,
+            exercises: [
+              { id: "squat", name: "Knäböj", unit: "reps", sets: [{ weight: 70, reps: 6 }, { weight: 70, reps: 6 }, { weight: 70, reps: 6 }, { weight: 70, reps: 6 }] },
+              { id: "bench", name: "Bänkpress", unit: "reps", sets: [{ weight: 65, reps: 5 }, { weight: 65, reps: 5 }, { weight: 65, reps: 4 }] },
+              { id: "seated_row", name: "Sittande kabelrodd", unit: "reps", sets: [{ weight: 50, reps: 8 }, { weight: 50, reps: 8 }, { weight: 50, reps: 8 }] }
             ]
           },
           {
