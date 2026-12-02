@@ -1210,8 +1210,11 @@
               <h2 class="section-title">Mitt Träningsschema</h2>
               <p id="schemaSummaryDesc" style="font-size: 0.8rem; color: var(--text-secondary);">Anpassa övningar, set, reps och vilotider.</p>
             </div>
-            <button type="button" class="mini-btn" id="openShareCodeBtn" style="border-color: rgba(16,185,129,0.45); color: var(--emerald-text);">Dela kod</button>
+            <button type="button" class="mini-btn" id="openShareCodeBtn" style="border-color: rgba(16, 185, 129, 0.45); color: var(--emerald-text);">Dela kod</button>
           </div>
+
+          <!-- Kompakt utfällbar forskningsruta för valt schema -->
+          <div id="schemaEvidenceAccordion" style="margin-bottom: 12px;"></div>
 
           <div class="day-pills-scroll" id="schemaDayTabs"></div>
           <div id="schemaEditorList"></div>
@@ -1998,6 +2001,7 @@
         { id: "cable_curl", name: "Bicepscurl i kabel", cat: "Armar", defaultWeight: 20, unit: "reps", alternatives: ["biceps", "hammer_curl"], tip: "Konstant spänning i botten och toppen." },
         { id: "triceps", name: "Triceps pushdowns", cat: "Armar", defaultWeight: 22.5, unit: "reps", alternatives: ["overhead_triceps", "dips"], tip: "Lås armbågarna vid sidorna och sträck ut helt i botten." },
         { id: "overhead_triceps", name: "Triceps extension över huvud", cat: "Armar", defaultWeight: 17.5, unit: "reps", alternatives: ["triceps", "dips"], tip: "Ger bra sträck på triceps långa huvud." },
+        { id: "calf_raise", name: "Vadpress (stående eller i benpress)", cat: "Ben", defaultWeight: 60, unit: "reps", alternatives: ["leg_press", "lunges"], tip: "Kort paus i bottenläget och full sträckning i toppen utan att studsa." },
         { id: "plank", name: "Plankan / Pallof press", cat: "Bål", defaultWeight: 0, unit: "sek", alternatives: ["ab_wheel", "hanging_knee"], tip: "Bålstabilitet som hjälper direkt i marklyft och knäböj." },
         { id: "ab_wheel", name: "Ab wheel / Magrulle", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "hanging_knee"], tip: "Håll bäckenet lätt tippat bakåt så du inte tappar spänningen i bålen." },
         { id: "hanging_knee", name: "Hängande knälyft", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "ab_wheel"], tip: "Rulla upp bäckenet kontrollerat utan att gunga." },
@@ -3286,12 +3290,87 @@
       document.getElementById("swapPermanentBtn").addEventListener("click", () => executeExerciseSwap(true));
 
       /* ======================================================================
-         10. GUIDAD 4-STEGS SCHEMABYGGARE
+         10. GUIDAD 4-STEGS SCHEMABYGGARE & VETENSKAPLIGA REFERENSER
          ====================================================================== */
+      const EVIDENCE_NOTES = {
+        "1": {
+          badge: "Evidens • 1 pass/v",
+          headline: "Varför helkropp 1×/vecka fungerar",
+          summary: "Ett tungt helkroppspass i veckan stimulerar samtliga stora muskelgrupper samtidigt och räcker för att behålla och långsamt öka styrkan när tiden är knapp.",
+          citation: "Schoenfeld et al. (2016), Sports Medicine – Effects of Resistance Training Frequency on Measures of Muscle Hypertrophy",
+          url: "https://pubmed.ncbi.nlm.nih.gov/27102172/"
+        },
+        "2": {
+          badge: "Evidens • 2 pass/v",
+          headline: "Varför Helkropp A/B (2×/vecka) är så effektivt",
+          summary: "Att träna varje muskelgrupp två gånger i veckan med 48–72 timmars vila ger tydligt bättre styrke- och muskeltillväxt än ett enstaka pass, samtidigt som återhämtningen maximeras.",
+          citation: "Schoenfeld et al. (2016), Sports Medicine – Training Frequency & Hypertrophy Meta-Analysis",
+          url: "https://pubmed.ncbi.nlm.nih.gov/27102172/"
+        },
+        "3_ppl": {
+          badge: "Evidens • Push / Pull / Legs",
+          headline: "Varför Push / Pull / Legs (PPL) är en klassiker",
+          summary: "Genom att samla press-, drag- och benmuskler på varsin dag undviker du överlappande trötthet mellan passen och kan hålla hög kvalitet och fokus i varje set.",
+          citation: "Ralston et al. (2018), Sports Medicine – Weekly Set Volume & Split Design",
+          url: "https://pubmed.ncbi.nlm.nih.gov/29327245/"
+        },
+        "3_full": {
+          badge: "Evidens • Helkropp 3×/v",
+          headline: "Varför Helkropp 3×/vecka ger snabb styrkeökning",
+          summary: "Hög frekvens per muskelgrupp och rörelsemönster ger täta teknik- och styrkesignaler till nervsystemet utan att varje enskilt pass blir för utmattande.",
+          citation: "Grgic et al. (2018), Journal of Sports Sciences – Effect of Resistance Training Frequency on Gains in Muscular Strength",
+          url: "https://pubmed.ncbi.nlm.nih.gov/29470825/"
+        },
+        "4": {
+          badge: "Evidens • Över/Under 4×/v",
+          headline: "Varför Överkropp / Underkropp (2×/vecka per muskel) är guldstandard",
+          summary: "Meta-analyser visar att 2 pass per muskelgrupp och vecka med 12–20 arbetsset totalt optimerar både styrka och muskelvolym med god återhämtning.",
+          citation: "Schoenfeld et al. (2017), Journal of Sports Sciences – Dose-response relationship between weekly resistance training volume and increases in muscle mass",
+          url: "https://pubmed.ncbi.nlm.nih.gov/27433992/"
+        },
+        "hyrox": {
+          badge: "Evidens • Kombinerad uthållighet & styrka",
+          headline: "Varför intervallvarv med löpning + stationer fungerar",
+          summary: "Att varva löpning under trötthet med funktionella styrkestationer tränar laktattålighet och arbetsekonomi specifikt för HYROX-formatet.",
+          citation: "Fyfe et al. (2014), Sports Medicine – Concurrent Training & Endurance-Strength Adaptation",
+          url: "https://pubmed.ncbi.nlm.nih.gov/24477576/"
+        }
+      };
+
+      function getEvidenceForProgram(prog) {
+        if (!prog) return EVIDENCE_NOTES["2"];
+        if (prog.goal === "hyrox") return EVIDENCE_NOTES["hyrox"];
+        const d = Number(prog.daysPerWeek) || 2;
+        if (d === 1) return EVIDENCE_NOTES["1"];
+        if (d === 2) return EVIDENCE_NOTES["2"];
+        if (d === 3) return prog.splitStyle === "ppl" ? EVIDENCE_NOTES["3_ppl"] : EVIDENCE_NOTES["3_full"];
+        return EVIDENCE_NOTES["4"];
+      }
+
+      function renderEvidenceBoxHtml(ev, compact = false) {
+        if (!ev) return "";
+        return `
+          <details style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: ${compact ? "9px 12px" : "11px 13px"}; margin-top: ${compact ? "0" : "10px"};">
+            <summary style="cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.8rem; font-weight: 800; color: var(--emerald-text);">
+              <span>&#128218; ${ev.headline}</span>
+              <span style="font-size: 0.72rem; color: var(--text-muted); flex-shrink: 0;">Visa källa &darr;</span>
+            </summary>
+            <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-secondary); line-height: 1.45;">
+              <p style="margin-bottom: 6px;">${ev.summary}</p>
+              <a href="${ev.url}" target="_blank" rel="noopener noreferrer" style="color: var(--blue); font-weight: 700; text-decoration: underline; word-break: break-word;">
+                Källa: ${ev.citation} &nearr;
+              </a>
+            </div>
+          </details>
+        `;
+      }
+
       const wizardState = {
         step: 1,
         goal: "strength",
         daysPerWeek: 2,
+        threeDaySplit: "ppl",
+        fourDayExCount: 6,
         sessionMinutes: 60,
         hyroxMinutes: 45,
         equipment: "full",
@@ -3470,10 +3549,63 @@
         }
 
         if (wizardState.daysPerWeek === 3) {
+          if (wizardState.threeDaySplit === "ppl") {
+            return {
+              name: `Push / Pull / Legs – ${goalLabel}`,
+              goal: wizardState.goal,
+              daysPerWeek: 3,
+              splitStyle: "ppl",
+              sessionMinutes: wizardState.sessionMinutes,
+              spareLowerBack: wizardState.spareLowerBack,
+              days: [
+                {
+                  id: "day_push",
+                  shortName: "Push",
+                  title: "Push – Bröst, Axlar & Triceps",
+                  subtitle: "Bänkpress • Militärpress • Lutande hantelpress",
+                  exercises: [
+                    makeProgramEx(resolveId("bench"), mainSets, mainReps[0], mainReps[1], 150, { isCore: true }),
+                    makeProgramEx(resolveId("ohp"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                    makeProgramEx(resolveId("incline_db"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                    makeProgramEx("lateral_raise", 3, 12, 15, 60, { isCore: false }),
+                    makeProgramEx("triceps", 3, 10, 12, 75, { isCore: false })
+                  ]
+                },
+                {
+                  id: "day_pull",
+                  shortName: "Pull",
+                  title: "Pull – Rygg, Baksida axlar & Biceps",
+                  subtitle: "Marklyft • Latsdrag • Sittande kabelrodd",
+                  exercises: [
+                    makeProgramEx(resolveId("deadlift"), 3, mainReps[0], mainReps[1], mainRest, { isCore: true }),
+                    makeProgramEx(resolveId("lat_pulldown"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                    makeProgramEx(resolveId("seated_row"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                    makeProgramEx("face_pulls", 3, 12, 15, 60, { isCore: false }),
+                    makeProgramEx("biceps", 3, 10, 12, 75, { isCore: false })
+                  ]
+                },
+                {
+                  id: "day_legs",
+                  shortName: "Legs",
+                  title: "Legs – Ben, Höft & Bål",
+                  subtitle: "Knäböj • Benpress • Lårcurl • Höftlyft",
+                  exercises: [
+                    makeProgramEx(resolveId("squat"), mainSets, mainReps[0], mainReps[1], mainRest, { isCore: true }),
+                    makeProgramEx(resolveId("leg_press"), 3, 8, 12, 120, { isCore: true }),
+                    makeProgramEx("leg_curl", 3, 10, 12, 90, { isCore: true }),
+                    makeProgramEx(resolveId("hip_thrust"), 3, 8, 12, 90, { isCore: false }),
+                    makeProgramEx("plank", 3, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })
+                  ]
+                }
+              ]
+            };
+          }
+
           return {
-            name: `3-dagars ${goalLabel}`,
+            name: `3-dagars Helkropp – ${goalLabel}`,
             goal: wizardState.goal,
             daysPerWeek: 3,
+            splitStyle: "fullbody",
             sessionMinutes: wizardState.sessionMinutes,
             spareLowerBack: wizardState.spareLowerBack,
             days: [
@@ -3486,6 +3618,7 @@
                   makeProgramEx(resolveId("squat"), mainSets, mainReps[0], mainReps[1], mainRest, { isCore: true }),
                   makeProgramEx(resolveId("bench"), mainSets, mainReps[0], mainReps[1], 150, { isCore: true }),
                   makeProgramEx(resolveId("seated_row"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                  makeProgramEx("leg_curl", 3, 10, 12, 90, { isCore: false }),
                   makeProgramEx("lateral_raise", 3, 12, 15, 60, { isCore: false })
                 ]
               },
@@ -3498,6 +3631,7 @@
                   makeProgramEx(resolveId("deadlift"), 3, mainReps[0], mainReps[1], mainRest, { isCore: true }),
                   makeProgramEx(resolveId("ohp"), 3, accReps[0], accReps[1], 120, { isCore: true }),
                   makeProgramEx(resolveId("lat_pulldown"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                  makeProgramEx(resolveId("lunges"), 2, 10, 12, 90, { isCore: false }),
                   makeProgramEx("plank", 3, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })
                 ]
               },
@@ -3505,11 +3639,11 @@
                 id: "day_3",
                 shortName: "Pass 3",
                 title: "Pass 3 – Helkropp C",
-                subtitle: "Benpress/Utfall • Lutande press • Armar",
+                subtitle: "Benpress • Lutande press • Hantelrodd • Armar",
                 exercises: [
                   makeProgramEx(resolveId("leg_press"), 3, 8, 12, 120, { isCore: true }),
                   makeProgramEx(resolveId("incline_db"), 3, 8, 12, 120, { isCore: true }),
-                  makeProgramEx(resolveId("seated_row"), 3, 8, 12, 90, { isCore: true }),
+                  makeProgramEx(resolveId("db_row"), 3, 8, 12, 90, { isCore: true }),
                   makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" }),
                   makeProgramEx("triceps", 2, 10, 12, 90, { isCore: false, supersetGroup: "S1" })
                 ]
@@ -3518,10 +3652,73 @@
           };
         }
 
+        const isEightEx = wizardState.fourDayExCount === 8;
+
+        const upperAExercises = [
+          makeProgramEx(resolveId("bench"), mainSets, mainReps[0], mainReps[1], 150, { isCore: true }),
+          makeProgramEx(resolveId("seated_row"), 4, accReps[0], accReps[1], 120, { isCore: true }),
+          makeProgramEx(resolveId("ohp"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+          makeProgramEx(resolveId("lat_pulldown"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+          makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" }),
+          makeProgramEx("triceps", 2, 10, 12, 90, { isCore: false, supersetGroup: "S1" })
+        ];
+        if (isEightEx) {
+          upperAExercises.push(
+            makeProgramEx("lateral_raise", 3, 12, 15, 60, { isCore: false }),
+            makeProgramEx("face_pulls", 2, 12, 15, 60, { isCore: false })
+          );
+        }
+
+        const lowerAExercises = [
+          makeProgramEx(resolveId("squat"), mainSets, mainReps[0], mainReps[1], mainRest, { isCore: true }),
+          makeProgramEx(resolveId("rdl"), 3, 8, 10, 120, { isCore: true }),
+          makeProgramEx(resolveId("leg_ext"), 3, 10, 12, 90, { isCore: true }),
+          makeProgramEx("leg_curl", 3, 10, 12, 90, { isCore: true }),
+          makeProgramEx("calf_raise", 3, 10, 15, 60, { isCore: false }),
+          makeProgramEx("plank", 3, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })
+        ];
+        if (isEightEx) {
+          lowerAExercises.push(
+            makeProgramEx(resolveId("hip_thrust"), 3, 8, 12, 90, { isCore: false }),
+            makeProgramEx("hanging_knee", 2, 10, 15, 60, { isCore: false })
+          );
+        }
+
+        const upperBExercises = [
+          makeProgramEx(resolveId("incline_db"), 4, accReps[0], accReps[1], 120, { isCore: true }),
+          makeProgramEx(resolveId("lat_pulldown"), 4, accReps[0], accReps[1], 120, { isCore: true }),
+          makeProgramEx(resolveId("db_row"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+          makeProgramEx("lateral_raise", 3, 12, 15, 60, { isCore: true }),
+          makeProgramEx("face_pulls", 3, 12, 15, 60, { isCore: false }),
+          makeProgramEx("hammer_curl", 2, 10, 12, 75, { isCore: false })
+        ];
+        if (isEightEx) {
+          upperBExercises.push(
+            makeProgramEx("overhead_triceps", 2, 10, 12, 75, { isCore: false }),
+            makeProgramEx("dips", 2, 8, 12, 90, { isCore: false })
+          );
+        }
+
+        const lowerBExercises = [
+          makeProgramEx(resolveId("deadlift"), 3, mainReps[0], mainReps[1], mainRest, { isCore: true }),
+          makeProgramEx(resolveId("leg_press"), 3, 8, 12, 120, { isCore: true }),
+          makeProgramEx("leg_curl", 3, 10, 12, 90, { isCore: true }),
+          makeProgramEx(resolveId("lunges"), 3, 10, 12, 90, { isCore: true }),
+          makeProgramEx("calf_raise", 3, 10, 15, 60, { isCore: false }),
+          makeProgramEx("ab_wheel", 3, 8, 12, 60, { isCore: false })
+        ];
+        if (isEightEx) {
+          lowerBExercises.push(
+            makeProgramEx(resolveId("leg_ext"), 2, 12, 15, 75, { isCore: false }),
+            makeProgramEx("plank", 2, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })
+          );
+        }
+
         return {
-          name: `Över/Under ${goalLabel}`,
+          name: `Över/Under (${isEightEx ? "8" : "6"} övn/pass) – ${goalLabel}`,
           goal: wizardState.goal,
           daysPerWeek: 4,
+          fourDayExCount: isEightEx ? 8 : 6,
           sessionMinutes: wizardState.sessionMinutes,
           spareLowerBack: wizardState.spareLowerBack,
           days: [
@@ -3529,50 +3726,29 @@
               id: "day_upper_a",
               shortName: "Över A",
               title: "Överkropp A – Tung Press & Rodd",
-              subtitle: "Bänkpress • Sittande kabelrodd • Axelpress",
-              exercises: [
-                makeProgramEx(resolveId("bench"), mainSets, mainReps[0], mainReps[1], 150, { isCore: true }),
-                makeProgramEx(resolveId("seated_row"), 4, accReps[0], accReps[1], 120, { isCore: true }),
-                makeProgramEx(resolveId("ohp"), 3, accReps[0], accReps[1], 120, { isCore: true }),
-                makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" }),
-                makeProgramEx("triceps", 2, 10, 12, 90, { isCore: false, supersetGroup: "S1" })
-              ]
+              subtitle: `Bänkpress • Sittande kabelrodd • Axelpress (${upperAExercises.length} övningar)`,
+              exercises: upperAExercises
             },
             {
               id: "day_lower_a",
               shortName: "Under A",
               title: "Underkropp A – Knäböjsfokus",
-              subtitle: "Knäböj • Höftlyft • Lårcurl & Bål",
-              exercises: [
-                makeProgramEx(resolveId("squat"), mainSets, mainReps[0], mainReps[1], mainRest, { isCore: true }),
-                makeProgramEx(resolveId("hip_thrust"), 3, 8, 12, 120, { isCore: true }),
-                makeProgramEx("leg_curl", 3, 10, 12, 90, { isCore: true }),
-                makeProgramEx("plank", 3, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })
-              ]
+              subtitle: `Knäböj • Rumänska marklyft • Benspark & Lårcurl (${lowerAExercises.length} övningar)`,
+              exercises: lowerAExercises
             },
             {
               id: "day_upper_b",
               shortName: "Över B",
               title: "Överkropp B – Lutande & Lats",
-              subtitle: "Lutande press • Latsdrag • Sidolyft",
-              exercises: [
-                makeProgramEx(resolveId("incline_db"), 4, accReps[0], accReps[1], 120, { isCore: true }),
-                makeProgramEx(resolveId("lat_pulldown"), 4, accReps[0], accReps[1], 120, { isCore: true }),
-                makeProgramEx("lateral_raise", 3, 12, 15, 60, { isCore: false }),
-                makeProgramEx("face_pulls", 3, 12, 15, 60, { isCore: false })
-              ]
+              subtitle: `Lutande press • Latsdrag • Hantelrodd (${upperBExercises.length} övningar)`,
+              exercises: upperBExercises
             },
             {
               id: "day_lower_b",
               shortName: "Under B",
               title: "Underkropp B – Marklyftsfokus",
-              subtitle: "Marklyft • Benpress • Bål",
-              exercises: [
-                makeProgramEx(resolveId("deadlift"), 3, mainReps[0], mainReps[1], mainRest, { isCore: true }),
-                makeProgramEx(resolveId("leg_press"), 3, 8, 12, 120, { isCore: true }),
-                makeProgramEx("leg_curl", 3, 10, 12, 90, { isCore: false }),
-                makeProgramEx("ab_wheel", 3, 8, 12, 60, { isCore: false })
-              ]
+              subtitle: `Marklyft • Benpress • Utfall & Lårcurl (${lowerBExercises.length} övningar)`,
+              exercises: lowerBExercises
             }
           ]
         };
@@ -3638,13 +3814,55 @@
           }
 
           document.getElementById("wizardTitle").textContent = "2. Hur ofta & hur länge tränar du?";
+          const previewEv =
+            wizardState.daysPerWeek === 1
+              ? EVIDENCE_NOTES["1"]
+              : wizardState.daysPerWeek === 2
+              ? EVIDENCE_NOTES["2"]
+              : wizardState.daysPerWeek === 3
+              ? wizardState.threeDaySplit === "ppl"
+                ? EVIDENCE_NOTES["3_ppl"]
+                : EVIDENCE_NOTES["3_full"]
+              : EVIDENCE_NOTES["4"];
+
+          const extraDayOptionsHtml =
+            wizardState.daysPerWeek === 3
+              ? `
+                <div style="font-size: 0.78rem; font-weight: 800; color: var(--amber-text); margin: 12px 0 6px 0; text-transform: uppercase;">Välj upplägg för 3 dagar</div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
+                  <button type="button" class="choice-card ${wizardState.threeDaySplit === "ppl" ? "selected" : ""}" data-wiz-split="ppl" style="flex-direction:column; align-items:flex-start; gap:3px; padding:10px 12px;">
+                    <div style="font-weight: 800; font-size: 0.86rem;">Push / Pull / Legs</div>
+                    <div style="font-size: 0.72rem; color: var(--text-secondary);">Klassisk gymfavorit • Press, Drag &amp; Ben</div>
+                  </button>
+                  <button type="button" class="choice-card ${wizardState.threeDaySplit === "fullbody" ? "selected" : ""}" data-wiz-split="fullbody" style="flex-direction:column; align-items:flex-start; gap:3px; padding:10px 12px;">
+                    <div style="font-weight: 800; font-size: 0.86rem;">Helkropp A/B/C</div>
+                    <div style="font-size: 0.72rem; color: var(--text-secondary);">Hela kroppen 3×/vecka • Hög frekvens</div>
+                  </button>
+                </div>
+              `
+              : wizardState.daysPerWeek === 4
+              ? `
+                <div style="font-size: 0.78rem; font-weight: 800; color: var(--amber-text); margin: 12px 0 6px 0; text-transform: uppercase;">Antal övningar per pass (Över/Under)</div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
+                  <button type="button" class="choice-card ${wizardState.fourDayExCount === 6 ? "selected" : ""}" data-wiz-count="6" style="flex-direction:column; align-items:flex-start; gap:3px; padding:10px 12px;">
+                    <div style="font-weight: 800; font-size: 0.86rem;">6 övningar / pass</div>
+                    <div style="font-size: 0.72rem; color: var(--text-secondary);">Standard • Välbalanserat &amp; tidseffektivt</div>
+                  </button>
+                  <button type="button" class="choice-card ${wizardState.fourDayExCount === 8 ? "selected" : ""}" data-wiz-count="8" style="flex-direction:column; align-items:flex-start; gap:3px; padding:10px 12px;">
+                    <div style="font-weight: 800; font-size: 0.86rem;">8 övningar / pass</div>
+                    <div style="font-size: 0.72rem; color: var(--text-secondary);">Extra volym • Mer armar, axlar &amp; bål</div>
+                  </button>
+                </div>
+              `
+              : "";
+
           body.innerHTML = `
             <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Antal pass per vecka</div>
             ${[
-              { d: 1, title: "1 dag / vecka (Effektivt helkroppspass)", desc: "Ett komplett guldpass med tunga basövningar för hela kroppen på ca 45–55 min." },
+              { d: 1, title: "1 dag / vecka (Effektivt helkroppspass)", desc: "Ett komplett guldpass med tunga basövningar för hela kroppen." },
               { d: 2, title: "2 dagar / vecka (Rekommenderat A/B-schema)", desc: "Helkropp A & B med maximal återhämtning och hög styrkeutdelning." },
-              { d: 3, title: "3 dagar / vecka", desc: "Tre varierade helkroppspass med jämn fördelning." },
-              { d: 4, title: "4 dagar / vecka", desc: "Överkropp / Underkropp för mer träningsvolym." }
+              { d: 3, title: "3 dagar / vecka (Push/Pull/Legs eller Helkropp)", desc: "Välj mellan klassisk PPL-split eller 3 helkroppspass." },
+              { d: 4, title: "4 dagar / vecka (Överkropp / Underkropp)", desc: "6 eller 8 övningar per pass för hög styrke- och muskelutdelning." }
             ]
               .map(
                 (opt) => `
@@ -3658,6 +3876,9 @@
               `
               )
               .join("")}
+
+            ${extraDayOptionsHtml}
+            ${renderEvidenceBoxHtml(previewEv, false)}
 
             <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin: 12px 0 6px 0; text-transform: uppercase;">Tid per pass</div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
@@ -3798,6 +4019,18 @@
           renderWizardStep();
           return;
         }
+        const split3Btn = e.target.closest("[data-wiz-split]");
+        if (split3Btn) {
+          wizardState.threeDaySplit = split3Btn.getAttribute("data-wiz-split");
+          renderWizardStep();
+          return;
+        }
+        const count4Btn = e.target.closest("[data-wiz-count]");
+        if (count4Btn) {
+          wizardState.fourDayExCount = parseInt(count4Btn.getAttribute("data-wiz-count"), 10);
+          renderWizardStep();
+          return;
+        }
         const mBtn = e.target.closest("[data-wiz-min]");
         if (mBtn) {
           wizardState.sessionMinutes = parseInt(mBtn.dataset.wizMin, 10);
@@ -3885,6 +4118,10 @@
         if (state.schemaEditDayIdx >= days.length) state.schemaEditDayIdx = 0;
 
         document.getElementById("schemaSummaryDesc").textContent = `${state.program.name} • ${state.program.daysPerWeek} pass/vecka`;
+        const evAcc = document.getElementById("schemaEvidenceAccordion");
+        if (evAcc) {
+          evAcc.innerHTML = renderEvidenceBoxHtml(getEvidenceForProgram(state.program), true);
+        }
 
         const tabsWrap = document.getElementById("schemaDayTabs");
         tabsWrap.innerHTML = "";
