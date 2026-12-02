@@ -1093,6 +1093,10 @@
       </div>
 
       <div class="header-actions">
+        <button type="button" class="icon-btn" id="openAdminBtn" style="display:none; border-color: rgba(245, 158, 11, 0.55); background: var(--amber-dim); color: var(--amber-text);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Admin</span>
+        </button>
         <button type="button" class="icon-btn" id="openAccountBtn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           <span id="headerAccountLabel">Logga in</span>
@@ -1279,248 +1283,42 @@
   </div>
 
   <!-- ========================================================================
-       MODAL 5: INSTÄLLNINGAR, GOOGLE-INLOGGNING & BACKUP
+       SMART VILOTIMER + RIR-SNABBKNAPPAR (Alltid tillgänglig ovanför menyn)
        ======================================================================== -->
-  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-sheet">
-      <div class="card-header-row">
-        <h2 class="section-title">Konto, Molnsynk &amp; Inställningar</h2>
-        <button type="button" class="mini-btn" data-close-modal="settingsModal">Stäng</button>
-      </div>
-
-      <!-- Google-inloggning via Firebase -->
-      <div style="background: var(--bg-input); border: 1px solid rgba(16, 185, 129, 0.45); border-radius: var(--radius-md); padding: 12px; margin-bottom: 10px;">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom: 6px;">
-          <div style="font-weight: 800; color: var(--emerald-text); font-size: 0.92rem;">Google-inloggning &amp; Molnsynk</div>
-          <span class="badge badge-emerald" id="cloudSyncBadge">Ej inloggad</span>
-        </div>
-        <div id="accountSignedOutBox">
-          <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px;">
-            Logga in med ditt Google-konto för att spara ditt schema och all träningshistorik i molnet (Firebase) mellan telefon och dator.
-          </p>
-          <button type="button" class="btn-primary" id="googleSignInBtn" style="min-height: 44px; font-size: 0.9rem;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1H12v2.98h5.35c-.23 1.24-.94 2.29-2 3v2.49h3.24c1.9-1.75 2.99-4.32 2.99-7.35 0-.71-.06-1.4-.23-2.12z"/><path d="M12 22c2.7 0 4.96-.9 6.62-2.43l-3.24-2.49c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.59-4.12H3.07v2.58A9.99 9.99 0 0 0 12 22z"/><path d="M6.41 13.92A6 6 0 0 1 6.1 12c0-.66.11-1.31.31-1.92V7.5H3.07A9.99 9.99 0 0 0 2 12c0 1.61.39 3.14 1.07 4.5l3.34-2.58z"/><path d="M12 5.96c1.47 0 2.79.51 3.83 1.5l2.87-2.87C16.95 2.98 14.7 2 12 2a9.99 9.99 0 0 0-8.93 5.5l3.34 2.58c.79-2.36 2.99-4.12 5.59-4.12z"/></svg>
-            <span>Logga in med Google</span>
-          </button>
-        </div>
-        <div id="accountSignedInBox" style="display:none;">
-          <div style="font-size: 0.86rem; font-weight: 800; color: var(--text-primary);" id="accountUserName">Inloggad användare</div>
-          <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 4px;" id="accountUserEmail"></div>
-          <div style="font-size: 0.72rem; color: var(--text-muted); word-break: break-all; margin-bottom: 10px;">Användar-ID: <span id="accountUserId"></span></div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <button type="button" class="btn-secondary" id="manualCloudSyncBtn" style="min-height: 40px; font-size: 0.82rem;">Synka nu</button>
-            <button type="button" class="btn-secondary" id="googleSignOutBtn" style="min-height: 40px; font-size: 0.82rem; color: #fca5a5; border-color: rgba(239,68,68,0.4);">Logga ut</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Installera som app (PWA & Offline) -->
-      <div id="pwaInstallCard" style="background: var(--bg-input); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: var(--radius-md); padding: 12px; margin-bottom: 10px;">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom: 6px;">
-          <div style="font-weight: 800; color: var(--blue); font-size: 0.92rem;">Installera på hemskärmen</div>
-          <span class="badge badge-blue" id="pwaStatusBadge">App-läge</span>
-        </div>
-        <p id="pwaInstallDesc" style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 10px;">
-          Lägg till StyrkeLoggen på mobilens hemskärm för helskärmsläge utan webbläsarram och snabb start även utan täckning på gymmet.
-        </p>
-        <button type="button" class="btn-primary" id="pwaInstallTriggerBtn" style="display:none; min-height: 44px; font-size: 0.9rem; margin-bottom: 8px;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Installera StyrkeLoggen</span>
-        </button>
-        <div id="pwaIosInstructions" style="display:none; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 0.78rem; color: var(--text-secondary);">
-          <strong style="color: var(--text-primary); display:block; margin-bottom: 4px;">Så installerar du på iPhone / iPad (Safari):</strong>
-          1. Tryck på <strong>Dela-ikonen</strong> (fyrkanten med pil uppåt) längst ner eller uppe i Safari.<br/>
-          2. Scrolla ner och välj <strong>"Lägg till på hemskärmen"</strong>.<br/>
-          3. Tryck på <strong>Lägg till</strong> uppe till höger.
-        </div>
-        <div id="pwaGenericInstructions" style="font-size: 0.76rem; color: var(--text-muted);">
-          Tips: Öppna webbläsarens meny (<strong>⋮</strong> eller <strong>Dela</strong>) och välj <em>"Lägg till på hemskärmen"</em> eller <em>"Installera app"</em>.
-        </div>
-      </div>
-
-      <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 10px;">
-        <div style="font-weight: 800; color: var(--emerald-text); font-size: 0.9rem; margin-bottom: 4px;">Exempeldata &amp; Backup (JSON)</div>
-        <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 10px;">
-          Testa appen med 5 veckors realistisk träningshistorik eller ladda ner/återställ en säkerhetskopia.
-        </p>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px;">
-          <button type="button" class="btn-secondary" id="loadDemoBtn" style="min-height: 40px; font-size: 0.8rem;">Ladda exempeldata</button>
-          <button type="button" class="btn-secondary" id="exportJsonBtn" style="min-height: 40px; font-size: 0.8rem;">Exportera JSON</button>
-        </div>
-        <label class="btn-secondary" style="min-height: 40px; font-size: 0.8rem; cursor: pointer;">
-          <span>Importera JSON-backup</span>
-          <input type="file" id="importJsonInput" accept="application/json,.json" style="display:none;" />
-        </label>
-      </div>
-
-      <button type="button" class="btn-secondary" id="clearHistoryBtn" style="color: #fca5a5; border-color: rgba(239,68,68,0.35);">
-        Rensa all historik
-      </button>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       MODAL 1: GUIDAD 4-STEGS SCHEMABYGGARE (Onboarding)
-       ======================================================================== -->
-  <div id="wizardModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-sheet">
-      <div class="card-header-row" style="margin-bottom: 10px;">
-        <span class="badge badge-emerald" id="wizStepBadge">Steg 1 av 4</span>
-        <button type="button" class="mini-btn" id="wizQuickDefaultBtn">Kör A/B direkt &rarr;</button>
-      </div>
-      <div class="wizard-progress">
-        <div id="wizBar1" class="wiz-bar active"></div>
-        <div id="wizBar2" class="wiz-bar"></div>
-        <div id="wizBar3" class="wiz-bar"></div>
-        <div id="wizBar4" class="wiz-bar"></div>
-      </div>
-      <h2 id="wizardTitle" class="section-title" style="font-size: 1.12rem; margin-bottom: 10px;">1. Vad är ditt huvudmål?</h2>
-      <div id="wizardBody"></div>
-      <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px; margin-top: 16px;">
-        <button type="button" class="btn-secondary" id="wizBackBtn">&larr; Tillbaka</button>
-        <button type="button" class="btn-primary" id="wizNextBtn">Nästa steg &rarr;</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       MODAL 2: SMART ÖVNINGSBYTE (Bara idag / Byt ut i schema)
-       ======================================================================== -->
-  <div id="swapModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-sheet">
-      <div class="card-header-row">
-        <h2 id="swapModalTitle" class="section-title">Byt övning</h2>
-        <button type="button" class="mini-btn" data-close-modal="swapModal">Stäng</button>
-      </div>
-      <div id="swapSuggestionsBox"></div>
-      <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin: 10px 0 6px 0; text-transform: uppercase;">Filtrera muskelgrupp</div>
-      <div id="swapCategoryPills" style="display:flex; gap: 6px; flex-wrap:wrap; margin-bottom: 8px;"></div>
-      <div id="swapLibraryList" style="max-height: 200px; overflow-y: auto; margin-bottom: 10px;"></div>
-      <div style="display:flex; gap: 8px; margin-bottom: 10px;">
-        <input type="text" id="swapCustomNameInput" class="text-input" placeholder="Egen övning / maskin..." />
-        <button type="button" class="mini-btn" id="swapCustomSelectBtn" style="padding: 0 14px;">Välj</button>
-      </div>
-      <div id="swapConfirmPanel" style="display:none; background: var(--bg-input); border: 1px solid var(--emerald); border-radius: var(--radius-md); padding: 12px;">
-        <div style="font-size: 0.85rem; font-weight: 800; margin-bottom: 8px;">Vald övning: <span id="swapChosenName" style="color: var(--emerald-text);"></span></div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-          <button type="button" class="btn-secondary" id="swapTodayOnlyBtn" style="min-height: 42px; font-size: 0.82rem;">Bara idag</button>
-          <button type="button" class="btn-primary" id="swapPermanentBtn" style="min-height: 42px; font-size: 0.82rem;">Byt ut i mitt schema</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       MODAL 3: REDIGERA / LÄGG TILL ÖVNING I SCHEMA
-       ======================================================================== -->
-  <div id="editExModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-sheet">
-      <div class="card-header-row">
-        <h2 id="editExModalTitle" class="section-title">Redigera övning</h2>
-        <button type="button" class="mini-btn" data-close-modal="editExModal">Stäng</button>
-      </div>
-      <div style="margin-bottom: 10px;">
-        <label style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); display:block; margin-bottom: 4px;">Övningsnamn</label>
-        <input type="text" id="editExName" class="text-input" />
-      </div>
-      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;">
-        <div>
-          <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); display:block; margin-bottom: 4px;">Set</label>
-          <input type="number" id="editExSets" class="text-input" min="1" max="12" />
-        </div>
-        <div>
-          <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); display:block; margin-bottom: 4px;">Min reps/sek</label>
-          <input type="number" id="editExMinReps" class="text-input" min="1" max="120" />
-        </div>
-        <div>
-          <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); display:block; margin-bottom: 4px;">Max reps/sek</label>
-          <input type="number" id="editExMaxReps" class="text-input" min="1" max="120" />
-        </div>
-      </div>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
-        <div>
-          <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); display:block; margin-bottom: 4px;">Vilotid (sek)</label>
-          <input type="number" id="editExRest" class="text-input" min="15" max="600" step="15" />
-        </div>
-        <div>
-          <label style="font-size: 0.74rem; font-weight: 700; color: var(--text-muted); display:block; margin-bottom: 4px;">Enhet</label>
-          <select id="editExUnit" class="select-box" style="margin-bottom:0; height: 44px;">
-            <option value="reps">Reps</option>
-            <option value="sek">Sekunder</option>
-          </select>
-        </div>
-      </div>
-      <button type="button" class="btn-primary" id="saveEditExBtn">Spara ändring</button>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       MODAL 4: DELNINGSKOD FÖR SCHEMA
-       ======================================================================== -->
-  <div id="shareCodeModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-sheet">
-      <div class="card-header-row">
-        <h2 class="section-title">Dela eller läs in schema</h2>
-        <button type="button" class="mini-btn" data-close-modal="shareCodeModal">Stäng</button>
-      </div>
-      <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px;">
-        Kopiera koden för att dela ditt schema med en vän eller familjemedlem, eller klistra in en kod här för att läsa in ett schema:
-      </p>
-      <textarea id="shareCodeTextarea" class="textarea-input" rows="4" style="margin-bottom: 10px;"></textarea>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-        <button type="button" class="btn-secondary" id="copyShareCodeBtn">Kopiera kod</button>
-        <button type="button" class="btn-primary" id="applyShareCodeBtn">Läs in kod</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       MODAL 6: KVITTO EFTER AVSLUTAT PASS
-       ======================================================================== -->
-  <div id="receiptModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-sheet">
-      <span class="badge badge-emerald">Pass genomfört!</span>
-      <h2 style="font-size: 1.25rem; font-weight: 900; margin-top: 8px;">Snyggt jobbat!</h2>
-      <p id="receiptSubtitle" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 12px;"></p>
-      <div id="receiptStatsGrid" class="stats-grid"></div>
-      <div id="receiptHighlights" style="margin-bottom: 12px;"></div>
-      <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 14px; font-size: 0.82rem;">
-        <span style="color: var(--text-muted);">Nästa pass på tur:</span>
-        <strong id="receiptNextUp" style="color: var(--emerald-text); margin-left: 4px;"></strong>
-      </div>
-      <button type="button" class="btn-primary" id="closeReceiptBtn">Klar</button>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       SMART VILOTIMER-DOCKA + BOTTENNAVIGATION
-       ======================================================================== -->
-  <div id="timerDock" class="timer-dock">
+  <div id="timerDock" class="timer-dock" aria-label="Vilotimer">
     <div class="timer-main-row">
-      <div>
-        <div style="font-size: 0.68rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase;" id="timerStatusText">Vilotimer</div>
-        <div class="timer-display" id="timerDisplay">03:00</div>
-        <div style="font-size: 0.72rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 195px;" id="timerExerciseLabel">Startar automatiskt när du bockar av ett set</div>
+      <div style="display:flex; align-items:center; gap: 10px; min-width: 0;">
+        <div id="timerDisplay" class="timer-display">03:00</div>
+        <div style="min-width: 0;">
+          <div id="timerStatusText" style="font-size: 0.78rem; font-weight: 800; color: var(--text-primary);">Vilotimer</div>
+          <div id="timerExerciseLabel" style="font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Startar automatiskt när du bockar av ett set</div>
+        </div>
       </div>
+
       <div class="timer-controls">
         <button type="button" class="t-btn" id="timerMinusBtn">−15s</button>
         <button type="button" class="t-btn" id="timerPlusBtn">+30s</button>
         <button type="button" class="t-btn amber" id="timerToggleBtn">Start</button>
-        <button type="button" class="t-btn" id="timerSkipBtn">Återställ</button>
+        <button type="button" class="t-btn" id="timerSkipBtn" aria-label="Nollställ timer">&#8634;</button>
       </div>
     </div>
-    <div class="rir-bar" id="rirBar">
-      <span style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted); flex-shrink: 0;">Känsla:</span>
-      <button type="button" class="rir-btn" data-rir="easy">Lätt (3+ kvar)</button>
-      <button type="button" class="rir-btn" data-rir="good">Lagom (1–2 kvar)</button>
-      <button type="button" class="rir-btn" data-rir="max">Max (0 kvar)</button>
+
+    <!-- Snabbval för RIR / känsla efter avbockat set -->
+    <div id="rirBar" class="rir-bar">
+      <span style="font-size: 0.7rem; font-weight: 800; color: var(--text-muted); white-space: nowrap;">Känsla:</span>
+      <button type="button" class="rir-btn" data-rir="Lätt (3+ kvar)">Lätt</button>
+      <button type="button" class="rir-btn" data-rir="Lagom (1–2 kvar)">Lagom (1–2 RIR)</button>
+      <button type="button" class="rir-btn" data-rir="Max (0 kvar)">Max / Tungt</button>
     </div>
   </div>
 
+  <!-- ========================================================================
+       BOTTENNAVIGATION (4 flikar)
+       ======================================================================== -->
   <nav class="bottom-nav" aria-label="Huvudmeny">
     <div class="bottom-nav-inner">
       <button type="button" class="nav-item active" data-view="train">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11M6.5 17.5h11M3 10v4M21 10v4M7 8v8M17 8v8M12 6.5v11"/></svg>
         <span>Träna</span>
       </button>
       <button type="button" class="nav-item" data-view="schema">
@@ -1539,16 +1337,279 @@
   </nav>
 
   <!-- ========================================================================
-       MODAL 7: BEKRÄFTELSEDIALOG (Ersätter alert/confirm)
+       MODAL 1: GUIDAD 4-STEGS SCHEMABYGGARE
+       ======================================================================== -->
+  <div id="wizardModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wizardTitle">
+    <div class="modal-sheet">
+      <div class="card-header-row">
+        <span class="badge badge-emerald" id="wizStepBadge">Steg 1 av 4</span>
+        <button type="button" class="mini-btn" data-close-modal="wizardModal">Stäng</button>
+      </div>
+
+      <div class="wizard-progress">
+        <div class="wiz-bar active" id="wizBar1"></div>
+        <div class="wiz-bar" id="wizBar2"></div>
+        <div class="wiz-bar" id="wizBar3"></div>
+        <div class="wiz-bar" id="wizBar4"></div>
+      </div>
+
+      <h2 id="wizardTitle" style="font-size: 1.25rem; font-weight: 900; margin-bottom: 4px;">Vad är ditt huvudmål?</h2>
+      <p id="wizardSubtitle" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 14px;">Vi bygger ett färdigt schema som du alltid kan justera senare.</p>
+
+      <div id="wizardBody"></div>
+
+      <div style="display:flex; gap: 8px; margin-top: 14px;">
+        <button type="button" class="btn-secondary" id="wizBackBtn" style="flex:1;">&larr; Tillbaka</button>
+        <button type="button" class="btn-primary" id="wizNextBtn" style="flex:1.6;">Nästa steg &rarr;</button>
+      </div>
+
+      <button type="button" id="wizQuickDefaultBtn" style="width:100%; background:transparent; border:none; color: var(--text-muted); font-size: 0.78rem; font-weight: 700; margin-top: 12px; cursor: pointer; text-decoration: underline;">
+        Hoppa över &amp; ladda A/B-styrkeschemat direkt
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: SMART ÖVNINGSBYTE (Upptagen utrustning eller permanent)
+       ======================================================================== -->
+  <div id="swapModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="swapModalTitle">
+    <div class="modal-sheet">
+      <div class="card-header-row">
+        <div>
+          <span class="badge badge-amber">Byt övning</span>
+          <h2 id="swapModalTitle" style="font-size: 1.1rem; font-weight: 900; margin-top: 4px;">Ersätt övning</h2>
+        </div>
+        <button type="button" class="mini-btn" data-close-modal="swapModal">Stäng</button>
+      </div>
+
+      <div id="swapSuggestionsBox" style="margin-bottom: 14px;"></div>
+
+      <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Välj från övningsbiblioteket</div>
+      <div id="swapCategoryPills" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px;"></div>
+      <div id="swapLibraryList" style="max-height: 220px; overflow-y: auto; margin-bottom: 12px;"></div>
+
+      <div style="border-top: 1px solid var(--border); padding-top: 12px;">
+        <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px;">Eller skriv en egen övning</div>
+        <div style="display:flex; gap: 8px;">
+          <input type="text" id="swapCustomNameInput" class="text-input" placeholder="T.ex. Kabelrodd med brett grepp" />
+          <button type="button" class="mini-btn" id="swapCustomSelectBtn" style="background: var(--emerald-dim); border-color: var(--emerald); color: var(--emerald-text); padding: 0 14px;">Välj</button>
+        </div>
+      </div>
+
+      <div id="swapConfirmPanel" style="display:none; margin-top: 14px; background: var(--bg-input); border: 1px solid var(--emerald); border-radius: var(--radius-md); padding: 12px;">
+        <div style="font-size: 0.85rem; font-weight: 800; margin-bottom: 8px;">Vald ersättare: <span id="swapChosenName" style="color: var(--emerald-text);"></span></div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <button type="button" class="btn-secondary" id="swapTodayOnlyBtn" style="font-size: 0.8rem;">Endast idag</button>
+          <button type="button" class="btn-primary" id="swapPermanentBtn" style="min-height: 46px; font-size: 0.82rem;">Permanent i schemat</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: KVITTO / SAMMANFATTNING EFTER AVSLUTAT PASS
+       ======================================================================== -->
+  <div id="receiptModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet" style="text-align: center;">
+      <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--emerald-dim); border: 2px solid var(--emerald); color: var(--emerald-text); display:flex; align-items:center; justify-content:center; margin: 0 auto 10px auto;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <h2 style="font-size: 1.35rem; font-weight: 900;">Passet är sparat!</h2>
+      <p id="receiptSubtitle" style="font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 14px;">Bra jobbat på gymmet idag.</p>
+
+      <div class="stats-grid" id="receiptStatsGrid" style="text-align: left;"></div>
+      <div id="receiptHighlights" style="text-align: left; margin-bottom: 14px;"></div>
+
+      <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 14px; font-size: 0.82rem;">
+        <span style="color: var(--text-muted);">Nästa pass på tur:</span>
+        <strong id="receiptNextUp" style="color: var(--emerald-text); margin-left: 4px;">Pass B</strong>
+      </div>
+
+      <button type="button" class="btn-primary" id="closeReceiptBtn">Toppen, stäng kvitto</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 4: REDIGERA / LÄGG TILL ÖVNING I SCHEMAT
+       ======================================================================== -->
+  <div id="editExModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="card-header-row">
+        <h2 id="editExModalTitle" class="section-title">Redigera övning</h2>
+        <button type="button" class="mini-btn" data-close-modal="editExModal">Stäng</button>
+      </div>
+
+      <div style="margin-bottom: 10px;">
+        <label style="display:block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Övningsnamn</label>
+        <input type="text" id="editExName" class="text-input" placeholder="T.ex. Bänkpress" />
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+        <div>
+          <label style="display:block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">Antal set</label>
+          <input type="number" id="editExSets" class="text-input" min="1" max="10" value="3" />
+        </div>
+        <div>
+          <label style="display:block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">Min reps/sek</label>
+          <input type="number" id="editExMinReps" class="text-input" min="1" max="120" value="6" />
+        </div>
+        <div>
+          <label style="display:block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">Max reps/sek</label>
+          <input type="number" id="editExMaxReps" class="text-input" min="1" max="180" value="8" />
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+        <div>
+          <label style="display:block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">Vilotid (sekunder)</label>
+          <input type="number" id="editExRest" class="text-input" step="15" min="15" max="600" value="120" />
+        </div>
+        <div>
+          <label style="display:block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">Enhet</label>
+          <select id="editExUnit" class="select-box" style="margin-bottom: 0; height: 44px;">
+            <option value="reps">Reps (repetitioner)</option>
+            <option value="sek">Sekunder (tid)</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="button" class="btn-primary" id="saveEditExBtn">Spara ändringar</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 5: DELA / IMPORTERA SCHEMAKOD
+       ======================================================================== -->
+  <div id="shareCodeModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="card-header-row">
+        <h2 class="section-title">Dela eller läs in schema</h2>
+        <button type="button" class="mini-btn" data-close-modal="shareCodeModal">Stäng</button>
+      </div>
+      <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px;">
+        Kopiera koden nedan för att skicka ditt schema till en träningskompis, eller klistra in en kod du fått och tryck på <strong>Läs in kod</strong>.
+      </p>
+      <textarea id="shareCodeTextarea" class="textarea-input" rows="4" placeholder="Klistra in schemakod här..."></textarea>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;">
+        <button type="button" class="btn-secondary" id="copyShareCodeBtn">Kopiera min kod</button>
+        <button type="button" class="btn-primary" id="applyShareCodeBtn" style="min-height: 46px;">Läs in kod</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 6: INSTÄLLNINGAR, GOOGLE MOLNSYNK, EXEMPELDATA & BACKUP
+       ======================================================================== -->
+  <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="card-header-row">
+        <h2 class="section-title">Konto, Molnsynk &amp; Backup</h2>
+        <button type="button" class="mini-btn" data-close-modal="settingsModal">Stäng</button>
+      </div>
+
+      <!-- Google-konto & Molnsynk -->
+      <div style="background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 12px; margin-bottom: 14px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom: 8px;">
+          <div style="font-size: 0.82rem; font-weight: 800; color: var(--text-primary);">Google-konto &amp; Molnsynk</div>
+          <span id="cloudSyncBadge" class="badge badge-emerald">Ej inloggad</span>
+        </div>
+
+        <div id="accountSignedOutBox">
+          <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 10px;">
+            Logga in med Google så sparas dina träningspass, personbästa och scheman automatiskt i molnet mellan alla dina enheter.
+          </p>
+          <button type="button" class="btn-primary" id="googleSignInBtn" style="min-height: 46px;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/></svg>
+            <span>Logga in med Google</span>
+          </button>
+        </div>
+
+        <div id="accountSignedInBox" style="display:none;">
+          <div style="font-size: 0.88rem; font-weight: 800;" id="accountUserName">Inloggad användare</div>
+          <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 4px;" id="accountUserEmail"></div>
+          <div style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 10px;">Användar-ID: <span id="accountUserId"></span></div>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <button type="button" class="btn-secondary" id="manualCloudSyncBtn" style="min-height: 40px; font-size: 0.8rem;">Synka nu</button>
+            <button type="button" class="mini-btn danger" id="googleSignOutBtn" style="justify-content:center; height: 40px;">Logga ut</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Installera som app (PWA) -->
+      <div id="pwaInstallCard" style="background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 12px; margin-bottom: 14px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom: 6px;">
+          <div style="font-size: 0.82rem; font-weight: 800; color: var(--text-primary);">Installera som app på mobilen</div>
+          <span id="pwaStatusBadge" class="badge badge-blue">Webbläge</span>
+        </div>
+        <p id="pwaInstallDesc" style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 10px;">
+          Lägg StyrkeLoggen direkt på hemskärmen så öppnas den i helskärmsläge utan adressfält och fungerar även offline på gymmet.
+        </p>
+        <button type="button" class="btn-primary" id="pwaInstallTriggerBtn" style="display:none; min-height: 44px; margin-bottom: 8px;">
+          <span>Installera på hemskärmen</span>
+        </button>
+        <div id="pwaIosInstructions" style="display:none; font-size: 0.76rem; color: var(--amber-text); background: var(--amber-dim); border: 1px solid rgba(245,158,11,0.35); border-radius: 10px; padding: 8px 10px;">
+          <strong>På iPhone / iPad (Safari):</strong> Tryck på <strong>Dela-ikonen</strong> (fyrkanten med pil uppåt) längst ner i skärmen och välj <strong>"Lägg till på hemskärmen"</strong>.
+        </div>
+        <div id="pwaGenericInstructions" style="font-size: 0.74rem; color: var(--text-muted);">
+          Tips: I Chrome/Edge väljer du <strong>Menyn (&#8942;) &rarr; Lägg till på startskärmen / Installera app</strong>.
+        </div>
+      </div>
+
+      <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px;">
+        Lokal backup i webbläsaren eller som JSON-fil:
+      </p>
+
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
+        <button type="button" class="btn-secondary" id="exportJsonBtn" style="font-size: 0.82rem;">Ladda ner backup</button>
+        <label class="btn-secondary" style="font-size: 0.82rem; cursor: pointer;">
+          Återställ backup
+          <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
+        </label>
+      </div>
+
+      <button type="button" class="btn-secondary" id="loadDemoBtn" style="margin-bottom: 8px; border-color: rgba(56, 189, 248, 0.45); color: var(--blue);">
+        Ladda exempelhistorik (för test &amp; grafer)
+      </button>
+
+      <button type="button" class="mini-btn danger" id="clearHistoryBtn" style="width:100%; justify-content:center; padding: 10px;">
+        Rensa all träningshistorik
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 7: ANPASSAD BEKRÄFTELSEDIALOG
        ======================================================================== -->
   <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-sheet">
-      <h2 id="confirmTitle" class="section-title" style="margin-bottom: 8px;">Bekräfta</h2>
-      <p id="confirmMessage" style="font-size: 0.9rem; color: var(--text-secondary); margin-bottom: 16px;"></p>
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+      <h2 id="confirmTitle" class="section-title" style="margin-bottom: 6px;">Är du säker?</h2>
+      <p id="confirmMessage" style="font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 16px;"></p>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
         <button type="button" class="btn-secondary" id="confirmCancelBtn">Avbryt</button>
-        <button type="button" class="btn-primary" id="confirmOkBtn" style="background: var(--danger); color: #fff; box-shadow: none; min-height: 46px;">Ja, fortsätt</button>
+        <button type="button" class="btn-primary" id="confirmOkBtn" style="background: var(--danger); color: #fff; min-height: 46px;">Bekräfta</button>
       </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 8: ADMIN-ÖVERSIKT (Endast synlig för filip.sancho.eriksson@gmail.com)
+       ======================================================================== -->
+  <div id="adminModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="card-header-row">
+        <div>
+          <span class="badge badge-amber">Administratör</span>
+          <h2 class="section-title" style="margin-top: 4px;">Användaröversikt</h2>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="mini-btn" id="refreshAdminBtn">Uppdatera</button>
+          <button type="button" class="mini-btn" data-close-modal="adminModal">Stäng</button>
+        </div>
+      </div>
+
+      <div id="adminSummaryStats" class="stats-grid" style="margin-bottom: 12px;"></div>
+      <div id="adminStatusMsg" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 10px;"></div>
+      <div id="adminUsersList" style="max-height: 52dvh; overflow-y: auto;"></div>
     </div>
   </div>
 
@@ -1571,8 +1632,12 @@
       getFirestore,
       doc,
       setDoc,
+      getDocs,
+      collection,
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const ADMIN_EMAIL = "filip.sancho.eriksson@gmail.com";
 
     const DEFAULT_FIREBASE_CONFIG = {
       apiKey: "AIzaSyBoEN3iUAbzGZd0hJ-CqAQ16uzzB-1z7TM",
@@ -1608,6 +1673,10 @@
       return doc(fbDb, "artifacts", appId, "users", uid, "appData", "profile");
     }
 
+    function getPublicUserSummaryRef(uid) {
+      return doc(fbDb, "artifacts", appId, "public", "data", "userStats", uid);
+    }
+
     function buildCloudDocumentPayload(payloadObj) {
       return {
         onboardingDone: Boolean(payloadObj.onboardingDone),
@@ -1615,6 +1684,33 @@
         historyJson: JSON.stringify(payloadObj.history || []),
         selectedLobbyDayIdx: Number(payloadObj.selectedLobbyDayIdx) || 0,
         sessionDurationMode: payloadObj.sessionDurationMode || "full",
+        userEmail: currentFbUser?.email || "",
+        userDisplayName: currentFbUser?.displayName || "",
+        updatedAt: Date.now()
+      };
+    }
+
+    function buildPublicSummaryPayload(payloadObj) {
+      const hist = Array.isArray(payloadObj.history) ? payloadObj.history : [];
+      let totalVolumeKg = 0;
+      let lastWorkoutDate = "";
+      hist.forEach((s) => {
+        if (s.date && s.date > lastWorkoutDate) lastWorkoutDate = s.date;
+        (s.exercises || []).forEach((ex) => {
+          if (ex.unit === "sek") return;
+          (ex.sets || []).forEach((set) => {
+            totalVolumeKg += (Number(set.weight) || 0) * (Number(set.reps) || 0);
+          });
+        });
+      });
+      return {
+        uid: currentFbUser?.uid || "",
+        email: currentFbUser?.email || "",
+        displayName: currentFbUser?.displayName || "Användare",
+        programName: payloadObj.program?.name || "Standardschema",
+        workoutCount: hist.length,
+        lastWorkoutDate,
+        totalVolumeKg: Math.round(totalVolumeKg),
         updatedAt: Date.now()
       };
     }
@@ -1644,6 +1740,9 @@
 
       try {
         await setDoc(getUserDataDocRef(currentFbUser.uid), docPayload, { merge: true });
+        try {
+          await setDoc(getPublicUserSummaryRef(currentFbUser.uid), buildPublicSummaryPayload(payloadObj), { merge: true });
+        } catch (_) {}
         clearTimeout(cloudSyncTimeout);
         lastSyncedPayloadHash = nextHash;
         if (badge) badge.textContent = "Synkad ✓";
@@ -1666,10 +1765,12 @@
       if (immediate) {
         flushStateToCloud(payloadObj, true);
       } else {
-        cloudSyncDebounce = setTimeout(() => {
-          flushStateToCloud(payloadObj, false);
-        }, 450);
+        cloudSyncDebounce = setTimeout(() => flushStateToCloud(payloadObj, false), 450);
       }
+    }
+
+    function isCurrentUserAdmin(user) {
+      return Boolean(user && !user.isAnonymous && (user.email || "").toLowerCase() === ADMIN_EMAIL);
     }
 
     function updateAccountUI(user) {
@@ -1677,6 +1778,11 @@
       const badge = document.getElementById("cloudSyncBadge");
       const signedOutBox = document.getElementById("accountSignedOutBox");
       const signedInBox = document.getElementById("accountSignedInBox");
+      const adminBtn = document.getElementById("openAdminBtn");
+
+      if (adminBtn) {
+        adminBtn.style.display = isCurrentUserAdmin(user) ? "inline-flex" : "none";
+      }
 
       if (user && !user.isAnonymous) {
         const firstName = (user.displayName || user.email || "Konto").split(" ")[0];
@@ -1730,21 +1836,39 @@
                 selectedLobbyDayIdx: data.selectedLobbyDayIdx,
                 sessionDurationMode: data.sessionDurationMode
               });
-              const badge = document.getElementById("cloudSyncBadge");
-              if (badge) badge.textContent = "Synkad ✓";
             } finally {
               isApplyingCloudUpdate = false;
             }
+            const badge = document.getElementById("cloudSyncBadge");
+            if (badge) badge.textContent = "Synkad ✓";
           }
         },
         (err) => {
-          console.error("Firestore lyssnarfel:", err);
+          console.error("Snapshot-fel:", err);
+          const badge = document.getElementById("cloudSyncBadge");
+          if (badge) badge.textContent = "Läsfel";
         }
       );
     }
 
+    async function fetchAdminOverview() {
+      if (!isCurrentUserAdmin(currentFbUser)) return [];
+      const statusEl = document.getElementById("adminStatusMsg");
+      if (statusEl) statusEl.textContent = "Hämtar användardata från molnet...";
+
+      const snap = await getDocs(collection(fbDb, "artifacts", appId, "public", "data", "userStats"));
+      const users = [];
+      snap.forEach((docSnap) => {
+        users.push({ id: docSnap.id, ...docSnap.data() });
+      });
+      users.sort((a, b) => (b.workoutCount || 0) - (a.workoutCount || 0));
+      return users;
+    }
+
     window.FirebaseSync = {
       saveToCloud: (payloadObj, immediate = false) => pushStateToCloud(payloadObj, immediate),
+      isAdmin: () => isCurrentUserAdmin(currentFbUser),
+      loadAdminUsers: () => fetchAdminOverview(),
       signInWithGoogle: async () => {
         try {
           await signInWithPopup(fbAuth, googleProvider);
@@ -1868,7 +1992,20 @@
         { id: "overhead_triceps", name: "Triceps extension över huvud", cat: "Armar", defaultWeight: 17.5, unit: "reps", alternatives: ["triceps", "dips"], tip: "Ger bra sträck på triceps långa huvud." },
         { id: "plank", name: "Plankan / Pallof press", cat: "Bål", defaultWeight: 0, unit: "sek", alternatives: ["ab_wheel", "hanging_knee"], tip: "Bålstabilitet som hjälper direkt i marklyft och knäböj." },
         { id: "ab_wheel", name: "Ab wheel / Magrulle", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "hanging_knee"], tip: "Håll bäckenet lätt tippat bakåt så du inte tappar spänningen i bålen." },
-        { id: "hanging_knee", name: "Hängande knälyft", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "ab_wheel"], tip: "Rulla upp bäckenet kontrollerat utan att gunga." }
+        { id: "hanging_knee", name: "Hängande knälyft", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "ab_wheel"], tip: "Rulla upp bäckenet kontrollerat utan att gunga." },
+
+        // HYROX & Kondition
+        { id: "hyrox_run", name: "Löpning (400–600 m tempo)", cat: "HYROX", defaultWeight: 0, unit: "sek", alternatives: ["hyrox_indoor_cardio"], tip: "Håll ett jämnt, kontrollerat tävlingstempo så att pulsen inte rusar före nästa station." },
+        { id: "hyrox_indoor_cardio", name: "Hopprep / Snabba knäuppdrag (2 min)", cat: "HYROX", defaultWeight: 0, unit: "sek", alternatives: ["hyrox_run"], tip: "Hemmaalternativ till löpning – håll jämnt flås och lätta fötter." },
+        { id: "hyrox_skierg", name: "SkiErg (250–500 m)", cat: "HYROX", defaultWeight: 0, unit: "sek", alternatives: ["hyrox_home_ski", "hyrox_burpees"], tip: "Använd hela bålen i draget och slappna av på vägen upp." },
+        { id: "hyrox_home_ski", name: "Slam-rörelse / Snabba arm- & båldrag", cat: "HYROX", defaultWeight: 10, unit: "reps", alternatives: ["hyrox_skierg", "hyrox_burpees"], tip: "Hemmaalternativ till SkiErg – explosivt nedåtdrag med aktiv bål." },
+        { id: "hyrox_sled_push", name: "Sled Push (25–50 m)", cat: "HYROX", defaultWeight: 80, unit: "sek", alternatives: ["hyrox_home_sled_push", "leg_press"], tip: "Luta framåt med raka armar eller tätt mot släden och ta korta, kraftfulla steg." },
+        { id: "hyrox_home_sled_push", name: "Tungt ben- & båltryck (Utfallsgång / Väggpress)", cat: "HYROX", defaultWeight: 16, unit: "reps", alternatives: ["hyrox_sled_push", "goblet_squat"], tip: "Hemmaalternativ till Sled Push – bibehåll konstant spänning i lår och säte." },
+        { id: "hyrox_sled_pull", name: "Sled Pull (25–50 m)", cat: "HYROX", defaultWeight: 60, unit: "sek", alternatives: ["db_row", "seated_row"], tip: "Använd ben och höft i varje drag så att underarmarna inte bränner ut för tidigt." },
+        { id: "hyrox_burpees", name: "Burpee Broad Jumps", cat: "HYROX", defaultWeight: 0, unit: "reps", alternatives: ["hyrox_home_ski"], tip: "Landning med mjuka knän och jämn rytm mellan varje burpee." },
+        { id: "hyrox_carry", name: "Farmers Carry / Sandbag Lunges", cat: "HYROX", defaultWeight: 24, unit: "sek", alternatives: ["lunges", "goblet_squat"], tip: "Stolt hållning, sänkta axlar och stadiga steg." },
+        { id: "hyrox_wallballs", name: "Wall Balls", cat: "HYROX", defaultWeight: 9, unit: "reps", alternatives: ["hyrox_thrusters", "goblet_squat"], tip: "Djup knäböj och använd höftkraften upp i kastet." },
+        { id: "hyrox_thrusters", name: "Hantel-Thrusters (Knäböj + press)", cat: "HYROX", defaultWeight: 14, unit: "reps", alternatives: ["hyrox_wallballs", "goblet_squat"], tip: "Hemmaalternativ till Wall Balls – djup böj och explosiv press över huvud." }
       ];
 
       function getLibExercise(id) {
@@ -2079,6 +2216,7 @@
           return {
             hasHistory: false,
             readyToIncrease: false,
+            isDeloadReturn: false,
             lastSummary: "Första passet i loggen",
             goalSummary: isSec
               ? `${progEx.sets} set × ${progEx.minReps}–${progEx.maxReps} sek`
@@ -2096,17 +2234,38 @@
           .map((s) => (isSec ? `${s.reps}s` : `${s.weight} kg × ${s.reps}`))
           .join(", ");
 
+        const baseWeight = Number(lastSets[0].weight) || progEx.defaultWeight;
+
+        // Kontrollera om det gått mer än 14 dagar sedan senaste passet -> 5 % mjukstart
+        const daysSinceLast = Math.floor(
+          (new Date(todayISO() + "T12:00:00") - new Date(last.date + "T12:00:00")) / (1000 * 60 * 60 * 24)
+        );
+        if (!isSec && daysSinceLast > 14 && baseWeight > 0) {
+          const step = baseWeight < 20 ? 1 : 2.5;
+          const reducedWeight = Math.max(step, Math.round((baseWeight * 0.95) / step) * step);
+          return {
+            hasHistory: true,
+            readyToIncrease: false,
+            isDeloadReturn: true,
+            lastSummary: `Sist (${formatDateSv(last.date)} – ${daysSinceLast} d sedan): ${lastSummary}`,
+            goalSummary: `Mjukstart (−5 % efter uppehåll): ${reducedWeight} kg × ${progEx.minReps}`,
+            suggestedSets: Array.from({ length: progEx.sets }, () => ({
+              weight: reducedWeight,
+              reps: progEx.minReps
+            }))
+          };
+        }
+
         const hitUpperAll =
           lastSets.length >= progEx.sets &&
           lastSets.slice(0, progEx.sets).every((s) => Number(s.reps) >= progEx.maxReps);
-
-        const baseWeight = Number(lastSets[0].weight) || progEx.defaultWeight;
 
         if (!isSec && hitUpperAll && baseWeight > 0) {
           const nextWeight = Math.round((baseWeight + 2.5) * 10) / 10;
           return {
             hasHistory: true,
             readyToIncrease: true,
+            isDeloadReturn: false,
             lastSummary: `Sist (${formatDateSv(last.date)}): ${lastSummary}`,
             goalSummary: `Redo för +2,5 kg! Sikta på ${nextWeight} kg × ${progEx.minReps}`,
             suggestedSets: Array.from({ length: progEx.sets }, () => ({
@@ -2128,6 +2287,7 @@
         return {
           hasHistory: true,
           readyToIncrease: false,
+          isDeloadReturn: false,
           lastSummary: `Sist (${formatDateSv(last.date)}): ${lastSummary}`,
           goalSummary: isSec
             ? `Mål idag: ${goalRepsList} sek`
@@ -2441,6 +2601,7 @@
                 <span style="font-weight: 800; font-size: 0.94rem;">${ex.name}</span>
                 ${ex.supersetGroup ? '<span class="badge badge-blue" style="padding:2px 6px; font-size:0.65rem;">Superset</span>' : ""}
                 ${prog.readyToIncrease ? '<span class="badge badge-emerald" style="padding:2px 6px; font-size:0.65rem;">+2,5 kg</span>' : ""}
+                ${prog.isDeloadReturn ? '<span class="badge badge-amber" style="padding:2px 6px; font-size:0.65rem;">Mjukstart −5 %</span>' : ""}
               </div>
               <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">
                 ${ex.sets} × ${ex.minReps}–${ex.maxReps} ${ex.unit === "sek" ? "sek" : "reps"} • ${prog.goalSummary}
@@ -3067,16 +3228,78 @@
         goal: "strength",
         daysPerWeek: 2,
         sessionMinutes: 60,
+        hyroxMinutes: 45,
         equipment: "full",
         spareLowerBack: true,
         customSwaps: {}
       };
 
       function buildProgramFromWizard() {
+        const isHyrox = wizardState.goal === "hyrox";
         const isStrength = wizardState.goal === "strength";
         const isBeginner = wizardState.goal === "beginner";
         const isMachinesOnly = wizardState.equipment === "machines";
         const isHome = wizardState.equipment === "home";
+
+        if (isHyrox) {
+          const mins = wizardState.hyroxMinutes || 45;
+          const rounds = mins === 30 ? 2 : mins === 45 ? 3 : 4;
+          const runSec = mins === 30 ? 90 : mins === 45 ? 120 : 180;
+          const stationSec = mins === 30 ? 60 : mins === 45 ? 75 : 90;
+
+          const runEx = isHome
+            ? makeProgramEx("hyrox_indoor_cardio", rounds, runSec, runSec + 30, 45, { isCore: true, unit: "sek", defaultWeight: 0 })
+            : makeProgramEx("hyrox_run", rounds, runSec, runSec + 30, 45, { isCore: true, unit: "sek", defaultWeight: 0 });
+
+          const skiEx = isHome
+            ? makeProgramEx("hyrox_home_ski", rounds, 15, 20, 45, { isCore: true, unit: "reps" })
+            : makeProgramEx("hyrox_skierg", rounds, stationSec, stationSec + 15, 45, { isCore: true, unit: "sek" });
+
+          const pushEx = isHome
+            ? makeProgramEx("hyrox_home_sled_push", rounds, 16, 24, 60, { isCore: true, unit: "reps" })
+            : makeProgramEx("hyrox_sled_push", rounds, 45, 60, 60, { isCore: true, unit: "sek" });
+
+          const pullEx = isHome
+            ? makeProgramEx("db_row", rounds, 12, 16, 45, { isCore: true, unit: "reps" })
+            : makeProgramEx("hyrox_sled_pull", rounds, 45, 60, 60, { isCore: true, unit: "sek" });
+
+          const wallEx = isHome
+            ? makeProgramEx("hyrox_thrusters", rounds, 15, 20, 60, { isCore: true, unit: "reps" })
+            : makeProgramEx("hyrox_wallballs", rounds, 20, 30, 60, { isCore: true, unit: "reps" });
+
+          const burpeeEx = makeProgramEx("hyrox_burpees", rounds, 10, 15, 60, { isCore: false, unit: "reps" });
+          const carryEx = isHome
+            ? makeProgramEx("lunges", rounds, 16, 24, 45, { isCore: false, unit: "reps" })
+            : makeProgramEx("hyrox_carry", rounds, 60, 90, 45, { isCore: false, unit: "sek" });
+
+          const eqLabel = isHome ? "Hemma / Utan maskiner" : "Fullt gym";
+          const passAExercises = mins === 30 ? [runEx, skiEx, pushEx, wallEx] : [runEx, skiEx, pushEx, wallEx, burpeeEx];
+          const passBExercises = mins === 30 ? [runEx, pullEx, carryEx, wallEx] : [runEx, pullEx, carryEx, wallEx, burpeeEx];
+
+          return {
+            name: `HYROX ${mins} min (${eqLabel})`,
+            goal: "hyrox",
+            daysPerWeek: 2,
+            sessionMinutes: mins,
+            spareLowerBack: wizardState.spareLowerBack,
+            days: [
+              {
+                id: "hyrox_A",
+                shortName: "HYROX A",
+                title: `HYROX Pass A – Push, Ski & Flås (${mins} min)`,
+                subtitle: `${rounds} varv • Löpning varvat med SkiErg, Sled Push & Wall Balls`,
+                exercises: passAExercises
+              },
+              {
+                id: "hyrox_B",
+                shortName: "HYROX B",
+                title: `HYROX Pass B – Pull, Carry & Ben (${mins} min)`,
+                subtitle: `${rounds} varv • Löpning varvat med Sled Pull, Carry & Wall Balls`,
+                exercises: passBExercises
+              }
+            ]
+          };
+        }
 
         const mainReps = isStrength ? [4, 6] : isBeginner ? [8, 12] : [6, 10];
         const mainSets = isStrength ? 4 : 3;
@@ -3307,7 +3530,8 @@
           const goals = [
             { id: "strength", title: "Maximal styrka", desc: "Tunga baslyft (4–6 reps), längre vila och tydlig viktprogression." },
             { id: "hypertrophy", title: "Styrka & muskelvolym", desc: "Balanserat upplägg (6–10 reps) för både styrka och muskelbygge." },
-            { id: "beginner", title: "Komma igång / Allround", desc: "Trygg start (8–12 reps) med fokus på rutin, teknik och energi." }
+            { id: "beginner", title: "Komma igång / Allround", desc: "Trygg start (8–12 reps) med fokus på rutin, teknik och energi." },
+            { id: "hyrox", title: "HYROX & Konditionsstyrka", desc: "Löpning varvat med nyckelstationer skalat till 30, 45 eller 60 min." }
           ];
           body.innerHTML = goals
             .map(
@@ -3323,6 +3547,31 @@
             )
             .join("");
         } else if (s === 2) {
+          if (wizardState.goal === "hyrox") {
+            document.getElementById("wizardTitle").textContent = "2. Hur långt HYROX-pass vill du köra?";
+            body.innerHTML = `
+              <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Välj passlängd (skalar antal varv &amp; tid)</div>
+              ${[
+                { m: 30, title: "30 minuter – Kompakt intensivpass", desc: "2 varv med löpning och 3 nyckelstationer i högt tempo." },
+                { m: 45, title: "45 minuter – Standard HYROX-pass", desc: "3 varv med löpning varvat med 4 utvalda stationer." },
+                { m: 60, title: "60 minuter – Full uthållighet", desc: "4 varv med längre löpintervaller och rejäl stationsträning." }
+              ]
+                .map(
+                  (opt) => `
+                  <button type="button" class="choice-card ${wizardState.hyroxMinutes === opt.m ? "selected" : ""}" data-wiz-hyrox-min="${opt.m}">
+                    <div>
+                      <div style="font-weight: 800; font-size: 0.92rem;">${opt.title}</div>
+                      <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px;">${opt.desc}</div>
+                    </div>
+                    <span class="badge ${wizardState.hyroxMinutes === opt.m ? "badge-emerald" : ""}">${opt.m} min</span>
+                  </button>
+                `
+                )
+                .join("")}
+            `;
+            return;
+          }
+
           document.getElementById("wizardTitle").textContent = "2. Hur ofta & hur länge tränar du?";
           body.innerHTML = `
             <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Antal pass per vecka</div>
@@ -3363,6 +3612,27 @@
           `;
         } else if (s === 3) {
           document.getElementById("wizardTitle").textContent = "3. Utrustning & hänsyn";
+          if (wizardState.goal === "hyrox") {
+            body.innerHTML = `
+              <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Var kör ni passet?</div>
+              ${[
+                { id: "full", title: "Fullt HYROX- / konditionsgym", desc: "Inkluderar löpning, SkiErg, Sled Push/Pull, Wall Balls & Burpees." },
+                { id: "home", title: "Hemma / Utan SkiErg & släde", desc: "Byter automatiskt SkiErg, släde och Wall Balls mot hantlar/kroppsvikt som tränar samma muskler." }
+              ]
+                .map(
+                  (eq) => `
+                  <button type="button" class="choice-card ${wizardState.equipment === eq.id ? "selected" : ""}" data-wiz-eq="${eq.id}">
+                    <div>
+                      <div style="font-weight: 800; font-size: 0.9rem;">${eq.title}</div>
+                      <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px;">${eq.desc}</div>
+                    </div>
+                  </button>
+                `
+                )
+                .join("")}
+            `;
+            return;
+          }
           body.innerHTML = `
             <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Vilken utrustning har du tillgång till?</div>
             ${[
@@ -3465,6 +3735,12 @@
         const mBtn = e.target.closest("[data-wiz-min]");
         if (mBtn) {
           wizardState.sessionMinutes = parseInt(mBtn.dataset.wizMin, 10);
+          renderWizardStep();
+          return;
+        }
+        const hmBtn = e.target.closest("[data-wiz-hyrox-min]");
+        if (hmBtn) {
+          wizardState.hyroxMinutes = parseInt(hmBtn.dataset.wizHyroxMin, 10);
           renderWizardStep();
           return;
         }
@@ -4097,8 +4373,67 @@
       });
 
       /* ======================================================================
-         14. INSTÄLLNINGAR, EXEMPELDATA & JSON-BACKUP
+         14. INSTÄLLNINGAR, ADMIN-VY, EXEMPELDATA & JSON-BACKUP
          ====================================================================== */
+      async function openAndRenderAdminModal() {
+        const modal = document.getElementById("adminModal");
+        const listEl = document.getElementById("adminUsersList");
+        const statsEl = document.getElementById("adminSummaryStats");
+        const statusEl = document.getElementById("adminStatusMsg");
+        modal.classList.add("open");
+
+        if (!window.FirebaseSync || !window.FirebaseSync.isAdmin()) {
+          listEl.innerHTML = `<div style="font-size:0.84rem; color:#fca5a5;">Åtkomst nekad.</div>`;
+          return;
+        }
+
+        try {
+          const users = await window.FirebaseSync.loadAdminUsers();
+          const totalUsers = users.length;
+          const totalWorkouts = users.reduce((acc, u) => acc + (Number(u.workoutCount) || 0), 0);
+          const totalTons = users.reduce((acc, u) => acc + (Number(u.totalVolumeKg) || 0), 0) / 1000;
+
+          statsEl.innerHTML = `
+            <div class="stat-card">
+              <div style="font-size: 0.72rem; color: var(--text-muted);">Synkade användare</div>
+              <div style="font-size: 1.35rem; font-weight: 900;">${totalUsers}</div>
+            </div>
+            <div class="stat-card">
+              <div style="font-size: 0.72rem; color: var(--text-muted);">Totalt loggade pass</div>
+              <div style="font-size: 1.35rem; font-weight: 900; color: var(--emerald-text);">${totalWorkouts} (${totalTons.toFixed(1)} t)</div>
+            </div>
+          `;
+
+          statusEl.textContent =
+            totalUsers === 0
+              ? "Inga användare har synkat statistik ännu. (Kontrollera även att Firestore-reglerna tillåter läsning på /artifacts/{appId}/public/data/userStats)."
+              : `Visar ${totalUsers} användare sorterat efter antal loggade pass:`;
+
+          listEl.innerHTML = users
+            .map(
+              (u) => `
+              <div class="lobby-ex-item" style="flex-direction: column; align-items: stretch; gap: 4px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap: 8px;">
+                  <div style="font-weight: 800; font-size: 0.92rem;">${u.displayName || "Användare"}</div>
+                  <span class="badge badge-emerald">${u.workoutCount || 0} pass</span>
+                </div>
+                <div style="font-size: 0.76rem; color: var(--text-secondary);">${u.email || u.uid}</div>
+                <div style="font-size: 0.74rem; color: var(--text-muted);">
+                  Schema: ${u.programName || "–"} • Senast: ${u.lastWorkoutDate ? formatDateSv(u.lastWorkoutDate) : "Inget pass"} • Volym: ${Math.round(u.totalVolumeKg || 0)} kg
+                </div>
+              </div>
+            `
+            )
+            .join("");
+        } catch (err) {
+          console.error("Admin-fel:", err);
+          statusEl.textContent = "Kunde inte hämta listan – kontrollera Firestore Rules för admin-läsning.";
+        }
+      }
+
+      document.getElementById("openAdminBtn").addEventListener("click", openAndRenderAdminModal);
+      document.getElementById("refreshAdminBtn").addEventListener("click", openAndRenderAdminModal);
+
       document.getElementById("openAccountBtn").addEventListener("click", () => {
         document.getElementById("settingsModal").classList.add("open");
       });
