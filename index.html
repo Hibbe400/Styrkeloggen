@@ -1136,16 +1136,28 @@
             </div>
 
             <!-- Tidsval: Fullt pass (~60 min) vs Kort pass (~35 min) -->
-            <div style="font-size: 0.75rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Tid tillgänglig idag</div>
-            <div class="duration-toggle">
-              <button type="button" id="durFullBtn" class="dur-btn active">
-                <span>Fullt pass (~60 min)</span>
-                <span style="font-size: 0.7rem; font-weight: 500; opacity: 0.85;">Alla övningar + superset</span>
-              </button>
-              <button type="button" id="durShortBtn" class="dur-btn">
-                <span>Kort pass (~35 min)</span>
-                <span style="font-size: 0.7rem; font-weight: 500; opacity: 0.85;">Endast bas- &amp; kärnövningar</span>
-              </button>
+            <div id="lobbyStandardDurationBlock">
+              <div style="font-size: 0.75rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Tid tillgänglig idag</div>
+              <div class="duration-toggle">
+                <button type="button" id="durFullBtn" class="dur-btn active">
+                  <span>Fullt pass (~60 min)</span>
+                  <span style="font-size: 0.7rem; font-weight: 500; opacity: 0.85;">Alla övningar + superset</span>
+                </button>
+                <button type="button" id="durShortBtn" class="dur-btn">
+                  <span>Kort pass (~35 min)</span>
+                  <span style="font-size: 0.7rem; font-weight: 500; opacity: 0.85;">Endast bas- &amp; kärnövningar</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- HYROX-längdval direkt i lobbyn (30 / 45 / 60 min) -->
+            <div id="lobbyHyroxDurationBlock" style="display:none; margin-bottom: 14px;">
+              <div style="font-size: 0.75rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">HYROX-passlängd idag</div>
+              <div class="metric-tabs" style="margin-bottom: 0;">
+                <button type="button" class="metric-tab" data-hyrox-lobby-min="30">30 min</button>
+                <button type="button" class="metric-tab" data-hyrox-lobby-min="45">45 min</button>
+                <button type="button" class="metric-tab" data-hyrox-lobby-min="60">60 min</button>
+              </div>
             </div>
 
             <!-- Förhandsgranskning + byt/ändra ordning före passet -->
@@ -2574,8 +2586,19 @@
         document.getElementById("durFullBtn").classList.toggle("active", state.sessionDurationMode === "full");
         document.getElementById("durShortBtn").classList.toggle("active", state.sessionDurationMode === "short");
 
+        const isHyroxProgram = state.program && state.program.goal === "hyrox";
+        document.getElementById("lobbyStandardDurationBlock").style.display = isHyroxProgram ? "none" : "block";
+        document.getElementById("lobbyHyroxDurationBlock").style.display = isHyroxProgram ? "block" : "none";
+
+        if (isHyroxProgram) {
+          const activeHyroxMin = Number(state.program.sessionMinutes) || 45;
+          document.querySelectorAll("[data-hyrox-lobby-min]").forEach((btn) => {
+            btn.classList.toggle("active", parseInt(btn.dataset.hyroxLobbyMin, 10) === activeHyroxMin);
+          });
+        }
+
         const visibleExercises =
-          state.sessionDurationMode === "short"
+          !isHyroxProgram && state.sessionDurationMode === "short"
             ? currentDay.exercises.filter((ex) => ex.isCore !== false)
             : currentDay.exercises;
 
@@ -2625,6 +2648,51 @@
         renderTrainLobby();
       });
 
+      function rescaleHyroxProgramInLobby(newMinutes) {
+        if (!state.program || state.program.goal !== "hyrox") return;
+        const mins = [30, 45, 60].includes(newMinutes) ? newMinutes : 45;
+        const rounds = mins === 30 ? 2 : mins === 45 ? 3 : 4;
+        const runSec = mins === 30 ? 90 : mins === 45 ? 120 : 180;
+        const stationSec = mins === 30 ? 60 : mins === 45 ? 75 : 90;
+        const isHome = /hemma|utan/i.test(state.program.name || "");
+        const eqLabel = isHome ? "Hemma / Utan maskiner" : "Fullt gym";
+
+        state.program.sessionMinutes = mins;
+        state.program.name = `HYROX ${mins} min (${eqLabel})`;
+
+        state.program.days.forEach((day, dIdx) => {
+          const isPassA = dIdx % 2 === 0;
+          day.title = isPassA
+            ? `HYROX Pass A – Push, Ski & Flås (${mins} min)`
+            : `HYROX Pass B – Pull, Carry & Ben (${mins} min)`;
+          day.subtitle = isPassA
+            ? `${rounds} varv • Löpning varvat med SkiErg, Sled Push & Wall Balls`
+            : `${rounds} varv • Löpning varvat med Sled Pull, Carry & Wall Balls`;
+
+          day.exercises.forEach((ex) => {
+            ex.sets = rounds;
+            if (ex.id === "hyrox_run" || ex.id === "hyrox_indoor_cardio") {
+              ex.minReps = runSec;
+              ex.maxReps = runSec + 30;
+            } else if (ex.id === "hyrox_skierg") {
+              ex.minReps = stationSec;
+              ex.maxReps = stationSec + 15;
+            }
+          });
+        });
+
+        saveState();
+        updateHeaderSubtitle();
+        renderTrainLobby();
+        showToast(`HYROX-passet är nu skalat till ${mins} min (${rounds} varv).`);
+      }
+
+      document.getElementById("lobbyHyroxDurationBlock").addEventListener("click", (e) => {
+        const minBtn = e.target.closest("[data-hyrox-lobby-min]");
+        if (!minBtn) return;
+        rescaleHyroxProgramInLobby(parseInt(minBtn.dataset.hyroxLobbyMin, 10));
+      });
+
       document.getElementById("lobbyExercisePreview").addEventListener("click", (e) => {
         const moveBtn = e.target.closest("[data-lobby-move]");
         const swapBtn = e.target.closest("[data-lobby-swap]");
@@ -2649,8 +2717,9 @@
 
       document.getElementById("startWorkoutBtn").addEventListener("click", () => {
         const day = state.program.days[state.selectedLobbyDayIdx];
+        const isHyroxProgram = state.program && state.program.goal === "hyrox";
         const chosenExercises =
-          state.sessionDurationMode === "short"
+          !isHyroxProgram && state.sessionDurationMode === "short"
             ? day.exercises.filter((ex) => ex.isCore !== false)
             : day.exercises;
 
