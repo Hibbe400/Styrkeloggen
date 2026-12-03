@@ -1410,7 +1410,8 @@
 
       <div id="swapSuggestionsBox" style="margin-bottom: 14px;"></div>
 
-      <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Välj från övningsbiblioteket</div>
+      <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Välj från övningsbiblioteket (84 övningar)</div>
+      <input type="text" id="swapSearchInput" class="text-input" placeholder="Sök övning eller muskelgrupp..." style="margin-bottom: 8px; height: 40px; font-size: 0.86rem;" />
       <div id="swapCategoryPills" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px;"></div>
       <div id="swapLibraryList" style="max-height: 220px; overflow-y: auto; margin-bottom: 12px;"></div>
 
@@ -1466,7 +1467,14 @@
       </div>
 
       <div style="margin-bottom: 10px;">
-        <label style="display:block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Övningsnamn</label>
+        <label style="display:block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Välj från övningsbiblioteket (indelat efter muskelgrupp)</label>
+        <input type="text" id="editExSearchInput" class="text-input" placeholder="Sök bland 84 övningar..." style="margin-bottom: 6px; height: 38px; font-size: 0.84rem;" />
+        <div id="editExCategoryPills" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:6px;"></div>
+        <div id="editExLibraryList" style="max-height: 155px; overflow-y: auto; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px; margin-bottom: 10px;"></div>
+      </div>
+
+      <div style="margin-bottom: 10px;">
+        <label style="display:block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Övningsnamn (valt ovan eller skriv eget)</label>
         <input type="text" id="editExName" class="text-input" placeholder="T.ex. Bänkpress" />
       </div>
 
@@ -1977,54 +1985,93 @@
          1. ÖVNINGSBIBLIOTEK & SYSKONÖVNINGAR (För smarta byten)
          ====================================================================== */
       const EXERCISE_LIBRARY = [
-        // Ben
-        { id: "squat", name: "Knäböj", cat: "Ben", defaultWeight: 70, unit: "reps", alternatives: ["leg_press", "goblet_squat", "hack_squat"], tip: "Huvudövning för benstyrka. Spänn bålen 360° före varje repetition och spara 1–2 reps i tanken." },
-        { id: "leg_press", name: "Benpress", cat: "Ben", defaultWeight: 120, unit: "reps", alternatives: ["squat", "hack_squat", "lunges"], tip: "Placera fötterna axelbrett och håll ländryggen stadigt pressad mot dynan." },
-        { id: "hack_squat", name: "Hack squat / Pendulum", cat: "Ben", defaultWeight: 80, unit: "reps", alternatives: ["squat", "leg_press", "lunges"], tip: "Avlastar ländryggen och ger stabilt fokus på framsida lår." },
-        { id: "goblet_squat", name: "Goblet squat (hantel/kettlebell)", cat: "Ben", defaultWeight: 24, unit: "reps", alternatives: ["squat", "leg_press", "lunges"], tip: "Håll vikten tätt mot bröstet och håll överkroppen upprätt." },
-        { id: "lunges", name: "Utfall med hantlar", cat: "Ben", defaultWeight: 16, unit: "reps", alternatives: ["leg_press", "squat", "leg_ext"], tip: "Ta ett kontrollerat steg och tryck ifrån med främre hälen." },
-        { id: "leg_ext", name: "Benspark (maskin)", cat: "Ben", defaultWeight: 45, unit: "reps", alternatives: ["leg_press", "lunges"], tip: "Kontrollerad rörelse med kort paus i toppläget." },
+        // Ben (16 st)
+        { id: "squat", name: "Knäböj", cat: "Ben", defaultWeight: 70, unit: "reps", alternatives: ["front_squat", "leg_press", "hack_squat"], tip: "Huvudövning för benstyrka. Spänn bålen 360° före varje repetition och spara 1–2 reps i tanken." },
+        { id: "front_squat", name: "Frontböj (Front Squat)", cat: "Ben", defaultWeight: 55, unit: "reps", alternatives: ["squat", "hack_squat", "goblet_squat"], tip: "Håll armbågarna högt och överkroppen upprätt för extra fokus på framsida lår och bål." },
+        { id: "leg_press", name: "Benpress", cat: "Ben", defaultWeight: 120, unit: "reps", alternatives: ["squat", "hack_squat", "single_leg_press"], tip: "Placera fötterna axelbrett och håll ländryggen stadigt pressad mot dynan." },
+        { id: "single_leg_press", name: "Benpress med ett ben", cat: "Ben", defaultWeight: 60, unit: "reps", alternatives: ["leg_press", "bulgarian_split", "lunges"], tip: "Jämnar ut styrkeskillnader mellan höger och vänster ben." },
+        { id: "hack_squat", name: "Hack squat / Pendulum", cat: "Ben", defaultWeight: 80, unit: "reps", alternatives: ["squat", "leg_press", "front_squat"], tip: "Avlastar ländryggen och ger stabilt fokus på framsida lår." },
+        { id: "goblet_squat", name: "Goblet squat (hantel/kettlebell)", cat: "Ben", defaultWeight: 24, unit: "reps", alternatives: ["squat", "front_squat", "leg_press"], tip: "Håll vikten tätt mot bröstet och håll överkroppen upprätt." },
+        { id: "bulgarian_split", name: "Bulgariska utfall (Bulgarian Split Squat)", cat: "Ben", defaultWeight: 16, unit: "reps", alternatives: ["lunges", "single_leg_press", "leg_press"], tip: "Bakre foten på bänk, kontrollerad sänkning och starkt frånskjut genom främre hälen." },
+        { id: "lunges", name: "Utfall med hantlar", cat: "Ben", defaultWeight: 16, unit: "reps", alternatives: ["bulgarian_split", "leg_press", "squat"], tip: "Ta ett kontrollerat steg och tryck ifrån med främre hälen." },
+        { id: "leg_ext", name: "Benspark (maskin)", cat: "Ben", defaultWeight: 45, unit: "reps", alternatives: ["leg_press", "hack_squat", "lunges"], tip: "Kontrollerad rörelse med kort paus i toppläget." },
+        { id: "hip_thrust", name: "Höftlyft / Lårcurl", cat: "Ben", defaultWeight: 70, unit: "reps", alternatives: ["barbell_hip_thrust", "seated_leg_curl", "rdl"], tip: "Stärker säte och baksida lår utan att belasta ländryggen." },
+        { id: "barbell_hip_thrust", name: "Höftlyft med skivstång (Barbell Hip Thrust)", cat: "Ben", defaultWeight: 90, unit: "reps", alternatives: ["hip_thrust", "rdl", "lying_leg_curl"], tip: "Skulderbladen mot bänk, blicken framåt och full höftsträckning i toppen." },
+        { id: "leg_curl", name: "Lårcurl (sittande/liggande)", cat: "Ben", defaultWeight: 40, unit: "reps", alternatives: ["seated_leg_curl", "lying_leg_curl", "rdl"], tip: "Håll höften stilla mot dynan och bromsa vikten på tillbakavägen." },
+        { id: "seated_leg_curl", name: "Sittande lårcurl", cat: "Ben", defaultWeight: 45, unit: "reps", alternatives: ["lying_leg_curl", "leg_curl", "rdl"], tip: "Ger maximal sträckning på baksida lår i startläget." },
+        { id: "lying_leg_curl", name: "Liggande lårcurl", cat: "Ben", defaultWeight: 35, unit: "reps", alternatives: ["seated_leg_curl", "leg_curl", "rdl"], tip: "Pressa höften lätt ner i dynan så att ländryggen inte tar över." },
+        { id: "hip_abductor", name: "Abduktor / Adduktor i maskin (In- & utsida lår)", cat: "Ben", defaultWeight: 45, unit: "reps", alternatives: ["bulgarian_split", "hip_thrust", "lunges"], tip: "Kontrollerad rörelse i fullt rörelseutslag för höftstabilitet och säte." },
+        { id: "calf_raise", name: "Vadpress (stående eller i benpress)", cat: "Ben", defaultWeight: 60, unit: "reps", alternatives: ["seated_calf_raise", "leg_press"], tip: "Kort paus i bottenläget och full sträckning i toppen utan att studsa." },
+        { id: "seated_calf_raise", name: "Sittande vadpress", cat: "Ben", defaultWeight: 35, unit: "reps", alternatives: ["calf_raise", "leg_press"], tip: "Tränar djupt liggande vadmuskulatur (soleus) med böjt knä." },
 
-        // Rygg & Höft
-        { id: "deadlift", name: "Marklyft", cat: "Rygg", defaultWeight: 110, unit: "reps", alternatives: ["rdl", "trap_bar", "hip_thrust"], tip: "Stång över mitten av foten, 360° båltryck, tryck golvet ifrån dig innan höften reser sig." },
-        { id: "rdl", name: "Rumänska marklyft", cat: "Rygg", defaultWeight: 80, unit: "reps", alternatives: ["deadlift", "hip_thrust", "leg_curl"], tip: "Fäll i höften med lätt böjda knän och håll stången nära låren." },
+        // Rygg (14 st)
+        { id: "deadlift", name: "Marklyft", cat: "Rygg", defaultWeight: 110, unit: "reps", alternatives: ["trap_bar", "rdl", "barbell_hip_thrust"], tip: "Stång över mitten av foten, 360° båltryck, tryck golvet ifrån dig innan höften reser sig." },
+        { id: "rdl", name: "Rumänska marklyft", cat: "Rygg", defaultWeight: 80, unit: "reps", alternatives: ["deadlift", "seated_leg_curl", "barbell_hip_thrust"], tip: "Fäll i höften med lätt böjda knän och håll stången nära låren." },
         { id: "trap_bar", name: "Trap bar-marklyft", cat: "Rygg", defaultWeight: 115, unit: "reps", alternatives: ["deadlift", "rdl", "leg_press"], tip: "Mer upprätt överkropp som avlastar ländryggen jämfört med rak stång." },
-        { id: "seated_row", name: "Sittande kabelrodd", cat: "Rygg", defaultWeight: 50, unit: "reps", alternatives: ["barbell_row", "db_row", "lat_pulldown"], tip: "Håll bröstet högt och dra handtaget mot nedre delen av bröstkorgen." },
-        { id: "db_row", name: "Enarms hantelrodd", cat: "Rygg", defaultWeight: 26, unit: "reps", alternatives: ["seated_row", "barbell_row", "lat_pulldown"], tip: "Stöd ena handen mot en bänk för stabilitet och dra armbågen bakåt mot höften." },
-        { id: "barbell_row", name: "Skivstångsrodd", cat: "Rygg", defaultWeight: 55, unit: "reps", alternatives: ["seated_row", "db_row", "lat_pulldown"], tip: "Fäll fram överkroppen med rak rygg, spänn bålen och dra stången mot nedre delen av bröstet." },
-        { id: "lat_pulldown", name: "Latsdrag / Chins", cat: "Rygg", defaultWeight: 60, unit: "reps", alternatives: ["assisted_chins", "seated_row", "barbell_row"], tip: "Dra armbågarna ner mot höfterna och brösta upp i toppläget." },
-        { id: "assisted_chins", name: "Chins (med eller utan hjälp)", cat: "Rygg", defaultWeight: 0, unit: "reps", alternatives: ["lat_pulldown", "seated_row"], tip: "Fullt sträck i botten och hakan över stången i toppen." },
-        { id: "hip_thrust", name: "Höftlyft / Lårcurl", cat: "Ben", defaultWeight: 70, unit: "reps", alternatives: ["leg_curl", "rdl", "leg_press"], tip: "Stärker säte och baksida lår utan att belasta ländryggen." },
-        { id: "leg_curl", name: "Lårcurl (sittande/liggande)", cat: "Ben", defaultWeight: 40, unit: "reps", alternatives: ["hip_thrust", "rdl"], tip: "Håll höften stilla mot dynan och bromsa vikten på tillbakavägen." },
+        { id: "seated_row", name: "Sittande kabelrodd", cat: "Rygg", defaultWeight: 50, unit: "reps", alternatives: ["machine_row", "tbar_row", "db_row"], tip: "Håll bröstet högt och dra handtaget mot nedre delen av bröstkorgen." },
+        { id: "machine_row", name: "Maskinrodd (sittande / bröststödd)", cat: "Rygg", defaultWeight: 55, unit: "reps", alternatives: ["seated_row", "tbar_row", "db_row"], tip: "Bröststödet avlastar ländryggen så att du kan fokusera helt på ryggmusklerna." },
+        { id: "tbar_row", name: "T-bar rodd (med bröststöd eller stång)", cat: "Rygg", defaultWeight: 45, unit: "reps", alternatives: ["machine_row", "seated_row", "barbell_row"], tip: "Tung roddövning för tjocklek i mellersta ryggen och lats." },
+        { id: "db_row", name: "Enarms hantelrodd", cat: "Rygg", defaultWeight: 26, unit: "reps", alternatives: ["seated_row", "machine_row", "barbell_row"], tip: "Stöd ena handen mot en bänk för stabilitet och dra armbågen bakåt mot höften." },
+        { id: "barbell_row", name: "Skivstångsrodd", cat: "Rygg", defaultWeight: 55, unit: "reps", alternatives: ["tbar_row", "seated_row", "db_row"], tip: "Fäll fram överkroppen med rak rygg, spänn bålen och dra stången mot nedre delen av bröstet." },
+        { id: "lat_pulldown", name: "Latsdrag / Chins", cat: "Rygg", defaultWeight: 60, unit: "reps", alternatives: ["wide_lat_pulldown", "close_lat_pulldown", "assisted_chins"], tip: "Dra armbågarna ner mot höfterna och brösta upp i toppläget." },
+        { id: "wide_lat_pulldown", name: "Latsdrag med brett grepp", cat: "Rygg", defaultWeight: 55, unit: "reps", alternatives: ["lat_pulldown", "close_lat_pulldown", "assisted_chins"], tip: "Fokus på övre lats och ryggbredd – undvik att gunga bakåt." },
+        { id: "close_lat_pulldown", name: "Latsdrag med smalt / neutralt grepp", cat: "Rygg", defaultWeight: 60, unit: "reps", alternatives: ["lat_pulldown", "assisted_chins", "seated_row"], tip: "Ger långt rörelseutslag och stark kontakt i nedre delen av latsen." },
+        { id: "assisted_chins", name: "Chins (med eller utan hjälp)", cat: "Rygg", defaultWeight: 0, unit: "reps", alternatives: ["lat_pulldown", "close_lat_pulldown", "wide_lat_pulldown"], tip: "Fullt sträck i botten och hakan över stången i toppen." },
+        { id: "straight_arm_pulldown", name: "Straight-arm pulldown (lats i kabel)", cat: "Rygg", defaultWeight: 22.5, unit: "reps", alternatives: ["lat_pulldown", "db_row"], tip: "Isolerar latsen med nästan raka armar – pressa stången/repet ner mot låren." },
+        { id: "hyperextensions", name: "Ryggresningar (Hyperextensions)", cat: "Rygg", defaultWeight: 10, unit: "reps", alternatives: ["rdl", "barbell_hip_thrust"], tip: "Stärker ländrygg, säte och baksida lår med kontrollerad rörelse." },
 
-        // Bröst
-        { id: "bench", name: "Bänkpress", cat: "Bröst", defaultWeight: 65, unit: "reps", alternatives: ["db_bench", "chest_press_mach", "dips"], tip: "Skulderbladen ihop och ner mot bänken. Kontrollerad sänkning till bröstet." },
+        // Bröst (12 st)
+        { id: "bench", name: "Bänkpress", cat: "Bröst", defaultWeight: 65, unit: "reps", alternatives: ["db_bench", "chest_press_mach", "close_grip_bench"], tip: "Skulderbladen ihop och ner mot bänken. Kontrollerad sänkning till bröstet." },
         { id: "db_bench", name: "Plan hantelpress", cat: "Bröst", defaultWeight: 26, unit: "reps", alternatives: ["bench", "chest_press_mach", "incline_db"], tip: "Vikt per hantel. Stabil kontroll i bottenläget." },
-        { id: "chest_press_mach", name: "Bröstpress i maskin", cat: "Bröst", defaultWeight: 55, unit: "reps", alternatives: ["bench", "db_bench", "incline_db"], tip: "Perfekt när bänkpressen är upptagen – tryck jämnt och kontrollerat." },
-        { id: "incline_db", name: "Lutande hantelpress", cat: "Bröst", defaultWeight: 24, unit: "reps", alternatives: ["incline_bench", "dips", "chest_press_mach"], tip: "Ställ bänken på ca 30° lutning för övre bröst och axlar." },
-        { id: "incline_bench", name: "Lutande bänkpress", cat: "Bröst", defaultWeight: 55, unit: "reps", alternatives: ["incline_db", "dips", "bench"], tip: "Sänk stången mot övre delen av bröstet med armbågarna lätt vinklade." },
-        { id: "dips", name: "Dips", cat: "Bröst", defaultWeight: 0, unit: "reps", alternatives: ["incline_db", "bench", "triceps_push"], tip: "Luta överkroppen lätt framåt för mer bröstkontakt." },
+        { id: "chest_press_mach", name: "Bröstpress i maskin", cat: "Bröst", defaultWeight: 55, unit: "reps", alternatives: ["bench", "db_bench", "incline_chest_mach"], tip: "Perfekt när bänkpressen är upptagen – tryck jämnt och kontrollerat." },
+        { id: "incline_db", name: "Lutande hantelpress", cat: "Bröst", defaultWeight: 24, unit: "reps", alternatives: ["incline_bench", "incline_chest_mach", "dips"], tip: "Ställ bänken på ca 30° lutning för övre bröst och axlar." },
+        { id: "incline_bench", name: "Lutande bänkpress", cat: "Bröst", defaultWeight: 55, unit: "reps", alternatives: ["incline_db", "incline_chest_mach", "bench"], tip: "Sänk stången mot övre delen av bröstet med armbågarna lätt vinklade." },
+        { id: "incline_chest_mach", name: "Lutande bröstpress i maskin", cat: "Bröst", defaultWeight: 45, unit: "reps", alternatives: ["incline_db", "incline_bench", "chest_press_mach"], tip: "Stabilt fokus på övre bröstmuskulaturen." },
+        { id: "close_grip_bench", name: "Smal bänkpress (Close-Grip Bench)", cat: "Bröst", defaultWeight: 55, unit: "reps", alternatives: ["bench", "dips", "skullcrushers"], tip: "Axelbrett grepp som belastar både bröst och triceps tungt." },
+        { id: "dips", name: "Dips", cat: "Bröst", defaultWeight: 0, unit: "reps", alternatives: ["incline_db", "close_grip_bench", "triceps_dips_mach"], tip: "Luta överkroppen lätt framåt för mer bröstkontakt." },
+        { id: "pushups", name: "Armhävningar (med eller utan vikt)", cat: "Bröst", defaultWeight: 0, unit: "reps", alternatives: ["db_bench", "chest_press_mach", "dips"], tip: "Spänd bål i rak linje och bröstet hela vägen ner mot golvet." },
+        { id: "pec_deck", name: "Pec Deck (bröstflyes i maskin)", cat: "Bröst", defaultWeight: 40, unit: "reps", alternatives: ["cable_flyes", "db_flyes"], tip: "Håll lätt böjda armbågar och pressa ihop armarna framför bröstet." },
+        { id: "cable_flyes", name: "Kabelflyes / Cable Crossover", cat: "Bröst", defaultWeight: 15, unit: "reps", alternatives: ["pec_deck", "db_flyes"], tip: "Konstant spänning i hela rörelsen – krama ihop bröstet i mitten." },
+        { id: "db_flyes", name: "Hantelflyes (plan/lutande)", cat: "Bröst", defaultWeight: 14, unit: "reps", alternatives: ["pec_deck", "cable_flyes"], tip: "Kontrollerad sträckning i botten utan att översträcka axelleden." },
 
-        // Axlar
-        { id: "ohp", name: "Militärpress / Hantelaxelpress", cat: "Axlar", defaultWeight: 35, unit: "reps", alternatives: ["db_shoulder_press", "mach_shoulder_press", "lateral_raise"], tip: "Spänn säte och mage så att du inte svankar överdrivet." },
-        { id: "db_shoulder_press", name: "Sittande hantelaxelpress", cat: "Axlar", defaultWeight: 18, unit: "reps", alternatives: ["ohp", "mach_shoulder_press"], tip: "Använd ryggstöd för stabilitet och pressa rakt upp." },
-        { id: "mach_shoulder_press", name: "Axelpress i maskin", cat: "Axlar", defaultWeight: 35, unit: "reps", alternatives: ["ohp", "db_shoulder_press"], tip: "Smidigt alternativ som ger stabil rörelsebana." },
-        { id: "lateral_raise", name: "Sidolyft med hantlar", cat: "Axlar", defaultWeight: 8, unit: "reps", alternatives: ["cable_lateral", "face_pulls"], tip: "Superset-vänlig övning för mellersta axlar. Lyft ut åt sidorna utan att svinga." },
-        { id: "cable_lateral", name: "Sidolyft i kabel", cat: "Axlar", defaultWeight: 7.5, unit: "reps", alternatives: ["lateral_raise", "face_pulls"], tip: "Ger jämnt motstånd genom hela lyftet." },
-        { id: "face_pulls", name: "Face pulls i kabel", cat: "Axlar", defaultWeight: 20, unit: "reps", alternatives: ["lateral_raise", "seated_row"], tip: "Dra repet mot pannan och rotera ut tummarna bakåt." },
+        // Axlar (11 st)
+        { id: "ohp", name: "Militärpress / Hantelaxelpress", cat: "Axlar", defaultWeight: 35, unit: "reps", alternatives: ["db_shoulder_press", "mach_shoulder_press", "arnold_press"], tip: "Spänn säte och mage så att du inte svankar överdrivet." },
+        { id: "db_shoulder_press", name: "Sittande hantelaxelpress", cat: "Axlar", defaultWeight: 18, unit: "reps", alternatives: ["ohp", "mach_shoulder_press", "arnold_press"], tip: "Använd ryggstöd för stabilitet och pressa rakt upp." },
+        { id: "mach_shoulder_press", name: "Axelpress i maskin", cat: "Axlar", defaultWeight: 35, unit: "reps", alternatives: ["ohp", "db_shoulder_press", "arnold_press"], tip: "Smidigt alternativ som ger stabil rörelsebana." },
+        { id: "arnold_press", name: "Arnold press med hantlar", cat: "Axlar", defaultWeight: 14, unit: "reps", alternatives: ["db_shoulder_press", "ohp", "mach_shoulder_press"], tip: "Starta med handflatorna mot dig och rotera ut medan du pressar uppåt." },
+        { id: "lateral_raise", name: "Sidolyft med hantlar", cat: "Axlar", defaultWeight: 8, unit: "reps", alternatives: ["cable_lateral", "upright_row"], tip: "Superset-vänlig övning för mellersta axlar. Lyft ut åt sidorna utan att svinga." },
+        { id: "cable_lateral", name: "Sidolyft i kabel", cat: "Axlar", defaultWeight: 7.5, unit: "reps", alternatives: ["lateral_raise", "upright_row"], tip: "Ger jämnt motstånd genom hela lyftet." },
+        { id: "upright_row", name: "Upright row (drag till hakan med stång/kabel)", cat: "Axlar", defaultWeight: 25, unit: "reps", alternatives: ["lateral_raise", "cable_lateral"], tip: "Axelbrett grepp och led rörelsen med armbågarna ut åt sidorna." },
+        { id: "face_pulls", name: "Face pulls i kabel", cat: "Axlar", defaultWeight: 20, unit: "reps", alternatives: ["reverse_pec_deck", "rear_delt_flyes"], tip: "Dra repet mot pannan och rotera ut tummarna bakåt." },
+        { id: "reverse_pec_deck", name: "Omvänd Pec Deck (baksida axlar i maskin)", cat: "Axlar", defaultWeight: 30, unit: "reps", alternatives: ["face_pulls", "rear_delt_flyes"], tip: "Fokus på baksida axlar och övre rygg utan att klämma ihop skulderbladen för tidigt." },
+        { id: "rear_delt_flyes", name: "Framåtlutande hantellyft (baksida axlar)", cat: "Axlar", defaultWeight: 7, unit: "reps", alternatives: ["reverse_pec_deck", "face_pulls"], tip: "Fäll fram överkroppen med rak rygg och för hantlarna ut åt sidorna." },
+        { id: "shrugs", name: "Shrugs med hantlar eller skivstång (trapezius)", cat: "Axlar", defaultWeight: 24, unit: "reps", alternatives: ["upright_row", "face_pulls"], tip: "Lyft axlarna rakt upp mot öronen och håll 1 sekund i toppläget." },
 
-        // Armar & Bål
-        { id: "biceps", name: "Bicepscurl", cat: "Armar", defaultWeight: 14, unit: "reps", alternatives: ["hammer_curl", "cable_curl"], tip: "Håll överarmarna stilla längs sidorna." },
-        { id: "hammer_curl", name: "Hammercurl med hantlar", cat: "Armar", defaultWeight: 16, unit: "reps", alternatives: ["biceps", "cable_curl"], tip: "Neutralt grepp som även stärker underarmar och greppstyrka." },
-        { id: "cable_curl", name: "Bicepscurl i kabel", cat: "Armar", defaultWeight: 20, unit: "reps", alternatives: ["biceps", "hammer_curl"], tip: "Konstant spänning i botten och toppen." },
-        { id: "triceps", name: "Triceps pushdowns", cat: "Armar", defaultWeight: 22.5, unit: "reps", alternatives: ["overhead_triceps", "dips"], tip: "Lås armbågarna vid sidorna och sträck ut helt i botten." },
-        { id: "overhead_triceps", name: "Triceps extension över huvud", cat: "Armar", defaultWeight: 17.5, unit: "reps", alternatives: ["triceps", "dips"], tip: "Ger bra sträck på triceps långa huvud." },
-        { id: "calf_raise", name: "Vadpress (stående eller i benpress)", cat: "Ben", defaultWeight: 60, unit: "reps", alternatives: ["leg_press", "lunges"], tip: "Kort paus i bottenläget och full sträckning i toppen utan att studsa." },
-        { id: "plank", name: "Plankan / Pallof press", cat: "Bål", defaultWeight: 0, unit: "sek", alternatives: ["ab_wheel", "hanging_knee"], tip: "Bålstabilitet som hjälper direkt i marklyft och knäböj." },
-        { id: "ab_wheel", name: "Ab wheel / Magrulle", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "hanging_knee"], tip: "Håll bäckenet lätt tippat bakåt så du inte tappar spänningen i bålen." },
-        { id: "hanging_knee", name: "Hängande knälyft", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "ab_wheel"], tip: "Rulla upp bäckenet kontrollerat utan att gunga." },
+        // Armar (12 st)
+        { id: "biceps", name: "Bicepscurl", cat: "Armar", defaultWeight: 14, unit: "reps", alternatives: ["barbell_curl", "hammer_curl", "cable_curl"], tip: "Håll överarmarna stilla längs sidorna." },
+        { id: "barbell_curl", name: "Skivstångscurl (rak eller EZ-stång)", cat: "Armar", defaultWeight: 27.5, unit: "reps", alternatives: ["biceps", "preacher_curl", "cable_curl"], tip: "Klassisk basövning för biceps – sänk stången kontrollerat." },
+        { id: "preacher_curl", name: "Preacher curl (Scottcurl i maskin/bänk)", cat: "Armar", defaultWeight: 22.5, unit: "reps", alternatives: ["barbell_curl", "concentration_curl", "cable_curl"], tip: "Överarmarna vilar mot dynan så att du inte kan fuska med sving." },
+        { id: "incline_curl", name: "Lutande hantelcurl (Incline Curl)", cat: "Armar", defaultWeight: 12, unit: "reps", alternatives: ["biceps", "cable_curl", "hammer_curl"], tip: "Sitt på lutande bänk för maximal sträckning i biceps långa huvud." },
+        { id: "concentration_curl", name: "Koncentrationscurl", cat: "Armar", defaultWeight: 12, unit: "reps", alternatives: ["preacher_curl", "biceps", "cable_curl"], tip: "Stöd armbågen mot insidan av låret för strikt kontakt." },
+        { id: "hammer_curl", name: "Hammercurl med hantlar", cat: "Armar", defaultWeight: 16, unit: "reps", alternatives: ["biceps", "cable_curl", "barbell_curl"], tip: "Neutralt grepp som även stärker underarmar och greppstyrka." },
+        { id: "cable_curl", name: "Bicepscurl i kabel", cat: "Armar", defaultWeight: 20, unit: "reps", alternatives: ["biceps", "barbell_curl", "preacher_curl"], tip: "Konstant spänning i botten och toppen." },
+        { id: "triceps", name: "Triceps pushdowns", cat: "Armar", defaultWeight: 22.5, unit: "reps", alternatives: ["overhead_triceps", "skullcrushers", "triceps_dips_mach"], tip: "Lås armbågarna vid sidorna och sträck ut helt i botten." },
+        { id: "overhead_triceps", name: "Triceps extension över huvud", cat: "Armar", defaultWeight: 17.5, unit: "reps", alternatives: ["triceps", "skullcrushers", "cable_kickbacks"], tip: "Ger bra sträck på triceps långa huvud." },
+        { id: "skullcrushers", name: "Skullcrushers / French press (liggande tricepspress)", cat: "Armar", defaultWeight: 25, unit: "reps", alternatives: ["overhead_triceps", "triceps", "close_grip_bench"], tip: "Sänk EZ-stång eller hantlar kontrollerat mot pannan/bakom huvudet." },
+        { id: "triceps_dips_mach", name: "Triceps dips i maskin / bänk", cat: "Armar", defaultWeight: 50, unit: "reps", alternatives: ["triceps", "dips", "close_grip_bench"], tip: "Håll överkroppen upprätt och armbågarna nära kroppen för maximalt tricepsfokus." },
+        { id: "cable_kickbacks", name: "Kickbacks i kabel", cat: "Armar", defaultWeight: 7.5, unit: "reps", alternatives: ["triceps", "overhead_triceps"], tip: "Håll överarmen parallell med golvet och sträck ut armbågen helt." },
 
-        // HYROX & Kondition
+        // Bål (8 st)
+        { id: "plank", name: "Plankan / Pallof press", cat: "Bål", defaultWeight: 0, unit: "sek", alternatives: ["pallof_press", "side_plank", "dead_bug"], tip: "Bålstabilitet som hjälper direkt i marklyft och knäböj." },
+        { id: "cable_crunch", name: "Cable crunch (magcrunch i kabel)", cat: "Bål", defaultWeight: 30, unit: "reps", alternatives: ["weighted_crunches", "ab_wheel", "hanging_knee"], tip: "Runda övre delen av ryggen och dra bröstkorgen ner mot bäckenet utan att gunga med höften." },
+        { id: "ab_wheel", name: "Ab wheel / Magrulle", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "cable_crunch", "hanging_knee"], tip: "Håll bäckenet lätt tippat bakåt så du inte tappar spänningen i bålen." },
+        { id: "hanging_knee", name: "Hängande knälyft", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["cable_crunch", "ab_wheel", "weighted_crunches"], tip: "Rulla upp bäckenet kontrollerat utan att gunga." },
+        { id: "pallof_press", name: "Pallof press i kabel (antirotation)", cat: "Bål", defaultWeight: 12.5, unit: "reps", alternatives: ["plank", "side_plank", "dead_bug"], tip: "Pressa handtaget rakt ut från bröstet och motstå vridningen från kabeln." },
+        { id: "side_plank", name: "Sidoplankan (Side Plank)", cat: "Bål", defaultWeight: 0, unit: "sek", alternatives: ["plank", "pallof_press"], tip: "Stärker sneda magmuskler och höftstabilitet i rak linje från fot till axel." },
+        { id: "dead_bug", name: "Dead bug / Bird dog", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "pallof_press"], tip: "Håll ländryggen lätt tryckt mot golvet medan motsatt arm och ben sträcks ut." },
+        { id: "weighted_crunches", name: "Sit-ups / Crunches med vikt", cat: "Bål", defaultWeight: 10, unit: "reps", alternatives: ["cable_crunch", "hanging_knee", "ab_wheel"], tip: "Kontrollerad rörelse upp och långsam broms på vägen ner." },
+
+        // HYROX & Kondition (11 st)
         { id: "hyrox_run", name: "Löpning (400–600 m tempo)", cat: "HYROX", defaultWeight: 0, unit: "sek", alternatives: ["hyrox_indoor_cardio"], tip: "Håll ett jämnt, kontrollerat tävlingstempo så att pulsen inte rusar före nästa station." },
         { id: "hyrox_indoor_cardio", name: "Hopprep / Snabba knäuppdrag (2 min)", cat: "HYROX", defaultWeight: 0, unit: "sek", alternatives: ["hyrox_run"], tip: "Hemmaalternativ till löpning – håll jämnt flås och lätta fötter." },
         { id: "hyrox_skierg", name: "SkiErg (250–500 m)", cat: "HYROX", defaultWeight: 0, unit: "sek", alternatives: ["hyrox_home_ski", "hyrox_burpees"], tip: "Använd hela bålen i draget och slappna av på vägen upp." },
@@ -3201,6 +3248,7 @@
         dayIdx: 0,
         exIdx: 0,
         selectedCategory: "Alla",
+        searchQuery: "",
         chosenLibObj: null
       };
 
@@ -3209,11 +3257,13 @@
         swapContext.dayIdx = dayIdx;
         swapContext.exIdx = exIdx;
         swapContext.selectedCategory = "Alla";
+        swapContext.searchQuery = "";
         swapContext.chosenLibObj = null;
 
         document.getElementById("swapConfirmPanel").style.display = "none";
         document.getElementById("swapCustomNameInput").value = "";
-
+        const searchIn = document.getElementById("swapSearchInput");
+        if (searchIn) searchIn.value = "";
         const currentEx =
           mode === "active" && state.activeSession
             ? state.activeSession.exercises[exIdx]
@@ -3254,7 +3304,7 @@
       }
 
       function renderSwapLibrary() {
-        const categories = ["Alla", "Ben", "Rygg", "Bröst", "Axlar", "Armar", "Bål"];
+        const categories = ["Alla", "Ben", "Rygg", "Bröst", "Axlar", "Armar", "Bål", "HYROX"];
         const catWrap = document.getElementById("swapCategoryPills");
         catWrap.innerHTML = categories
           .map(
@@ -3265,25 +3315,35 @@
           )
           .join("");
 
-        const list =
-          swapContext.selectedCategory === "Alla"
-            ? EXERCISE_LIBRARY
-            : EXERCISE_LIBRARY.filter((e) => e.cat === swapContext.selectedCategory);
+        const q = (swapContext.searchQuery || "").trim().toLowerCase();
+        const list = EXERCISE_LIBRARY.filter((e) => {
+          const catOk = swapContext.selectedCategory === "Alla" || e.cat === swapContext.selectedCategory;
+          const qOk = !q || e.name.toLowerCase().includes(q) || e.cat.toLowerCase().includes(q);
+          return catOk && qOk;
+        });
 
-        document.getElementById("swapLibraryList").innerHTML = list
-          .map(
-            (item) => `
-            <button type="button" class="choice-card" style="padding: 9px 12px; margin-bottom: 6px;" data-pick-lib="${item.id}">
-              <div>
-                <div style="font-weight: 800; font-size: 0.88rem;">${item.name}</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted);">${item.cat}</div>
-              </div>
-              <span style="font-size: 0.76rem; color: var(--emerald-text); font-weight: 700;">Välj &rarr;</span>
-            </button>
-          `
-          )
-          .join("");
+        document.getElementById("swapLibraryList").innerHTML =
+          list.length === 0
+            ? `<div style="font-size: 0.8rem; color: var(--text-muted); padding: 10px; text-align: center;">Inga övningar matchade sökningen.</div>`
+            : list
+                .map(
+                  (item) => `
+                  <button type="button" class="choice-card" style="padding: 9px 12px; margin-bottom: 6px;" data-pick-lib="${item.id}">
+                    <div>
+                      <div style="font-weight: 800; font-size: 0.88rem;">${item.name}</div>
+                      <div style="font-size: 0.72rem; color: var(--text-muted);">${item.cat}</div>
+                    </div>
+                    <span style="font-size: 0.76rem; color: var(--emerald-text); font-weight: 700;">Välj &rarr;</span>
+                  </button>
+                `
+                )
+                .join("");
       }
+
+      document.getElementById("swapSearchInput").addEventListener("input", (e) => {
+        swapContext.searchQuery = e.target.value;
+        renderSwapLibrary();
+      });
 
       document.getElementById("swapModal").addEventListener("click", (e) => {
         const catBtn = e.target.closest("[data-swap-cat]");
@@ -4249,6 +4309,87 @@
          11. SCHEMAREDIGERARE & DELNINGSKOD
          ====================================================================== */
       let editingExRef = null;
+      const schemaModalPicker = {
+        category: "Alla",
+        search: ""
+      };
+
+      function renderEditExLibraryPicker() {
+        const categories = ["Alla", "Ben", "Rygg", "Bröst", "Axlar", "Armar", "Bål", "HYROX"];
+        const catWrap = document.getElementById("editExCategoryPills");
+        const listWrap = document.getElementById("editExLibraryList");
+        if (!catWrap || !listWrap) return;
+
+        catWrap.innerHTML = categories
+          .map(
+            (cat) =>
+              `<button type="button" class="mini-btn" style="flex-shrink:0; ${
+                schemaModalPicker.category === cat
+                  ? "background: var(--emerald-dim); border-color: var(--emerald); color: var(--emerald-text);"
+                  : ""
+              }" data-edit-lib-cat="${cat}">${cat}</button>`
+          )
+          .join("");
+
+        const q = (schemaModalPicker.search || "").trim().toLowerCase();
+        const filtered = EXERCISE_LIBRARY.filter((item) => {
+          const catOk = schemaModalPicker.category === "Alla" || item.cat === schemaModalPicker.category;
+          const qOk = !q || item.name.toLowerCase().includes(q) || item.cat.toLowerCase().includes(q);
+          return catOk && qOk;
+        });
+
+        const currentName = (document.getElementById("editExName").value || "").trim().toLowerCase();
+
+        listWrap.innerHTML =
+          filtered.length === 0
+            ? `<div style="font-size: 0.78rem; color: var(--text-muted); padding: 8px; text-align: center;">Ingen träff – skriv in ett eget namn i fältet nedan.</div>`
+            : filtered
+                .map((item) => {
+                  const isCurrent = item.name.toLowerCase() === currentName;
+                  return `
+                    <button type="button" data-edit-pick-id="${item.id}" style="width:100%; text-align:left; background:${
+                    isCurrent ? "var(--emerald-dim)" : "transparent"
+                  }; border:1px solid ${
+                    isCurrent ? "rgba(16,185,129,0.5)" : "transparent"
+                  }; border-radius: 9px; padding: 7px 9px; margin-bottom: 4px; color: var(--text-primary); cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                      <div style="min-width:0;">
+                        <div style="font-size: 0.84rem; font-weight: 800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.name}</div>
+                        <div style="font-size: 0.7rem; color: var(--text-muted);">${item.cat}</div>
+                      </div>
+                      <span style="font-size: 0.72rem; font-weight: 800; color: var(--emerald-text); flex-shrink:0;">${isCurrent ? "Vald ✓" : "Välj"}</span>
+                    </button>
+                  `;
+                })
+                .join("");
+      }
+
+      document.getElementById("editExSearchInput").addEventListener("input", (e) => {
+        schemaModalPicker.search = e.target.value;
+        renderEditExLibraryPicker();
+      });
+
+      document.getElementById("editExModal").addEventListener("click", (e) => {
+        const catBtn = e.target.closest("[data-edit-lib-cat]");
+        if (catBtn) {
+          schemaModalPicker.category = catBtn.dataset.editLibCat;
+          renderEditExLibraryPicker();
+          return;
+        }
+        const pickBtn = e.target.closest("[data-edit-pick-id]");
+        if (pickBtn) {
+          const libObj = getLibExercise(pickBtn.dataset.editPickId);
+          if (libObj) {
+            document.getElementById("editExName").value = libObj.name;
+            document.getElementById("editExUnit").value = libObj.unit || "reps";
+            if (libObj.unit === "sek") {
+              document.getElementById("editExMinReps").value = 30;
+              document.getElementById("editExMaxReps").value = 45;
+              document.getElementById("editExRest").value = 60;
+            }
+            renderEditExLibraryPicker();
+          }
+        }
+      });
 
       function renderSchemaView() {
         const days = state.program.days;
@@ -4324,6 +4465,10 @@
           const exIdx = parseInt(editBtn.dataset.schEdit, 10);
           const ex = day.exercises[exIdx];
           editingExRef = { dayIdx, exIdx };
+          const libMatch = getLibExercise(ex.id);
+          schemaModalPicker.category = libMatch ? libMatch.cat : "Alla";
+          schemaModalPicker.search = "";
+          document.getElementById("editExSearchInput").value = "";
           document.getElementById("editExModalTitle").textContent = "Redigera övning";
           document.getElementById("editExName").value = ex.name;
           document.getElementById("editExSets").value = ex.sets;
@@ -4331,6 +4476,7 @@
           document.getElementById("editExMaxReps").value = ex.maxReps;
           document.getElementById("editExRest").value = ex.restSec;
           document.getElementById("editExUnit").value = ex.unit || "reps";
+          renderEditExLibraryPicker();
           document.getElementById("editExModal").classList.add("open");
         } else if (delBtn) {
           const exIdx = parseInt(delBtn.dataset.schDel, 10);
@@ -4348,6 +4494,9 @@
 
       document.getElementById("schemaAddExBtn").addEventListener("click", () => {
         editingExRef = { dayIdx: state.schemaEditDayIdx, exIdx: -1 };
+        schemaModalPicker.category = "Alla";
+        schemaModalPicker.search = "";
+        document.getElementById("editExSearchInput").value = "";
         document.getElementById("editExModalTitle").textContent = "Lägg till ny övning";
         document.getElementById("editExName").value = "";
         document.getElementById("editExSets").value = 3;
@@ -4355,6 +4504,7 @@
         document.getElementById("editExMaxReps").value = 12;
         document.getElementById("editExRest").value = 90;
         document.getElementById("editExUnit").value = "reps";
+        renderEditExLibraryPicker();
         document.getElementById("editExModal").classList.add("open");
       });
 
@@ -4372,12 +4522,19 @@
         const unit = document.getElementById("editExUnit").value;
 
         const day = state.program.days[editingExRef.dayIdx];
+        const libMatch = EXERCISE_LIBRARY.find((e) => e.name.toLowerCase() === name.toLowerCase());
         if (editingExRef.exIdx === -1) {
-          const libMatch = EXERCISE_LIBRARY.find((e) => e.name.toLowerCase() === name.toLowerCase());
           const id = libMatch ? libMatch.id : "custom_" + name.toLowerCase().replace(/[^a-z0-9åäö]/g, "_");
           day.exercises.push(makeProgramEx(id, sets, minReps, maxReps, restSec, { name, unit, isCore: true }));
         } else {
           const ex = day.exercises[editingExRef.exIdx];
+          if (libMatch) {
+            ex.id = libMatch.id;
+            ex.defaultWeight = libMatch.defaultWeight;
+            ex.tip = libMatch.tip || ex.tip;
+          } else if (ex.name.toLowerCase() !== name.toLowerCase()) {
+            ex.id = "custom_" + name.toLowerCase().replace(/[^a-z0-9åäö]/g, "_");
+          }
           ex.name = name;
           ex.sets = sets;
           ex.minReps = minReps;
