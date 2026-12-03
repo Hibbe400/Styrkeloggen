@@ -1652,6 +1652,39 @@
   </div>
 
   <!-- ========================================================================
+       MODAL 9: REDIGERA LOGGAT PASS FRÅN KALENDERN
+       ======================================================================== -->
+  <div id="editSessionModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editSessionModalTitle">
+    <div class="modal-sheet">
+      <div class="card-header-row">
+        <div>
+          <span class="badge badge-amber">Historik</span>
+          <h2 id="editSessionModalTitle" class="section-title" style="margin-top: 4px;">Redigera loggat pass</h2>
+        </div>
+        <button type="button" class="mini-btn" data-close-modal="editSessionModal">Stäng</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-bottom: 12px;">
+        <div>
+          <label style="display:block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Passets rubrik</label>
+          <input type="text" id="editSessionTitleInput" class="text-input" />
+        </div>
+        <div>
+          <label style="display:block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Datum</label>
+          <input type="date" id="editSessionDateInput" class="text-input" />
+        </div>
+      </div>
+
+      <div id="editSessionExercisesList" style="max-height: 50dvh; overflow-y: auto; margin-bottom: 12px;"></div>
+
+      <div style="display:grid; grid-template-columns: 1fr 1.4fr; gap: 8px;">
+        <button type="button" class="btn-secondary" data-close-modal="editSessionModal">Avbryt</button>
+        <button type="button" class="btn-primary" id="saveEditedSessionBtn" style="min-height: 46px;">Spara ändringar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
        FIREBASE SDK (Auth + Firestore)
        ======================================================================== -->
   <script type="module">
@@ -4666,7 +4699,10 @@
               const exHtml = w.exercises
                 .map((ex) => {
                   const setsStr = ex.sets
-                    .map((s) => (ex.unit === "sek" ? `${s.reps}s` : `${s.weight} kg × ${s.reps}`))
+                    .map((s) => {
+                      if (ex.unit === "sek") return `${s.reps}s`;
+                      return s.isWarmup ? `U:${s.weight}×${s.reps}` : `${s.weight} kg × ${s.reps}`;
+                    })
                     .join(", ");
                   return `<div style="font-size: 0.82rem; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05);"><strong>${ex.name}:</strong> <span style="color: var(--text-secondary);">${setsStr}</span></div>`;
                 })
@@ -4678,7 +4714,10 @@
                       <div style="font-weight: 800; font-size: 0.96rem;">${w.dayTitle}</div>
                       <div style="font-size: 0.76rem; color: var(--emerald-text);">${formatDateSv(w.date)} • ${Math.round((w.durationSec || 0) / 60)} min</div>
                     </div>
-                    <button type="button" class="mini-btn danger" data-del-session="${w.id}">Ta bort</button>
+                    <div style="display:flex; gap: 6px; flex-shrink: 0;">
+                      <button type="button" class="mini-btn" data-edit-session="${w.id}">Redigera</button>
+                      <button type="button" class="mini-btn danger" data-del-session="${w.id}">Ta bort</button>
+                    </div>
                   </div>
                   ${exHtml}
                 </div>
@@ -4706,7 +4745,177 @@
         renderCalendarView();
       });
 
+      let editingSessionDraft = null;
+
+      function openEditSessionModal(sessionId) {
+        const orig = state.history.find((s) => s.id === sessionId);
+        if (!orig) return;
+        editingSessionDraft = JSON.parse(JSON.stringify(orig));
+        document.getElementById("editSessionTitleInput").value = editingSessionDraft.dayTitle || "";
+        document.getElementById("editSessionDateInput").value = editingSessionDraft.date || todayISO();
+        renderEditSessionDraft();
+        document.getElementById("editSessionModal").classList.add("open");
+      }
+
+      function renderEditSessionDraft() {
+        const listEl = document.getElementById("editSessionExercisesList");
+        if (!listEl || !editingSessionDraft) return;
+
+        const libOptionsHtml = EXERCISE_LIBRARY.map(
+          (item) => `<option value="${item.id}">${item.name} (${item.cat})</option>`
+        ).join("");
+
+        listEl.innerHTML = editingSessionDraft.exercises
+          .map((ex, exIdx) => {
+            const isSec = ex.unit === "sek";
+            const setsRows = ex.sets
+              .map(
+                (s, sIdx) => `
+                <div style="display:grid; grid-template-columns: 34px 1fr 1fr 34px; gap: 6px; align-items: center; margin-bottom: 6px;">
+                  <button type="button" class="mini-btn" data-es-toggle-warmup="${exIdx}:${sIdx}" title="Växla mellan uppvärmning (U) och arbetsset" style="justify-content:center; padding: 6px 2px; ${
+                  s.isWarmup ? "background: var(--blue-dim); border-color: var(--blue); color: var(--blue);" : ""
+                }">${s.isWarmup ? "U" : sIdx + 1}</button>
+                  <input type="number" step="0.5" inputmode="decimal" class="text-input" style="height: 38px; text-align: center; font-weight: 800;" data-es-w="${exIdx}:${sIdx}" value="${s.weight}" aria-label="Vikt kg" />
+                  <input type="number" inputmode="numeric" class="text-input" style="height: 38px; text-align: center; font-weight: 800;" data-es-r="${exIdx}:${sIdx}" value="${s.reps}" aria-label="Reps" />
+                  <button type="button" class="mini-btn danger" data-es-del-set="${exIdx}:${sIdx}" style="justify-content:center; padding: 6px 2px;" aria-label="Ta bort set">&times;</button>
+                </div>
+              `
+              )
+              .join("");
+
+            return `
+              <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; margin-bottom: 10px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap: 6px; margin-bottom: 6px;">
+                  <input type="text" class="text-input" style="height: 38px; font-weight: 800; font-size: 0.88rem;" data-es-name="${exIdx}" value="${ex.name}" />
+                  <button type="button" class="mini-btn danger" data-es-del-ex="${exIdx}" title="Ta bort övning">Ta bort</button>
+                </div>
+                <select class="select-box" style="height: 36px; font-size: 0.78rem; margin-bottom: 8px;" data-es-lib-select="${exIdx}">
+                  <option value="">-- Eller byt till övning från biblioteket --</option>
+                  ${libOptionsHtml}
+                </select>
+                <div style="display:grid; grid-template-columns: 34px 1fr 1fr 34px; gap: 6px; font-size: 0.68rem; font-weight: 800; color: var(--text-muted); text-align: center; margin-bottom: 4px;">
+                  <div>Typ</div>
+                  <div>Vikt (kg)</div>
+                  <div>${isSec ? "Sek" : "Reps"}</div>
+                  <div></div>
+                </div>
+                ${setsRows}
+                <button type="button" class="mini-btn" data-es-add-set="${exIdx}" style="margin-top: 2px;">+ Lägg till set</button>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      document.getElementById("editSessionExercisesList").addEventListener("input", (e) => {
+        if (!editingSessionDraft) return;
+        const nameIn = e.target.closest("[data-es-name]");
+        if (nameIn) {
+          const exIdx = parseInt(nameIn.dataset.esName, 10);
+          const val = nameIn.value;
+          editingSessionDraft.exercises[exIdx].name = val;
+          const libMatch = EXERCISE_LIBRARY.find((item) => item.name.toLowerCase() === val.trim().toLowerCase());
+          if (libMatch) {
+            editingSessionDraft.exercises[exIdx].id = libMatch.id;
+            editingSessionDraft.exercises[exIdx].unit = libMatch.unit || "reps";
+          }
+          return;
+        }
+        const wIn = e.target.closest("[data-es-w]");
+        if (wIn) {
+          const [exIdx, sIdx] = wIn.dataset.esW.split(":").map(Number);
+          editingSessionDraft.exercises[exIdx].sets[sIdx].weight = Math.max(0, parseFloat(wIn.value) || 0);
+          return;
+        }
+        const rIn = e.target.closest("[data-es-r]");
+        if (rIn) {
+          const [exIdx, sIdx] = rIn.dataset.esR.split(":").map(Number);
+          editingSessionDraft.exercises[exIdx].sets[sIdx].reps = Math.max(0, parseInt(rIn.value, 10) || 0);
+        }
+      });
+
+      document.getElementById("editSessionExercisesList").addEventListener("change", (e) => {
+        if (!editingSessionDraft) return;
+        const sel = e.target.closest("[data-es-lib-select]");
+        if (sel && sel.value) {
+          const exIdx = parseInt(sel.dataset.esLibSelect, 10);
+          const libObj = getLibExercise(sel.value);
+          if (libObj) {
+            editingSessionDraft.exercises[exIdx].id = libObj.id;
+            editingSessionDraft.exercises[exIdx].name = libObj.name;
+            editingSessionDraft.exercises[exIdx].unit = libObj.unit || "reps";
+            renderEditSessionDraft();
+          }
+        }
+      });
+
+      document.getElementById("editSessionExercisesList").addEventListener("click", (e) => {
+        if (!editingSessionDraft) return;
+        const warmBtn = e.target.closest("[data-es-toggle-warmup]");
+        if (warmBtn) {
+          const [exIdx, sIdx] = warmBtn.dataset.esToggleWarmup.split(":").map(Number);
+          editingSessionDraft.exercises[exIdx].sets[sIdx].isWarmup =
+            !editingSessionDraft.exercises[exIdx].sets[sIdx].isWarmup;
+          renderEditSessionDraft();
+          return;
+        }
+        const delSetBtn = e.target.closest("[data-es-del-set]");
+        if (delSetBtn) {
+          const [exIdx, sIdx] = delSetBtn.dataset.esDelSet.split(":").map(Number);
+          if (editingSessionDraft.exercises[exIdx].sets.length <= 1) {
+            showToast("Övningen måste ha minst ett set.");
+            return;
+          }
+          editingSessionDraft.exercises[exIdx].sets.splice(sIdx, 1);
+          renderEditSessionDraft();
+          return;
+        }
+        const addSetBtn = e.target.closest("[data-es-add-set]");
+        if (addSetBtn) {
+          const exIdx = parseInt(addSetBtn.dataset.esAddSet, 10);
+          const sets = editingSessionDraft.exercises[exIdx].sets;
+          const last = sets[sets.length - 1] || { weight: 20, reps: 8, isWarmup: false };
+          sets.push({ weight: last.weight, reps: last.reps, isWarmup: false, rir: last.rir || "" });
+          renderEditSessionDraft();
+          return;
+        }
+        const delExBtn = e.target.closest("[data-es-del-ex]");
+        if (delExBtn) {
+          const exIdx = parseInt(delExBtn.dataset.esDelEx, 10);
+          if (editingSessionDraft.exercises.length <= 1) {
+            showToast("Passet måste innehålla minst en övning.");
+            return;
+          }
+          editingSessionDraft.exercises.splice(exIdx, 1);
+          renderEditSessionDraft();
+        }
+      });
+
+      document.getElementById("saveEditedSessionBtn").addEventListener("click", () => {
+        if (!editingSessionDraft) return;
+        const idx = state.history.findIndex((s) => s.id === editingSessionDraft.id);
+        if (idx === -1) return;
+
+        const newTitle = document.getElementById("editSessionTitleInput").value.trim();
+        const newDate = document.getElementById("editSessionDateInput").value || editingSessionDraft.date;
+        if (newTitle) editingSessionDraft.dayTitle = newTitle;
+        editingSessionDraft.date = newDate;
+
+        state.history[idx] = editingSessionDraft;
+        state.selectedCalDate = newDate;
+        editingSessionDraft = null;
+        document.getElementById("editSessionModal").classList.remove("open");
+        saveState();
+        renderAll();
+        showToast("Passet i historiken är uppdaterat!");
+      });
+
       document.getElementById("selectedDayDetails").addEventListener("click", (e) => {
+        const editBtn = e.target.closest("[data-edit-session]");
+        if (editBtn) {
+          openEditSessionModal(editBtn.dataset.editSession);
+          return;
+        }
         const delBtn = e.target.closest("[data-del-session]");
         if (!delBtn) return;
         const id = delBtn.dataset.delSession;
