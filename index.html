@@ -1286,6 +1286,9 @@
           <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 10px;">Separata rekord sparas även när du byter övning tillfälligt.</p>
           <div id="pbListContainer"></div>
         </div>
+
+        <!-- Vetenskapen & filosofin bakom hela StyrkeLoggen -->
+        <div id="appPhilosophyStatsCard"></div>
       </section>
     </main>
   </div>
@@ -3296,42 +3299,42 @@
         "1": {
           badge: "Evidens • 1 pass/v",
           headline: "Varför helkropp 1×/vecka fungerar",
-          summary: "Ett tungt helkroppspass i veckan stimulerar samtliga stora muskelgrupper samtidigt och räcker för att behålla och långsamt öka styrkan när tiden är knapp.",
+          summary: "Ett välplanerat helkroppspass i veckan räcker för att stimulera proteinsyntesen i samtliga stora muskelgrupper och bevara – eller långsamt öka – din styrka när livspusslet är fullt. Genom att prioritera tunga flerledsövningar (knäböj, press, rodd och höftfällning) får du maximal träningseffekt per minut utan att slita ut dig.",
           citation: "Schoenfeld et al. (2016), Sports Medicine – Effects of Resistance Training Frequency on Measures of Muscle Hypertrophy",
           url: "https://pubmed.ncbi.nlm.nih.gov/27102172/"
         },
         "2": {
           badge: "Evidens • 2 pass/v",
           headline: "Varför Helkropp A/B (2×/vecka) är så effektivt",
-          summary: "Att träna varje muskelgrupp två gånger i veckan med 48–72 timmars vila ger tydligt bättre styrke- och muskeltillväxt än ett enstaka pass, samtidigt som återhämtningen maximeras.",
+          summary: "Stora meta-analyser visar att träning av varje muskelgrupp två gånger i veckan ger tydligt bättre styrke- och muskeltillväxt än att bara träna muskeln en gång i veckan. Med 48–72 timmars vila mellan Pass A och Pass B hinner både nervsystem, muskler och senor återhämta sig fullt så att du kan prestera på topp i varje pass.",
           citation: "Schoenfeld et al. (2016), Sports Medicine – Training Frequency & Hypertrophy Meta-Analysis",
           url: "https://pubmed.ncbi.nlm.nih.gov/27102172/"
         },
         "3_ppl": {
           badge: "Evidens • Push / Pull / Legs",
           headline: "Varför Push / Pull / Legs (PPL) är en klassiker",
-          summary: "Genom att samla press-, drag- och benmuskler på varsin dag undviker du överlappande trötthet mellan passen och kan hålla hög kvalitet och fokus i varje set.",
+          summary: "Genom att dela upp träningen i press-, drag- och benpass slipper du överlappande trötthet mellan närliggande dagar, vilket låter dig hålla hög kvalitet och intensitet i varje arbetsset. Upplägget ger god veckovolym per muskelgrupp samtidigt som varje pass känns tydligt, fokuserat och lätt att följa.",
           citation: "Ralston et al. (2018), Sports Medicine – Weekly Set Volume & Split Design",
           url: "https://pubmed.ncbi.nlm.nih.gov/29327245/"
         },
         "3_full": {
           badge: "Evidens • Helkropp 3×/v",
           headline: "Varför Helkropp 3×/vecka ger snabb styrkeökning",
-          summary: "Hög frekvens per muskelgrupp och rörelsemönster ger täta teknik- och styrkesignaler till nervsystemet utan att varje enskilt pass blir för utmattande.",
+          summary: "När hela kroppen stimuleras tre gånger i veckan får nervsystemet och muskulaturen täta inlärnings- och tillväxtsignaler var 48:e timme. Forskning visar att hög träningsfrekvens med måttlig volym per pass är särskilt effektivt för att öka maxstyrkan i basövningar utan att skapa långvarig träningsvärk.",
           citation: "Grgic et al. (2018), Journal of Sports Sciences – Effect of Resistance Training Frequency on Gains in Muscular Strength",
           url: "https://pubmed.ncbi.nlm.nih.gov/29470825/"
         },
         "4": {
           badge: "Evidens • Över/Under 4×/v",
           headline: "Varför Överkropp / Underkropp (2×/vecka per muskel) är guldstandard",
-          summary: "Meta-analyser visar att 2 pass per muskelgrupp och vecka med 12–20 arbetsset totalt optimerar både styrka och muskelvolym med god återhämtning.",
+          summary: "Meta-analyser kring veckovolym och frekvens visar att två pass per muskelgrupp och vecka med cirka 12–20 totala arbetsset optimerar både muskeltillväxt och styrkeutveckling. Genom att varva överkropp och underkropp får musklerna exakt rätt återhämtningsfönster samtidigt som du orkar hålla hög viktkvalitet genom hela passet.",
           citation: "Schoenfeld et al. (2017), Journal of Sports Sciences – Dose-response relationship between weekly resistance training volume and increases in muscle mass",
           url: "https://pubmed.ncbi.nlm.nih.gov/27433992/"
         },
         "hyrox": {
           badge: "Evidens • Kombinerad uthållighet & styrka",
           headline: "Varför intervallvarv med löpning + stationer fungerar",
-          summary: "Att varva löpning under trötthet med funktionella styrkestationer tränar laktattålighet och arbetsekonomi specifikt för HYROX-formatet.",
+          summary: "Kombinerad uthållighets- och styrketräning i intervallform tränar kroppens förmåga att transportera och tåla laktat samtidigt som du bibehåller kraftutveckling under hög puls. Att varva löpning direkt med funktionella helkroppsstationer bygger den specifika arbetsekonomi och uthållighet som krävs i HYROX.",
           citation: "Fyfe et al. (2014), Sports Medicine – Concurrent Training & Endurance-Strength Adaptation",
           url: "https://pubmed.ncbi.nlm.nih.gov/24477576/"
         }
@@ -3353,16 +3356,45 @@
           <details style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: ${compact ? "9px 12px" : "11px 13px"}; margin-top: ${compact ? "0" : "10px"};">
             <summary style="cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.8rem; font-weight: 800; color: var(--emerald-text);">
               <span>&#128218; ${ev.headline}</span>
-              <span style="font-size: 0.72rem; color: var(--text-muted); flex-shrink: 0;">Visa källa &darr;</span>
+              <span style="font-size: 0.72rem; color: var(--text-muted); flex-shrink: 0;">Läs mer &darr;</span>
             </summary>
-            <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-secondary); line-height: 1.45;">
-              <p style="margin-bottom: 6px;">${ev.summary}</p>
+            <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5;">
+              <p style="margin-bottom: 8px;">${ev.summary}</p>
               <a href="${ev.url}" target="_blank" rel="noopener noreferrer" style="color: var(--blue); font-weight: 700; text-decoration: underline; word-break: break-word;">
                 Källa: ${ev.citation} &nearr;
               </a>
             </div>
           </details>
         `;
+      }
+
+      function renderAppPhilosophyHtml(asCard = true) {
+        const inner = `
+          <details style="${asCard ? "" : "background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-top: 10px;"}">
+            <summary style="cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.84rem; font-weight: 800; color: var(--text-primary);">
+              <span>&#129504; Tanken bakom StyrkeLoggen &amp; vetenskapen</span>
+              <span style="font-size: 0.72rem; color: var(--emerald-text); flex-shrink: 0;">Läs filosofin &darr;</span>
+            </summary>
+            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5; display: flex; flex-direction: column; gap: 10px;">
+              <div>
+                <div style="font-weight: 800; color: var(--emerald-text); margin-bottom: 2px;">1. Dubbel progression – öka reps först, vikt sedan</div>
+                <p>Istället för att jaga tyngre vikter varje enskilt pass låter appen dig först fylla ditt reps-spann (t.ex. 6 &rarr; 8 reps). Först när alla set sitter med god teknik föreslår appen <strong>+2,5 kg</strong>. Det ger långsiktig styrkeökning utan platåer eller onödig skaderisk.</p>
+                <a href="https://pubmed.ncbi.nlm.nih.gov/36196407/" target="_blank" rel="noopener noreferrer" style="color: var(--blue); font-weight: 700; text-decoration: underline;">Plotkin et al. (2022), PeerJ – Load vs. Repetition Progression &nearr;</a>
+              </div>
+              <div>
+                <div style="font-weight: 800; color: var(--amber-text); margin-bottom: 2px;">2. Spara 1–2 reps i tanken (RIR – Reps in Reserve)</div>
+                <p>Du behöver inte lyfta till total utmattning för att bli stark. Forskning visar att <strong>1–2 reps kvar i tanken</strong> ger minst lika bra styrke- och muskelutveckling som att gå till failure – men med betydligt snabbare återhämtning till nästa pass.</p>
+                <a href="https://pubmed.ncbi.nlm.nih.gov/36334240/" target="_blank" rel="noopener noreferrer" style="color: var(--blue); font-weight: 700; text-decoration: underline;">Refalo et al. (2023), Sports Medicine – Proximity to Failure &nearr;</a>
+              </div>
+              <div>
+                <div style="font-weight: 800; color: var(--text-primary); margin-bottom: 2px;">3. Rätt vila &amp; mjukstart efter uppehåll</div>
+                <p>Vilotimern anpassas automatiskt efter övningstyp (2–3 min på tunga baslyft) så att du orkar lyfta tungt i varje set. Har det gått över 14 dagar sedan senaste passet aktiveras en <strong>5 % mjukstart</strong> för att skydda senor och leder medan styrkan snabbt väcks igen.</p>
+                <a href="https://pubmed.ncbi.nlm.nih.gov/26605807/" target="_blank" rel="noopener noreferrer" style="color: var(--blue); font-weight: 700; text-decoration: underline;">Schoenfeld et al. (2016), J Strength Cond Res – Rest Interval Length &nearr;</a>
+              </div>
+            </div>
+          </details>
+        `;
+        return asCard ? `<div class="card" style="margin-top: 12px;">${inner}</div>` : inner;
       }
 
       const wizardState = {
@@ -3786,7 +3818,7 @@
               </button>
             `
             )
-            .join("");
+            .join("") + renderAppPhilosophyHtml(false);
         } else if (s === 2) {
           if (wizardState.goal === "hyrox") {
             document.getElementById("wizardTitle").textContent = "2. Hur långt HYROX-pass vill du köra?";
@@ -4477,6 +4509,11 @@
         document.getElementById("metricWeightBtn").classList.toggle("active", state.chartMetric === "weight");
         document.getElementById("metric1RMBtn").classList.toggle("active", state.chartMetric === "1rm");
         document.getElementById("metricVolumeBtn").classList.toggle("active", state.chartMetric === "volume");
+
+        const philContainer = document.getElementById("appPhilosophyStatsCard");
+        if (philContainer) {
+          philContainer.innerHTML = renderAppPhilosophyHtml(true);
+        }
 
         drawProgressChart();
         renderPBList(exMap);
