@@ -574,11 +574,26 @@
       border-color: rgba(16, 185, 129, 0.45);
     }
 
+    .set-row.warmup {
+      background: rgba(56, 189, 248, 0.08);
+      border-color: rgba(56, 189, 248, 0.28);
+    }
+
+    .set-row.warmup.completed {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+
     .set-num {
       font-size: 0.88rem;
       font-weight: 800;
       color: var(--text-secondary);
       text-align: center;
+    }
+
+    .set-row.warmup .set-num {
+      color: var(--blue);
+      font-size: 0.78rem;
     }
 
     .set-row.completed .set-num {
@@ -2232,13 +2247,15 @@
             hasHistory: false,
             readyToIncrease: false,
             isDeloadReturn: false,
+            hasWarmupRamp: false,
             lastSummary: "Första passet i loggen",
             goalSummary: isSec
               ? `${progEx.sets} set × ${progEx.minReps}–${progEx.maxReps} sek`
               : `${progEx.sets} set × ${progEx.minReps}–${progEx.maxReps} reps`,
             suggestedSets: Array.from({ length: progEx.sets }, () => ({
               weight: progEx.defaultWeight,
-              reps: progEx.minReps
+              reps: progEx.minReps,
+              isWarmup: false
             }))
           };
         }
@@ -2246,10 +2263,50 @@
         const last = hist[0];
         const lastSets = last.sets;
         const lastSummary = lastSets
-          .map((s) => (isSec ? `${s.reps}s` : `${s.weight} kg × ${s.reps}`))
+          .map((s) => {
+            if (isSec) return `${s.reps}s`;
+            return s.isWarmup ? `U:${s.weight}×${s.reps}` : `${s.weight} kg × ${s.reps}`;
+          })
           .join(", ");
 
-        const baseWeight = Number(lastSets[0].weight) || progEx.defaultWeight;
+        const roundToStep = (val, step) => Math.max(step, Math.round(val / step) * step);
+        const buildWarmupRamp = (topWeight) => {
+          const step = topWeight < 30 ? 1 : 2.5;
+          const u1 = roundToStep(Math.max(20, topWeight * 0.55), step);
+          const u2 = roundToStep(topWeight * 0.75, step);
+          const u3 = roundToStep(topWeight * 0.9, step);
+          const ramp = [];
+          if (u1 < topWeight) ramp.push({ weight: u1, reps: 6, isWarmup: true });
+          if (u2 < topWeight && u2 > u1) ramp.push({ weight: u2, reps: 3, isWarmup: true });
+          if (u3 < topWeight && u3 > u2) ramp.push({ weight: u3, reps: 1, isWarmup: true });
+          return ramp;
+        };
+
+        // Hitta användarens tyngsta lyft i senaste passet och urskilj om användaren rampat upp
+        const allWeights = lastSets.map((s) => Number(s.weight) || 0);
+        const topWeight = Math.max(...allWeights, progEx.defaultWeight || 0);
+        const explicitWarmups = lastSets.filter((s) => s.isWarmup === true);
+        const inferredLightSets = lastSets.filter(
+          (s) => !s.isWarmup && topWeight > 0 && (Number(s.weight) || 0) < topWeight * 0.85
+        );
+
+        const userShowsRampBehavior =
+          !isSec &&
+          topWeight >= 30 &&
+          (explicitWarmups.length > 0 || (inferredLightSets.length >= 2 && lastSets.length >= 3));
+
+        // Plocka ut de riktiga arbetsseten (exkludera uppvärmningsset och upptrappningssteg < 85 % av toppvikt)
+        let workingSets = lastSets.filter((s) => {
+          if (s.isWarmup) return false;
+          if (!isSec && topWeight > 0 && inferredLightSets.length >= 2 && (Number(s.weight) || 0) < topWeight * 0.85) {
+            return false;
+          }
+          return true;
+        });
+        if (workingSets.length === 0) workingSets = lastSets;
+
+        const baseWeight = isSec ? Number(lastSets[0].weight) || 0 : topWeight;
+        const topWorkingSets = workingSets.filter((s) => Math.abs((Number(s.weight) || 0) - baseWeight) <= 2.5);
 
         // Kontrollera om det gått mer än 14 dagar sedan senaste passet -> 5 % mjukstart
         const daysSinceLast = Math.floor(
@@ -2257,57 +2314,79 @@
         );
         if (!isSec && daysSinceLast > 14 && baseWeight > 0) {
           const step = baseWeight < 20 ? 1 : 2.5;
-          const reducedWeight = Math.max(step, Math.round((baseWeight * 0.95) / step) * step);
+          const reducedWeight = roundToStep(baseWeight * 0.95, step);
+          const warmups = userShowsRampBehavior ? buildWarmupRamp(reducedWeight) : [];
+          const work = Array.from({ length: progEx.sets }, () => ({
+            weight: reducedWeight,
+            reps: progEx.minReps,
+            isWarmup: false
+          }));
           return {
             hasHistory: true,
             readyToIncrease: false,
             isDeloadReturn: true,
+            hasWarmupRamp: warmups.length > 0,
             lastSummary: `Sist (${formatDateSv(last.date)} – ${daysSinceLast} d sedan): ${lastSummary}`,
             goalSummary: `Mjukstart (−5 % efter uppehåll): ${reducedWeight} kg × ${progEx.minReps}`,
-            suggestedSets: Array.from({ length: progEx.sets }, () => ({
-              weight: reducedWeight,
-              reps: progEx.minReps
-            }))
+            suggestedSets: [...warmups, ...work]
           };
         }
 
+        // Har användaren klarat övre repsgränsen på alla ordinarie arbetsset på toppvikten?
         const hitUpperAll =
-          lastSets.length >= progEx.sets &&
-          lastSets.slice(0, progEx.sets).every((s) => Number(s.reps) >= progEx.maxReps);
+          topWorkingSets.length >= progEx.sets &&
+          topWorkingSets.slice(0, progEx.sets).every((s) => Number(s.reps) >= progEx.maxReps);
 
         if (!isSec && hitUpperAll && baseWeight > 0) {
           const nextWeight = Math.round((baseWeight + 2.5) * 10) / 10;
+          const warmups = userShowsRampBehavior ? buildWarmupRamp(nextWeight) : [];
+          const work = Array.from({ length: progEx.sets }, () => ({
+            weight: nextWeight,
+            reps: progEx.minReps,
+            isWarmup: false
+          }));
           return {
             hasHistory: true,
             readyToIncrease: true,
             isDeloadReturn: false,
+            hasWarmupRamp: warmups.length > 0,
             lastSummary: `Sist (${formatDateSv(last.date)}): ${lastSummary}`,
             goalSummary: `Redo för +2,5 kg! Sikta på ${nextWeight} kg × ${progEx.minReps}`,
-            suggestedSets: Array.from({ length: progEx.sets }, () => ({
-              weight: nextWeight,
-              reps: progEx.minReps
-            }))
+            suggestedSets: [...warmups, ...work]
           };
         }
 
-        const suggestedSets = Array.from({ length: progEx.sets }, (_, idx) => {
-          const prevSet = lastSets[idx] || lastSets[lastSets.length - 1];
-          const w = Number(prevSet.weight) || baseWeight;
+        // Om användaren bara hann 1 tungt set på toppvikten pga lång upptrappning -> bygg ut till fler arbetsset på toppvikten
+        const targetWorkCount =
+          !isSec && userShowsRampBehavior && topWorkingSets.length < progEx.sets
+            ? Math.min(progEx.sets, topWorkingSets.length + 1)
+            : progEx.sets;
+
+        const workSuggested = Array.from({ length: targetWorkCount }, (_, idx) => {
+          const prevSet = topWorkingSets[idx] || topWorkingSets[topWorkingSets.length - 1] || workingSets[0];
+          const w = isSec ? Number(prevSet.weight) || baseWeight : baseWeight;
           const prevR = Number(prevSet.reps) || progEx.minReps;
           const nextR = Math.min(progEx.maxReps, prevR + 1);
-          return { weight: w, reps: nextR };
+          return { weight: w, reps: nextR, isWarmup: false };
         });
 
-        const goalRepsList = suggestedSets.map((s) => s.reps).join(", ");
+        const warmups = userShowsRampBehavior ? buildWarmupRamp(baseWeight) : [];
+        const goalRepsList = workSuggested.map((s) => s.reps).join(", ");
+        const rampNote =
+          warmups.length > 0 && lastSets.length >= 5
+            ? ` (Kompakt uppvärmning ${warmups.map((u) => `${u.weight}×${u.reps}`).join(" → ")} sparar energi)`
+            : "";
+
         return {
           hasHistory: true,
           readyToIncrease: false,
           isDeloadReturn: false,
+          hasWarmupRamp: warmups.length > 0,
           lastSummary: `Sist (${formatDateSv(last.date)}): ${lastSummary}`,
           goalSummary: isSec
             ? `Mål idag: ${goalRepsList} sek`
-            : `Mål idag: ${baseWeight} kg × ${goalRepsList}`,
-          suggestedSets
+            : `Mål idag: ${targetWorkCount} arbetsset på ${baseWeight} kg × ${goalRepsList}${rampNote}`,
+          suggestedSets: [...warmups, ...workSuggested]
         };
       }
 
@@ -2745,9 +2824,11 @@
             lastSummary: prog.lastSummary,
             goalSummary: prog.goalSummary,
             readyToIncrease: prog.readyToIncrease,
+            hasWarmupRamp: prog.hasWarmupRamp,
             sets: prog.suggestedSets.map((s) => ({
               weight: s.weight,
               reps: s.reps,
+              isWarmup: Boolean(s.isWarmup),
               done: false,
               rir: ""
             }))
@@ -2813,10 +2894,16 @@
 
         const container = document.getElementById("activeFocusCardContainer");
         let setsHtml = "";
+        let warmupCounter = 0;
+        let workCounter = 0;
         ex.sets.forEach((s, sIdx) => {
+          const isWarmup = Boolean(s.isWarmup);
+          if (isWarmup) warmupCounter += 1;
+          else workCounter += 1;
+          const setLabel = isWarmup ? `U${warmupCounter}` : String(workCounter);
           setsHtml += `
-            <div class="set-row ${s.done ? "completed" : ""}">
-              <div class="set-num">${sIdx + 1}</div>
+            <div class="set-row ${isWarmup ? "warmup" : ""} ${s.done ? "completed" : ""}">
+              <div class="set-num" title="${isWarmup ? "Uppvärmningsset" : "Arbetsset"}">${setLabel}</div>
               <div class="stepper">
                 <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="-2.5">−</button>
                 <input type="number" step="0.5" inputmode="decimal" class="step-input" data-act="w-in" data-s="${sIdx}" value="${s.weight}" aria-label="Vikt kg" />
@@ -2836,6 +2923,8 @@
 
         const hasNext = idx < sess.exercises.length - 1;
         const nextExName = hasNext ? sess.exercises[idx + 1].name : "";
+        const workSetTotal = ex.sets.filter((s) => !s.isWarmup).length || ex.sets.length;
+        const warmupSetTotal = ex.sets.filter((s) => s.isWarmup).length;
 
         container.innerHTML = `
           <div class="focus-card">
@@ -2844,9 +2933,10 @@
                 <div style="display:flex; align-items:center; gap: 6px; flex-wrap:wrap;">
                   <span class="badge badge-amber">Övning ${idx + 1} av ${sess.exercises.length}</span>
                   ${ex.supersetGroup ? '<span class="badge badge-blue">Superset</span>' : ""}
+                  ${warmupSetTotal > 0 ? `<span class="badge badge-blue">${warmupSetTotal} uppvärmning + ${workSetTotal} arbetsset</span>` : ""}
                 </div>
                 <h3 style="font-size: 1.25rem; font-weight: 900; margin-top: 6px;">${ex.name}</h3>
-                <div style="font-size: 0.82rem; color: var(--text-secondary);">Målspann: ${ex.sets.length} set × ${ex.minReps}–${ex.maxReps} ${isSec ? "sek" : "reps"} • Vila ${formatSeconds(ex.restSec)}</div>
+                <div style="font-size: 0.82rem; color: var(--text-secondary);">Målspann: ${workSetTotal} arbetsset × ${ex.minReps}–${ex.maxReps} ${isSec ? "sek" : "reps"} • Vila ${formatSeconds(ex.restSec)}</div>
               </div>
               <button type="button" class="mini-btn" id="activeSwapExBtn" style="flex-shrink:0;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
@@ -2878,8 +2968,11 @@
 
             <div>${setsHtml}</div>
 
-            <div style="display:flex; justify-content: space-between; margin-top: 6px;">
-              <button type="button" class="mini-btn" data-act="add-set">+ Lägg till set</button>
+            <div style="display:flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: 6px;">
+              <div style="display:flex; gap: 6px; flex-wrap: wrap;">
+                <button type="button" class="mini-btn" data-act="add-set">+ Arbetsset</button>
+                ${!isSec ? `<button type="button" class="mini-btn" data-act="add-warmup" style="border-color: rgba(56, 189, 248, 0.45); color: var(--blue);">+ Uppvärmning</button>` : ""}
+              </div>
               <button type="button" class="mini-btn" data-act="manual-rest">Starta vila (${formatSeconds(ex.restSec)})</button>
             </div>
 
@@ -2931,11 +3024,22 @@
           saveState();
           renderActiveFocusSession();
           if (s.done) {
-            startRestTimer(ex.restSec, `Vila efter ${ex.name} (set ${sIdx + 1})`, idx, sIdx);
+            const restSeconds = s.isWarmup ? Math.min(60, ex.restSec) : ex.restSec;
+            const setTag = s.isWarmup ? "uppvärmning" : `set ${sIdx + 1}`;
+            startRestTimer(restSeconds, `Vila efter ${ex.name} (${setTag})`, idx, sIdx);
           }
         } else if (act === "add-set") {
-          const last = ex.sets[ex.sets.length - 1] || { weight: 20, reps: 8 };
-          ex.sets.push({ weight: last.weight, reps: last.reps, done: false, rir: "" });
+          const lastWork = [...ex.sets].reverse().find((item) => !item.isWarmup) || ex.sets[ex.sets.length - 1] || { weight: 20, reps: 8 };
+          ex.sets.push({ weight: lastWork.weight, reps: lastWork.reps, isWarmup: false, done: false, rir: "" });
+          saveState();
+          renderActiveFocusSession();
+        } else if (act === "add-warmup") {
+          const topW = Math.max(...ex.sets.map((item) => Number(item.weight) || 0), 20);
+          const step = topW < 30 ? 1 : 2.5;
+          const warmW = Math.max(step, Math.round((topW * 0.6) / step) * step);
+          const firstWorkIdx = ex.sets.findIndex((item) => !item.isWarmup);
+          const insertAt = firstWorkIdx === -1 ? ex.sets.length : firstWorkIdx;
+          ex.sets.splice(insertAt, 0, { weight: warmW, reps: 5, isWarmup: true, done: false, rir: "" });
           saveState();
           renderActiveFocusSession();
         } else if (act === "manual-rest") {
@@ -2994,6 +3098,7 @@
               sets: validSets.map((s) => ({
                 weight: Number(s.weight) || 0,
                 reps: Number(s.reps) || 0,
+                isWarmup: Boolean(s.isWarmup),
                 rir: s.rir || ""
               }))
             };
