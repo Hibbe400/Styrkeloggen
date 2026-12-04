@@ -20,10 +20,10 @@
        1. DESIGN TOKENS & SYSTEM-VARIABLER (Mörkt skiffertema #0f172a)
        ========================================================================== */
     :root {
-      --bg-base: #0f172a;         /* Slate 900 */
-      --bg-surface: #1e293b;      /* Slate 800 */
-      --bg-surface-2: #273549;    /* Mjuk upphöjd yta */
-      --bg-surface-3: #334155;    /* Slate 700 */
+      --bg-base: #0f172a;
+      --bg-surface: #1e293b;
+      --bg-surface-2: #273549;
+      --bg-surface-3: #334155;
       --bg-input: #0b1220;
 
       --border: #334155;
@@ -89,7 +89,7 @@
     .app-shell {
       max-width: 640px;
       margin: 0 auto;
-      padding-bottom: calc(155px + var(--safe-bottom));
+      padding-bottom: calc(215px + var(--safe-bottom));
     }
 
     .top-header {
@@ -1207,8 +1207,8 @@
           <!-- Fokus-kortet för aktiv övning -->
           <div id="activeFocusCardContainer"></div>
 
-          <!-- Avsluta pass-knapp längst ner -->
-          <button type="button" class="btn-primary" id="finishWorkoutBottomBtn" style="margin-top: 8px;">
+          <!-- Avsluta pass-knapp längst ner (med extra luft ovanför vilotimer + RIR-rad) -->
+          <button type="button" class="btn-primary" id="finishWorkoutBottomBtn" style="margin-top: 12px; margin-bottom: 24px;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
             <span>Avsluta och spara pass</span>
           </button>
@@ -1289,7 +1289,7 @@
           <div class="stat-card">
             <div style="font-size: 0.74rem; color: var(--text-muted); font-weight: 700;">TOTAL LYFT VOLYM</div>
             <div id="statTotalVolume" style="font-size: 1.55rem; font-weight: 900; margin-top: 2px;">0 kg</div>
-            <div style="font-size: 0.74rem; color: var(--text-secondary); margin-top: 2px;">Alla loggade arbetsset</div>
+            <div id="statTotalVolumeSub" style="font-size: 0.74rem; color: var(--text-secondary); margin-top: 2px;">Alla loggade arbetsset</div>
           </div>
         </div>
 
@@ -1709,25 +1709,75 @@
        MODAL 10: DÖP OM PASSDAG I SCHEMAT
        ======================================================================== -->
   <div id="renameDayModal" class="modal-backdrop" role="dialog" aria-modal="true">
-        <div class="modal-sheet">
-          <div class="card-header-row">
-            <h2 class="section-title">Döp om passdag</h2>
-            <button type="button" class="mini-btn" data-close-modal="renameDayModal">Stäng</button>
-          </div>
-          <div style="margin-bottom: 10px;">
-            <label style="display:block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Kortnamn i flik (t.ex. Överkropp / Pass 1)</label>
-            <input type="text" id="renameDayShortInput" class="text-input" placeholder="T.ex. Överkropp" />
-          </div>
-          <div style="margin-bottom: 14px;">
-            <label style="display:block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Fullständig rubrik på passet</label>
-            <input type="text" id="renameDayTitleInput" class="text-input" placeholder="T.ex. Överkropp – Press & Rygg" />
-          </div>
-          <button type="button" class="btn-primary" id="saveRenameDayBtn" style="min-height: 46px;">Spara namn</button>
+    <div class="modal-sheet">
+      <div class="card-header-row">
+        <h2 class="section-title">Döp om passdag</h2>
+        <button type="button" class="mini-btn" data-close-modal="renameDayModal">Stäng</button>
+      </div>
+      <div style="margin-bottom: 10px;">
+        <label style="display:block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Kortnamn i flik (t.ex. Överkropp / Pass 1)</label>
+        <input type="text" id="renameDayShortInput" class="text-input" placeholder="T.ex. Överkropp" />
+      </div>
+      <div style="margin-bottom: 14px;">
+        <label style="display:block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Fullständig rubrik på passet</label>
+        <input type="text" id="renameDayTitleInput" class="text-input" placeholder="T.ex. Överkropp – Press & Rygg" />
+      </div>
+      <button type="button" class="btn-primary" id="saveRenameDayBtn" style="min-height: 46px;">Spara namn</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 11: LOGGA NYTT PASS I EFTERHAND FRÅN KALENDERN
+       ======================================================================== -->
+  <div id="logPastModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="card-header-row">
+        <div>
+          <span class="badge badge-emerald">Efterregistrering</span>
+          <h2 class="section-title" style="margin-top: 4px;">Logga pass i kalendern</h2>
+        </div>
+        <button type="button" class="mini-btn" data-close-modal="logPastModal">Stäng</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap: 8px; margin-bottom: 10px;">
+        <div>
+          <label style="display:block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Passtitel</label>
+          <input type="text" id="logPastTitleInput" class="text-input" placeholder="T.ex. Pass A – Knäböj & Bänk" />
+        </div>
+        <div>
+          <label style="display:block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Datum</label>
+          <input type="date" id="logPastDateInput" class="text-input" />
         </div>
       </div>
 
+      <div style="display:grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin-bottom: 12px;">
+        <div>
+          <label style="display:block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Tid (minuter)</label>
+          <input type="number" id="logPastDurationInput" class="text-input" min="5" max="300" value="45" />
+        </div>
+        <div>
+          <label style="display:block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Kommentar (valfritt)</label>
+          <input type="text" id="logPastCommentInput" class="text-input" placeholder="T.ex. Bra tryck, tungt i sista set..." />
+        </div>
+      </div>
+
+      <div id="logPastExercisesList" style="max-height: 36dvh; overflow-y: auto; margin-bottom: 10px;"></div>
+
+      <div style="background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 10px; margin-bottom: 12px;">
+        <div style="font-size: 0.74rem; font-weight: 800; color: var(--amber-text); margin-bottom: 6px; text-transform: uppercase;">
+          Lägg till övning efter kategori
+        </div>
+        <input type="text" id="logPastSearchInput" class="text-input" placeholder="Sök övning..." style="height: 38px; font-size: 0.84rem; margin-bottom: 6px;" />
+        <div id="logPastCategoryPills" style="display:flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px;"></div>
+        <div id="logPastLibraryList" style="max-height: 145px; overflow-y: auto;"></div>
+      </div>
+
+      <button type="button" class="btn-primary" id="saveLogPastBtn" style="min-height: 48px;">Spara pass &amp; uppdatera progression</button>
+    </div>
+  </div>
+
   <!-- ========================================================================
-       FIREBASE SDK (Auth + Firestore)
+       FIREBASE AUTH + FIRESTORE MOLNSYNK & ADMIN-SPÅRNING
        ======================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -1738,429 +1788,330 @@
       signInWithRedirect,
       getRedirectResult,
       signInWithCustomToken,
+      signInAnonymously,
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore,
       doc,
+      getDoc,
       setDoc,
       getDocs,
-      collection,
-      onSnapshot
+      collection
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const ADMIN_EMAIL = "filip.sancho.eriksson@gmail.com";
+    const appId = typeof __app_id !== "undefined" ? __app_id : "styrkeloggen-2-0";
 
-    const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyBoEN3iUAbzGZd0hJ-CqAQ16uzzB-1z7TM",
-      authDomain: "styrkeloggen-6214a.firebaseapp.com",
-      projectId: "styrkeloggen-6214a",
-      storageBucket: "styrkeloggen-6214a.firebasestorage.app",
-      messagingSenderId: "728677227307",
-      appId: "1:728677227307:web:52a16c63c504f43017436e",
-      measurementId: "G-ZTSQ2SKDE9"
-    };
-
-    const firebaseConfig =
-      typeof __firebase_config !== "undefined"
-        ? JSON.parse(__firebase_config)
-        : DEFAULT_FIREBASE_CONFIG;
-
-    const appId = typeof __app_id !== "undefined" ? __app_id : "styrkeloggen-6214a";
-
-    const fbApp = initializeApp(firebaseConfig);
-    const fbAuth = getAuth(fbApp);
-    const fbDb = getFirestore(fbApp);
-    const googleProvider = new GoogleAuthProvider();
-    googleProvider.setCustomParameters({ prompt: "select_account" });
-
-    let currentFbUser = null;
-    let unsubscribeUserDoc = null;
-    let isApplyingCloudUpdate = false;
-    let lastSyncedPayloadHash = "";
-    let cloudSyncDebounce = null;
-    let cloudSyncTimeout = null;
-
-    function getUserDataDocRef(uid) {
-      return doc(fbDb, "artifacts", appId, "users", uid, "appData", "profile");
-    }
-
-    function getPublicUserSummaryRef(uid) {
-      return doc(fbDb, "artifacts", appId, "public", "data", "userStats", uid);
-    }
-
-    function buildCloudDocumentPayload(payloadObj) {
-      return {
-        onboardingDone: Boolean(payloadObj.onboardingDone),
-        programJson: JSON.stringify(payloadObj.program),
-        historyJson: JSON.stringify(payloadObj.history || []),
-        selectedLobbyDayIdx: Number(payloadObj.selectedLobbyDayIdx) || 0,
-        sessionDurationMode: payloadObj.sessionDurationMode || "full",
-        userEmail: currentFbUser?.email || "",
-        userDisplayName: currentFbUser?.displayName || "",
-        updatedAt: Date.now()
-      };
-    }
-
-    function buildPublicSummaryPayload(payloadObj) {
-      const hist = Array.isArray(payloadObj.history) ? payloadObj.history : [];
-      let totalVolumeKg = 0;
-      let lastWorkoutDate = "";
-      hist.forEach((s) => {
-        if (s.date && s.date > lastWorkoutDate) lastWorkoutDate = s.date;
-        (s.exercises || []).forEach((ex) => {
-          if (ex.unit === "sek") return;
-          (ex.sets || []).forEach((set) => {
-            totalVolumeKg += (Number(set.weight) || 0) * (Number(set.reps) || 0);
-          });
-        });
-      });
-      return {
-        uid: currentFbUser?.uid || "",
-        email: currentFbUser?.email || "",
-        displayName: currentFbUser?.displayName || "Användare",
-        programName: payloadObj.program?.name || "Standardschema",
-        workoutCount: hist.length,
-        lastWorkoutDate,
-        totalVolumeKg: Math.round(totalVolumeKg),
-        updatedAt: Date.now()
-      };
-    }
-
-    function computeContentHash(docPayload) {
-      return `${docPayload.onboardingDone}|${docPayload.selectedLobbyDayIdx}|${docPayload.sessionDurationMode}|${docPayload.programJson}|${docPayload.historyJson}`;
-    }
-
-    async function flushStateToCloud(payloadObj, force = false) {
-      if (!currentFbUser || currentFbUser.isAnonymous || isApplyingCloudUpdate) return;
-      const badge = document.getElementById("cloudSyncBadge");
-      const docPayload = buildCloudDocumentPayload(payloadObj);
-      const nextHash = computeContentHash(docPayload);
-
-      if (!force && nextHash === lastSyncedPayloadHash) {
-        if (badge && badge.textContent === "Synkar...") badge.textContent = "Synkad ✓";
-        return;
+    let firebaseConfig = null;
+    try {
+      if (typeof __firebase_config !== "undefined" && __firebase_config) {
+        firebaseConfig = JSON.parse(__firebase_config);
       }
-
-      clearTimeout(cloudSyncTimeout);
-      if (badge) badge.textContent = "Synkar...";
-
-      cloudSyncTimeout = setTimeout(() => {
-        const b = document.getElementById("cloudSyncBadge");
-        if (b && b.textContent === "Synkar...") b.textContent = "Synkad lokalt";
-      }, 6000);
-
-      try {
-        await setDoc(getUserDataDocRef(currentFbUser.uid), docPayload, { merge: true });
-        try {
-          await setDoc(getPublicUserSummaryRef(currentFbUser.uid), buildPublicSummaryPayload(payloadObj), { merge: true });
-        } catch (_) {}
-        clearTimeout(cloudSyncTimeout);
-        lastSyncedPayloadHash = nextHash;
-        if (badge) badge.textContent = "Synkad ✓";
-      } catch (err) {
-        clearTimeout(cloudSyncTimeout);
-        console.error("Fel vid molnsynk:", err);
-        const code = (err && err.code) || "";
-        if (badge) {
-          badge.textContent = code === "permission-denied" ? "Nekad (Rules)" : "Synkfel";
-        }
-        if (code === "permission-denied" && window.StyrkeBridge) {
-          window.StyrkeBridge.toast("Firestore nekade skrivning – kontrollera Rules i Firebase.");
-        }
-      }
+    } catch (e) {
+      console.warn("Firebase-config kunde inte läsas:", e);
     }
 
-    function pushStateToCloud(payloadObj, immediate = false) {
-      if (!currentFbUser || currentFbUser.isAnonymous || isApplyingCloudUpdate) return;
-      clearTimeout(cloudSyncDebounce);
-      if (immediate) {
-        flushStateToCloud(payloadObj, true);
-      } else {
-        cloudSyncDebounce = setTimeout(() => flushStateToCloud(payloadObj, false), 450);
-      }
-    }
-
-    function isCurrentUserAdmin(user) {
-      return Boolean(user && !user.isAnonymous && (user.email || "").toLowerCase() === ADMIN_EMAIL);
-    }
+    let app = null;
+    let auth = null;
+    let db = null;
+    let currentUser = null;
 
     function updateAccountUI(user) {
-      const authDot = document.getElementById("settingsAuthDot");
       const badge = document.getElementById("cloudSyncBadge");
       const signedOutBox = document.getElementById("accountSignedOutBox");
       const signedInBox = document.getElementById("accountSignedInBox");
+      const nameEl = document.getElementById("accountUserName");
+      const emailEl = document.getElementById("accountUserEmail");
+      const idEl = document.getElementById("accountUserId");
       const adminBtn = document.getElementById("openAdminBtn");
+      const authDot = document.getElementById("settingsAuthDot");
 
-      if (adminBtn) {
-        adminBtn.style.display = isCurrentUserAdmin(user) ? "flex" : "none";
-      }
+      if (!badge || !signedOutBox || !signedInBox) return;
 
-      if (user && !user.isAnonymous) {
-        if (authDot) authDot.style.display = "block";
-        if (badge) badge.textContent = "Synkad ✓";
-        if (signedOutBox) signedOutBox.style.display = "none";
-        if (signedInBox) signedInBox.style.display = "block";
-        const nameEl = document.getElementById("accountUserName");
-        const emailEl = document.getElementById("accountUserEmail");
-        const uidEl = document.getElementById("accountUserId");
-        if (nameEl) nameEl.textContent = user.displayName || "Google-användare";
+      const isGoogleUser = user && !user.isAnonymous && Boolean(user.email);
+
+      if (isGoogleUser) {
+        badge.textContent = "Synkad med Google ✓";
+        signedOutBox.style.display = "none";
+        signedInBox.style.display = "block";
+        if (nameEl) nameEl.textContent = user.displayName || "Inloggad användare";
         if (emailEl) emailEl.textContent = user.email || "";
-        if (uidEl) uidEl.textContent = user.uid;
-      } else {
-        if (authDot) authDot.style.display = "none";
-        if (badge) badge.textContent = "Ej inloggad";
-        if (signedOutBox) signedOutBox.style.display = "block";
-        if (signedInBox) signedInBox.style.display = "none";
-      }
-    }
-
-    function attachUserSnapshot(user) {
-      if (unsubscribeUserDoc) {
-        unsubscribeUserDoc();
-        unsubscribeUserDoc = null;
-      }
-      if (!user || user.isAnonymous) return;
-
-      const ref = getUserDataDocRef(user.uid);
-      unsubscribeUserDoc = onSnapshot(
-        ref,
-        (snap) => {
-          if (!snap.exists()) {
-            if (window.StyrkeBridge && typeof window.StyrkeBridge.getLocalPayload === "function") {
-              pushStateToCloud(window.StyrkeBridge.getLocalPayload(), true);
-            }
-            return;
-          }
-          const data = snap.data();
-          if (data && window.StyrkeBridge && typeof window.StyrkeBridge.applyCloudPayload === "function") {
-            const incomingHash = `${Boolean(data.onboardingDone)}|${Number(data.selectedLobbyDayIdx) || 0}|${data.sessionDurationMode || "full"}|${data.programJson || ""}|${data.historyJson || "[]"}`;
-            if (incomingHash === lastSyncedPayloadHash) {
-              const badge = document.getElementById("cloudSyncBadge");
-              if (badge) badge.textContent = "Synkad ✓";
-              return;
-            }
-            lastSyncedPayloadHash = incomingHash;
-            isApplyingCloudUpdate = true;
-            try {
-              window.StyrkeBridge.applyCloudPayload({
-                onboardingDone: data.onboardingDone,
-                program: data.programJson ? JSON.parse(data.programJson) : null,
-                history: data.historyJson ? JSON.parse(data.historyJson) : [],
-                selectedLobbyDayIdx: data.selectedLobbyDayIdx,
-                sessionDurationMode: data.sessionDurationMode
-              });
-            } finally {
-              isApplyingCloudUpdate = false;
-            }
-            const badge = document.getElementById("cloudSyncBadge");
-            if (badge) badge.textContent = "Synkad ✓";
-          }
-        },
-        (err) => {
-          console.error("Snapshot-fel:", err);
-          const badge = document.getElementById("cloudSyncBadge");
-          if (badge) badge.textContent = "Läsfel";
+        if (idEl) idEl.textContent = user.uid;
+        if (authDot) authDot.style.display = "block";
+        if (adminBtn) {
+          adminBtn.style.display =
+            (user.email || "").toLowerCase() === ADMIN_EMAIL ? "flex" : "none";
         }
-      );
+      } else {
+        badge.textContent = firebaseConfig ? "Lokal lagring" : "Endast lokalt";
+        signedOutBox.style.display = "block";
+        signedInBox.style.display = "none";
+        if (adminBtn) adminBtn.style.display = "none";
+        if (authDot) authDot.style.display = "none";
+      }
     }
 
-    async function fetchAdminOverview() {
-      if (!isCurrentUserAdmin(currentFbUser)) return [];
-      const statusEl = document.getElementById("adminStatusMsg");
-      if (statusEl) statusEl.textContent = "Hämtar användardata från molnet...";
+    async function loadUserFromCloud(user) {
+      if (!db || !user || user.isAnonymous) return;
+      try {
+        const userDocRef = doc(db, "artifacts", appId, "users", user.uid, "appState", "main");
+        const snap = await getDoc(userDocRef);
+        if (snap.exists() && typeof window.applyCloudAppState === "function") {
+          window.applyCloudAppState(snap.data());
+        } else if (typeof window.getSerializableAppState === "function") {
+          await saveUserToCloud(window.getSerializableAppState(), false);
+        }
+      } catch (err) {
+        console.warn("Kunde inte hämta molndata:", err);
+      }
+    }
 
-      const snap = await getDocs(collection(fbDb, "artifacts", appId, "public", "data", "userStats"));
-      const users = [];
-      snap.forEach((docSnap) => {
-        users.push({ id: docSnap.id, ...docSnap.data() });
-      });
-      users.sort((a, b) => (b.workoutCount || 0) - (a.workoutCount || 0));
-      return users;
+    async function saveUserToCloud(payload, notifyUser = false) {
+      if (!db || !currentUser || currentUser.isAnonymous || !currentUser.email) return;
+      try {
+        const userDocRef = doc(db, "artifacts", appId, "users", currentUser.uid, "appState", "main");
+        await setDoc(
+          userDocRef,
+          {
+            ...payload,
+            updatedAt: new Date().toISOString()
+          },
+          { merge: true }
+        );
+
+        const historyArr = Array.isArray(payload.history) ? payload.history : [];
+        let totalVolumeKg = 0;
+        let lastWorkoutDate = "";
+        historyArr.forEach((s) => {
+          if (s.date && s.date > lastWorkoutDate) lastWorkoutDate = s.date;
+          (s.exercises || []).forEach((ex) => {
+            if (ex.unit === "sek") return;
+            (ex.sets || []).forEach((set) => {
+              totalVolumeKg += (Number(set.weight) || 0) * (Number(set.reps) || 0);
+            });
+          });
+        });
+
+        const publicStatsRef = doc(db, "artifacts", appId, "public", "data", "userStats", currentUser.uid);
+        await setDoc(
+          publicStatsRef,
+          {
+            uid: currentUser.uid,
+            email: currentUser.email,
+            displayName: currentUser.displayName || "Användare",
+            workoutCount: historyArr.length,
+            totalVolumeKg: Math.round(totalVolumeKg),
+            lastWorkoutDate,
+            programName: payload.program?.name || "",
+            lastActiveAt: new Date().toISOString()
+          },
+          { merge: true }
+        );
+
+        if (notifyUser && typeof window.showAppToast === "function") {
+          window.showAppToast("Synkat med molnet!");
+        }
+      } catch (err) {
+        console.warn("Kunde inte spara till molnet:", err);
+      }
+    }
+
+    async function fetchAdminUsersList() {
+      if (!db || !currentUser || (currentUser.email || "").toLowerCase() !== ADMIN_EMAIL) {
+        return [];
+      }
+      const colRef = collection(db, "artifacts", appId, "public", "data", "userStats");
+      const snap = await getDocs(colRef);
+      const list = [];
+      snap.forEach((d) => list.push(d.data()));
+      list.sort((a, b) => (b.workoutCount || 0) - (a.workoutCount || 0));
+      return list;
     }
 
     window.FirebaseSync = {
-      saveToCloud: (payloadObj, immediate = false) => pushStateToCloud(payloadObj, immediate),
-      isAdmin: () => isCurrentUserAdmin(currentFbUser),
-      loadAdminUsers: () => fetchAdminOverview(),
+      isAvailable: () => Boolean(auth && db),
+      isAdmin: () => Boolean(currentUser && (currentUser.email || "").toLowerCase() === ADMIN_EMAIL),
+      saveToCloud: saveUserToCloud,
+      loadAdminUsers: fetchAdminUsersList,
       signInWithGoogle: async () => {
+        if (!auth) {
+          if (typeof window.showAppToast === "function") {
+            window.showAppToast("Molnsynk är inte konfigurerat i denna miljö.");
+          }
+          return;
+        }
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
         try {
-          await signInWithPopup(fbAuth, googleProvider);
-          if (window.StyrkeBridge) window.StyrkeBridge.toast("Inloggad med Google!");
+          await signInWithPopup(auth, provider);
+          if (typeof window.showAppToast === "function") {
+            window.showAppToast("Inloggad med Google!");
+          }
         } catch (err) {
-          const code = (err && err.code) || "";
-          if (
-            code === "auth/popup-blocked" ||
-            code === "auth/popup-closed-by-user" ||
-            code === "auth/operation-not-supported-in-this-environment" ||
-            code === "auth/cancelled-popup-request"
-          ) {
-            try {
-              if (window.StyrkeBridge) window.StyrkeBridge.toast("Öppnar Google-inloggning...");
-              await signInWithRedirect(fbAuth, googleProvider);
-            } catch (redErr) {
-              console.error("Redirect-inloggning misslyckades:", redErr);
-              if (window.StyrkeBridge) window.StyrkeBridge.toast("Kunde inte logga in med Google.");
-            }
+          if (err && (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment")) {
+            await signInWithRedirect(auth, provider);
           } else {
-            console.error("Google-inloggning misslyckades:", err);
-            if (window.StyrkeBridge) {
-              window.StyrkeBridge.toast(code ? `Kunde inte logga in (${code})` : "Kunde inte logga in med Google.");
+            console.warn("Google-inloggning avbröts eller misslyckades:", err);
+            if (typeof window.showAppToast === "function") {
+              window.showAppToast("Inloggningen kunde inte slutföras.");
             }
           }
         }
       },
       signOutUser: async () => {
+        if (!auth) return;
         try {
-          if (unsubscribeUserDoc) {
-            unsubscribeUserDoc();
-            unsubscribeUserDoc = null;
+          await signOut(auth);
+          if (typeof window.showAppToast === "function") {
+            window.showAppToast("Du är nu utloggad.");
           }
-          lastSyncedPayloadHash = "";
-          await signOut(fbAuth);
-          if (window.StyrkeBridge) window.StyrkeBridge.toast("Utloggad.");
         } catch (err) {
-          console.error("Utloggning misslyckades:", err);
-          if (window.StyrkeBridge) window.StyrkeBridge.toast("Kunde inte logga ut.");
+          console.warn("Utloggning misslyckades:", err);
         }
       }
     };
 
-    // Initiera Auth-flöde
-    (async () => {
+    if (firebaseConfig) {
       try {
-        const res = await getRedirectResult(fbAuth);
-        if (res && res.user && !res.user.isAnonymous && window.StyrkeBridge) {
-          window.StyrkeBridge.toast("Inloggad med Google!");
-        }
-      } catch (redErr) {
-        console.error("getRedirectResult fel:", redErr);
-        if (redErr && redErr.code && window.StyrkeBridge) {
-          window.StyrkeBridge.toast(`Inloggningsfel: ${redErr.code}`);
-        }
-      }
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
 
-      if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-        try {
-          await signInWithCustomToken(fbAuth, __initial_auth_token);
-        } catch (_) {}
-      }
+        getRedirectResult(auth).catch(() => {});
 
-      onAuthStateChanged(fbAuth, (user) => {
-        currentFbUser = user;
-        updateAccountUI(user);
-        attachUserSnapshot(user);
-      });
-    })();
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          signInWithCustomToken(auth, __initial_auth_token).catch(() => signInAnonymously(auth).catch(() => {}));
+        } else {
+          signInAnonymously(auth).catch(() => {});
+        }
+
+        onAuthStateChanged(auth, async (user) => {
+          currentUser = user;
+          updateAccountUI(user);
+          if (user && !user.isAnonymous && user.email) {
+            await loadUserFromCloud(user);
+          }
+        });
+      } catch (initErr) {
+        console.warn("Kunde inte initiera Firebase:", initErr);
+        updateAccountUI(null);
+      }
+    } else {
+      updateAccountUI(null);
+    }
   </script>
 
+  <!-- ========================================================================
+       APPLIKATIONSLOGIK (Komplett, fristående JavaScript)
+       ======================================================================== -->
   <script>
     (function () {
       "use strict";
 
       /* ======================================================================
-         1. ÖVNINGSBIBLIOTEK & SYSKONÖVNINGAR (För smarta byten)
+         1. ÖVNINGSBIBLIOTEK & ALTERNATIV (84 övningar inkl. HYROX)
          ====================================================================== */
       const EXERCISE_LIBRARY = [
-        // Ben (16 st)
-        { id: "squat", name: "Knäböj", cat: "Ben", defaultWeight: 70, unit: "reps", alternatives: ["front_squat", "leg_press", "hack_squat"], tip: "Huvudövning för benstyrka. Spänn bålen 360° före varje repetition och spara 1–2 reps i tanken." },
-        { id: "front_squat", name: "Frontböj (Front Squat)", cat: "Ben", defaultWeight: 55, unit: "reps", alternatives: ["squat", "hack_squat", "goblet_squat"], tip: "Håll armbågarna högt och överkroppen upprätt för extra fokus på framsida lår och bål." },
-        { id: "leg_press", name: "Benpress", cat: "Ben", defaultWeight: 120, unit: "reps", alternatives: ["squat", "hack_squat", "single_leg_press"], tip: "Placera fötterna axelbrett och håll ländryggen stadigt pressad mot dynan." },
-        { id: "single_leg_press", name: "Benpress med ett ben", cat: "Ben", defaultWeight: 60, unit: "reps", alternatives: ["leg_press", "bulgarian_split", "lunges"], tip: "Jämnar ut styrkeskillnader mellan höger och vänster ben." },
-        { id: "hack_squat", name: "Hack squat / Pendulum", cat: "Ben", defaultWeight: 80, unit: "reps", alternatives: ["squat", "leg_press", "front_squat"], tip: "Avlastar ländryggen och ger stabilt fokus på framsida lår." },
-        { id: "goblet_squat", name: "Goblet squat (hantel/kettlebell)", cat: "Ben", defaultWeight: 24, unit: "reps", alternatives: ["squat", "front_squat", "leg_press"], tip: "Håll vikten tätt mot bröstet och håll överkroppen upprätt." },
-        { id: "bulgarian_split", name: "Bulgariska utfall (Bulgarian Split Squat)", cat: "Ben", defaultWeight: 16, unit: "reps", alternatives: ["lunges", "single_leg_press", "leg_press"], tip: "Bakre foten på bänk, kontrollerad sänkning och starkt frånskjut genom främre hälen." },
-        { id: "lunges", name: "Utfall med hantlar", cat: "Ben", defaultWeight: 16, unit: "reps", alternatives: ["bulgarian_split", "leg_press", "squat"], tip: "Ta ett kontrollerat steg och tryck ifrån med främre hälen." },
-        { id: "leg_ext", name: "Benspark (maskin)", cat: "Ben", defaultWeight: 45, unit: "reps", alternatives: ["leg_press", "hack_squat", "lunges"], tip: "Kontrollerad rörelse med kort paus i toppläget." },
-        { id: "hip_thrust", name: "Höftlyft / Lårcurl", cat: "Ben", defaultWeight: 70, unit: "reps", alternatives: ["barbell_hip_thrust", "seated_leg_curl", "rdl"], tip: "Stärker säte och baksida lår utan att belasta ländryggen." },
-        { id: "barbell_hip_thrust", name: "Höftlyft med skivstång (Barbell Hip Thrust)", cat: "Ben", defaultWeight: 90, unit: "reps", alternatives: ["hip_thrust", "rdl", "lying_leg_curl"], tip: "Skulderbladen mot bänk, blicken framåt och full höftsträckning i toppen." },
-        { id: "leg_curl", name: "Lårcurl (sittande/liggande)", cat: "Ben", defaultWeight: 40, unit: "reps", alternatives: ["seated_leg_curl", "lying_leg_curl", "rdl"], tip: "Håll höften stilla mot dynan och bromsa vikten på tillbakavägen." },
-        { id: "seated_leg_curl", name: "Sittande lårcurl", cat: "Ben", defaultWeight: 45, unit: "reps", alternatives: ["lying_leg_curl", "leg_curl", "rdl"], tip: "Ger maximal sträckning på baksida lår i startläget." },
-        { id: "lying_leg_curl", name: "Liggande lårcurl", cat: "Ben", defaultWeight: 35, unit: "reps", alternatives: ["seated_leg_curl", "leg_curl", "rdl"], tip: "Pressa höften lätt ner i dynan så att ländryggen inte tar över." },
-        { id: "hip_abductor", name: "Abduktor / Adduktor i maskin (In- & utsida lår)", cat: "Ben", defaultWeight: 45, unit: "reps", alternatives: ["bulgarian_split", "hip_thrust", "lunges"], tip: "Kontrollerad rörelse i fullt rörelseutslag för höftstabilitet och säte." },
-        { id: "calf_raise", name: "Vadpress (stående eller i benpress)", cat: "Ben", defaultWeight: 60, unit: "reps", alternatives: ["seated_calf_raise", "leg_press"], tip: "Kort paus i bottenläget och full sträckning i toppen utan att studsa." },
-        { id: "seated_calf_raise", name: "Sittande vadpress", cat: "Ben", defaultWeight: 35, unit: "reps", alternatives: ["calf_raise", "leg_press"], tip: "Tränar djupt liggande vadmuskulatur (soleus) med böjt knä." },
+        // BEN (17)
+        { id: "squat", name: "Knäböj", cat: "Ben", defaultWeight: 60, unit: "reps", alternatives: ["front_squat", "leg_press", "hack_squat", "goblet_squat"], tip: "Håll bröstet stolt, spänn bålen före varje repetition och pressa knäna lätt utåt i linje med tårna." },
+        { id: "front_squat", name: "Frontböj (Front Squat)", cat: "Ben", defaultWeight: 50, unit: "reps", alternatives: ["squat", "goblet_squat", "hack_squat"], tip: "Håll armbågarna högt så stången vilar på främre axlarna och överkroppen hålls upprätt." },
+        { id: "leg_press", name: "Benpress", cat: "Ben", defaultWeight: 100, unit: "reps", alternatives: ["single_leg_press", "squat", "hack_squat"], tip: "Placera fötterna axelbrett och sänk kontrollerat utan att svanken lyfter från dynan." },
+        { id: "single_leg_press", name: "Benpress med ett ben", cat: "Ben", defaultWeight: 50, unit: "reps", alternatives: ["leg_press", "bulgarian_split", "lunges"], tip: "Kontrollera knäspårningen rakt över tårna och håll höften stabil mot sätet." },
+        { id: "hack_squat", name: "Hack squat / Pendulum", cat: "Ben", defaultWeight: 60, unit: "reps", alternatives: ["squat", "leg_press", "front_squat"], tip: "Håll ryggen stadigt mot dynan och pressa genom hela foten." },
+        { id: "goblet_squat", name: "Goblet squat (hantel/kettlebell)", cat: "Ben", defaultWeight: 20, unit: "reps", alternatives: ["squat", "front_squat", "lunges"], tip: "Håll vikten tätt mot bröstet och armbågarna pekande nedåt för upprätt hållning." },
+        { id: "bulgarian_split", name: "Bulgariska utfall (Bulgarian Split Squat)", cat: "Ben", defaultWeight: 14, unit: "reps", alternatives: ["lunges", "single_leg_press", "goblet_squat"], tip: "Luta överkroppen lätt framåt för mer säte, eller håll mer upprätt för mer framsida lår." },
+        { id: "lunges", name: "Utfall med hantlar", cat: "Ben", defaultWeight: 14, unit: "reps", alternatives: ["bulgarian_split", "goblet_squat", "leg_press"], tip: "Ta ett lagom långt kliv och låt bakre knät nudda lätt mot golvet i botten." },
+        { id: "leg_ext", name: "Benspark (maskin)", cat: "Ben", defaultWeight: 40, unit: "reps", alternatives: ["squat", "leg_press", "goblet_squat"], tip: "Pausa en halv sekund i toppläget och sänk kontrollerat." },
+        { id: "hip_thrust", name: "Höftlyft / Lårcurl", cat: "Ben", defaultWeight: 50, unit: "reps", alternatives: ["barbell_hip_thrust", "leg_curl", "rdl"], tip: "Fokusera på att spänna sätet i toppläget utan att översträcka ländryggen." },
+        { id: "barbell_hip_thrust", name: "Höftlyft med skivstång (Hip Thrust)", cat: "Ben", defaultWeight: 70, unit: "reps", alternatives: ["hip_thrust", "rdl", "seated_leg_curl"], tip: "Håll hakan lätt mot bröstet och pressa genom hälarna tills höften är helt utsträckt." },
+        { id: "leg_curl", name: "Lårcurl (sittande/liggande)", cat: "Ben", defaultWeight: 35, unit: "reps", alternatives: ["seated_leg_curl", "lying_leg_curl", "rdl"], tip: "Håll höften stilla mot dynan och bromsa vikten tillbaka." },
+        { id: "seated_leg_curl", name: "Sittande lårcurl", cat: "Ben", defaultWeight: 40, unit: "reps", alternatives: ["lying_leg_curl", "leg_curl", "rdl"], tip: "Lås lårkudden stadigt och dra hälarna så långt bak under sätet som möjligt." },
+        { id: "lying_leg_curl", name: "Liggande lårcurl", cat: "Ben", defaultWeight: 30, unit: "reps", alternatives: ["seated_leg_curl", "leg_curl", "rdl"], tip: "Pressa höftbenen lätt ner i bänken så inte ländryggen tar över." },
+        { id: "abductor_adductor", name: "Abduktor / Adduktor i maskin", cat: "Ben", defaultWeight: 45, unit: "reps", alternatives: ["bulgarian_split", "hip_thrust"], tip: "Jobba med lugn kontroll i hela rörelsebanan utan att rycka." },
+        { id: "calf_raise", name: "Vadpress (stående eller i benpress)", cat: "Ben", defaultWeight: 50, unit: "reps", alternatives: ["seated_calf_raise", "leg_press"], tip: "Pausa 1 sekund i nederläget så hälsenan inte studsar upp vikten." },
+        { id: "seated_calf_raise", name: "Sittande vadpress", cat: "Ben", defaultWeight: 35, unit: "reps", alternatives: ["calf_raise"], tip: "Full sträckning i botten och maximal kontraktion upp på stortån i toppen." },
 
-        // Rygg (14 st)
-        { id: "deadlift", name: "Marklyft", cat: "Rygg", defaultWeight: 110, unit: "reps", alternatives: ["trap_bar", "rdl", "barbell_hip_thrust"], tip: "Stång över mitten av foten, 360° båltryck, tryck golvet ifrån dig innan höften reser sig." },
-        { id: "rdl", name: "Rumänska marklyft", cat: "Rygg", defaultWeight: 80, unit: "reps", alternatives: ["deadlift", "seated_leg_curl", "barbell_hip_thrust"], tip: "Fäll i höften med lätt böjda knän och håll stången nära låren." },
-        { id: "trap_bar", name: "Trap bar-marklyft", cat: "Rygg", defaultWeight: 115, unit: "reps", alternatives: ["deadlift", "rdl", "leg_press"], tip: "Mer upprätt överkropp som avlastar ländryggen jämfört med rak stång." },
-        { id: "seated_row", name: "Sittande kabelrodd", cat: "Rygg", defaultWeight: 50, unit: "reps", alternatives: ["machine_row", "tbar_row", "db_row"], tip: "Håll bröstet högt och dra handtaget mot nedre delen av bröstkorgen." },
-        { id: "machine_row", name: "Maskinrodd (sittande / bröststödd)", cat: "Rygg", defaultWeight: 55, unit: "reps", alternatives: ["seated_row", "tbar_row", "db_row"], tip: "Bröststödet avlastar ländryggen så att du kan fokusera helt på ryggmusklerna." },
-        { id: "tbar_row", name: "T-bar rodd (med bröststöd eller stång)", cat: "Rygg", defaultWeight: 45, unit: "reps", alternatives: ["machine_row", "seated_row", "barbell_row"], tip: "Tung roddövning för tjocklek i mellersta ryggen och lats." },
-        { id: "db_row", name: "Enarms hantelrodd", cat: "Rygg", defaultWeight: 26, unit: "reps", alternatives: ["seated_row", "machine_row", "barbell_row"], tip: "Stöd ena handen mot en bänk för stabilitet och dra armbågen bakåt mot höften." },
-        { id: "barbell_row", name: "Skivstångsrodd", cat: "Rygg", defaultWeight: 55, unit: "reps", alternatives: ["tbar_row", "seated_row", "db_row"], tip: "Fäll fram överkroppen med rak rygg, spänn bålen och dra stången mot nedre delen av bröstet." },
-        { id: "lat_pulldown", name: "Latsdrag / Chins", cat: "Rygg", defaultWeight: 60, unit: "reps", alternatives: ["wide_lat_pulldown", "close_lat_pulldown", "assisted_chins"], tip: "Dra armbågarna ner mot höfterna och brösta upp i toppläget." },
-        { id: "wide_lat_pulldown", name: "Latsdrag med brett grepp", cat: "Rygg", defaultWeight: 55, unit: "reps", alternatives: ["lat_pulldown", "close_lat_pulldown", "assisted_chins"], tip: "Fokus på övre lats och ryggbredd – undvik att gunga bakåt." },
-        { id: "close_lat_pulldown", name: "Latsdrag med smalt / neutralt grepp", cat: "Rygg", defaultWeight: 60, unit: "reps", alternatives: ["lat_pulldown", "assisted_chins", "seated_row"], tip: "Ger långt rörelseutslag och stark kontakt i nedre delen av latsen." },
-        { id: "assisted_chins", name: "Chins (med eller utan hjälp)", cat: "Rygg", defaultWeight: 0, unit: "reps", alternatives: ["lat_pulldown", "close_lat_pulldown", "wide_lat_pulldown"], tip: "Fullt sträck i botten och hakan över stången i toppen." },
-        { id: "straight_arm_pulldown", name: "Straight-arm pulldown (lats i kabel)", cat: "Rygg", defaultWeight: 22.5, unit: "reps", alternatives: ["lat_pulldown", "db_row"], tip: "Isolerar latsen med nästan raka armar – pressa stången/repet ner mot låren." },
-        { id: "hyperextensions", name: "Ryggresningar (Hyperextensions)", cat: "Rygg", defaultWeight: 10, unit: "reps", alternatives: ["rdl", "barbell_hip_thrust"], tip: "Stärker ländrygg, säte och baksida lår med kontrollerad rörelse." },
+        // RYGG (14)
+        { id: "deadlift", name: "Marklyft", cat: "Rygg", defaultWeight: 90, unit: "reps", alternatives: ["trap_bar", "rdl", "back_ext"], tip: "Dra stången tätt längs smalbenen, lås skulderbladen och tryck golvet ifrån dig med benen." },
+        { id: "rdl", name: "Rumänska marklyft", cat: "Rygg", defaultWeight: 60, unit: "reps", alternatives: ["deadlift", "lying_leg_curl", "seated_leg_curl"], tip: "Skjut höften rakt bakåt med lätt böjda knän tills du känner sträck i baksida lår." },
+        { id: "trap_bar", name: "Trap bar-marklyft", cat: "Rygg", defaultWeight: 85, unit: "reps", alternatives: ["deadlift", "squat", "rdl"], tip: "Skonsammare för ländryggen – håll överkroppen mer upprätt och driv genom hela foten." },
+        { id: "seated_row", name: "Sittande kabelrodd", cat: "Rygg", defaultWeight: 45, unit: "reps", alternatives: ["machine_row", "tbar_row", "db_row"], tip: "Håll bröstet uppe och dra armbågarna bakåt längs sidorna utan att gunga med ryggen." },
+        { id: "machine_row", name: "Maskinrodd (bröststödd)", cat: "Rygg", defaultWeight: 45, unit: "reps", alternatives: ["seated_row", "tbar_row", "db_row"], tip: "Bröststödet avlastar ländryggen – kläm ihop skulderbladen i slutläget." },
+        { id: "tbar_row", name: "T-bar rodd", cat: "Rygg", defaultWeight: 40, unit: "reps", alternatives: ["seated_row", "machine_row", "barbell_row"], tip: "Håll neutral rygg och dra handtaget mot nedre delen av bröstet." },
+        { id: "db_row", name: "Enarms hantelrodd", cat: "Rygg", defaultWeight: 22, unit: "reps", alternatives: ["seated_row", "machine_row", "barbell_row"], tip: "Stöd ena handen på bänk och dra hanteln mot höften för maximalt lats-engagemang." },
+        { id: "barbell_row", name: "Skivstångsrodd", cat: "Rygg", defaultWeight: 50, unit: "reps", alternatives: ["seated_row", "tbar_row", "db_row"], tip: "Håll bålen spänd i ca 45 graders vinkel och dra stången mot naveln." },
+        { id: "lat_pulldown", name: "Latsdrag / Chins", cat: "Rygg", defaultWeight: 50, unit: "reps", alternatives: ["lat_pulldown_wide", "lat_pulldown_close", "pullups"], tip: "Sänk axlarna först och dra stången kontrollerat ner mot nyckelbenen." },
+        { id: "lat_pulldown_wide", name: "Latsdrag med brett grepp", cat: "Rygg", defaultWeight: 50, unit: "reps", alternatives: ["lat_pulldown_close", "lat_pulldown", "pullups"], tip: "Luta överkroppen ytterst lite bakåt och dra armbågarna rakt nedåt mot sidorna." },
+        { id: "lat_pulldown_close", name: "Latsdrag med smalt / neutralt grepp", cat: "Rygg", defaultWeight: 55, unit: "reps", alternatives: ["lat_pulldown_wide", "lat_pulldown", "pullups"], tip: "Dra handtaget ner mot övre bröstet och sträck ut latsen ordentligt i toppläget." },
+        { id: "pullups", name: "Chins (med eller utan hjälp)", cat: "Rygg", defaultWeight: 0, unit: "reps", alternatives: ["lat_pulldown_wide", "lat_pulldown_close"], tip: "Starta från dödhäng och dra hakan över stången med kontroll." },
+        { id: "straight_arm_pulldown", name: "Straight-arm pulldown (lats i kabel)", cat: "Rygg", defaultWeight: 25, unit: "reps", alternatives: ["lat_pulldown", "seated_row"], tip: "Håll armarna nästan raka och pressa stången/repet ner mot låren med latsen." },
+        { id: "back_ext", name: "Ryggresningar (Hyperextensions)", cat: "Rygg", defaultWeight: 10, unit: "reps", alternatives: ["rdl", "hip_thrust"], tip: "Rör dig från höften med rak rygg och spänn säte och ländrygg i horisontalläge." },
 
-        // Bröst (12 st)
-        { id: "bench", name: "Bänkpress", cat: "Bröst", defaultWeight: 65, unit: "reps", alternatives: ["db_bench", "chest_press_mach", "close_grip_bench"], tip: "Skulderbladen ihop och ner mot bänken. Kontrollerad sänkning till bröstet." },
-        { id: "db_bench", name: "Plan hantelpress", cat: "Bröst", defaultWeight: 26, unit: "reps", alternatives: ["bench", "chest_press_mach", "incline_db"], tip: "Vikt per hantel. Stabil kontroll i bottenläget." },
-        { id: "chest_press_mach", name: "Bröstpress i maskin", cat: "Bröst", defaultWeight: 55, unit: "reps", alternatives: ["bench", "db_bench", "incline_chest_mach"], tip: "Perfekt när bänkpressen är upptagen – tryck jämnt och kontrollerat." },
-        { id: "incline_db", name: "Lutande hantelpress", cat: "Bröst", defaultWeight: 24, unit: "reps", alternatives: ["incline_bench", "incline_chest_mach", "dips"], tip: "Ställ bänken på ca 30° lutning för övre bröst och axlar." },
-        { id: "incline_bench", name: "Lutande bänkpress", cat: "Bröst", defaultWeight: 55, unit: "reps", alternatives: ["incline_db", "incline_chest_mach", "bench"], tip: "Sänk stången mot övre delen av bröstet med armbågarna lätt vinklade." },
-        { id: "incline_chest_mach", name: "Lutande bröstpress i maskin", cat: "Bröst", defaultWeight: 45, unit: "reps", alternatives: ["incline_db", "incline_bench", "chest_press_mach"], tip: "Stabilt fokus på övre bröstmuskulaturen." },
-        { id: "close_grip_bench", name: "Smal bänkpress (Close-Grip Bench)", cat: "Bröst", defaultWeight: 55, unit: "reps", alternatives: ["bench", "dips", "skullcrushers"], tip: "Axelbrett grepp som belastar både bröst och triceps tungt." },
-        { id: "dips", name: "Dips", cat: "Bröst", defaultWeight: 0, unit: "reps", alternatives: ["incline_db", "close_grip_bench", "triceps_dips_mach"], tip: "Luta överkroppen lätt framåt för mer bröstkontakt." },
-        { id: "pushups", name: "Armhävningar (med eller utan vikt)", cat: "Bröst", defaultWeight: 0, unit: "reps", alternatives: ["db_bench", "chest_press_mach", "dips"], tip: "Spänd bål i rak linje och bröstet hela vägen ner mot golvet." },
-        { id: "pec_deck", name: "Pec Deck (bröstflyes i maskin)", cat: "Bröst", defaultWeight: 40, unit: "reps", alternatives: ["cable_flyes", "db_flyes"], tip: "Håll lätt böjda armbågar och pressa ihop armarna framför bröstet." },
-        { id: "cable_flyes", name: "Kabelflyes / Cable Crossover", cat: "Bröst", defaultWeight: 15, unit: "reps", alternatives: ["pec_deck", "db_flyes"], tip: "Konstant spänning i hela rörelsen – krama ihop bröstet i mitten." },
-        { id: "db_flyes", name: "Hantelflyes (plan/lutande)", cat: "Bröst", defaultWeight: 14, unit: "reps", alternatives: ["pec_deck", "cable_flyes"], tip: "Kontrollerad sträckning i botten utan att översträcka axelleden." },
+        // BRÖST (12)
+        { id: "bench", name: "Bänkpress", cat: "Bröst", defaultWeight: 60, unit: "reps", alternatives: ["db_bench", "chest_press_machine", "incline_bench"], tip: "Dra ihop skulderbladen ner i bänken, håll fötterna stadigt i golvet och sänk stången till nedre bröstet." },
+        { id: "db_bench", name: "Plan hantelpress", cat: "Bröst", defaultWeight: 22, unit: "reps", alternatives: ["bench", "chest_press_machine", "incline_db"], tip: "Ger större rörelseomfång – sänk hantlarna djupt och pressa upp i en lätt båge." },
+        { id: "chest_press_machine", name: "Bröstpress i maskin", cat: "Bröst", defaultWeight: 45, unit: "reps", alternatives: ["bench", "db_bench", "incline_chest_machine"], tip: "Säkert och stabilt val när du vill fokusera maximalt på bröstmuskeln." },
+        { id: "incline_db", name: "Lutande hantelpress", cat: "Bröst", defaultWeight: 20, unit: "reps", alternatives: ["incline_bench", "incline_chest_machine", "db_bench"], tip: "Ställ bänken på ca 30 grader för att träffa övre bröstet utan att framsida axlar tar över." },
+        { id: "incline_bench", name: "Lutande bänkpress", cat: "Bröst", defaultWeight: 50, unit: "reps", alternatives: ["incline_db", "incline_chest_machine", "bench"], tip: "Sänk stången mot övre delen av bröstet med armbågarna i ca 45 graders vinkel." },
+        { id: "incline_chest_machine", name: "Lutande bröstpress i maskin", cat: "Bröst", defaultWeight: 40, unit: "reps", alternatives: ["incline_db", "incline_bench", "chest_press_machine"], tip: "Ställ in sätet så handtagen ligger i höjd med övre bröstet." },
+        { id: "db_flyes", name: "Hantelflyes (plan / lutande)", cat: "Bröst", defaultWeight: 12, unit: "reps", alternatives: ["cable_flyes", "pec_deck"], tip: "Håll en lätt böjning i armbågarna och öppna upp tills bröstet sträcks ut behagligt." },
+        { id: "cable_flyes", name: "Kabelflyes / Cable Crossover", cat: "Bröst", defaultWeight: 15, unit: "reps", alternatives: ["pec_deck", "db_flyes"], tip: "Stå stabilt med ena foten fram och för händerna ihop framför bröstet med konstant motstånd." },
+        { id: "pec_deck", name: "Pec Deck (bröstflyes i maskin)", cat: "Bröst", defaultWeight: 35, unit: "reps", alternatives: ["cable_flyes", "db_flyes"], tip: "Håll axlarna sänkta mot ryggstödet och kläm ihop bröstet i mitten." },
+        { id: "close_grip_bench", name: "Smal bänkpress (Close-Grip Bench)", cat: "Bröst", defaultWeight: 50, unit: "reps", alternatives: ["bench", "dips", "skullcrushers"], tip: "Greppa axelbrett och håll armbågarna nära kroppen för både bröst och tung triceps." },
+        { id: "dips", name: "Dips", cat: "Bröst", defaultWeight: 0, unit: "reps", alternatives: ["close_grip_bench", "triceps_dips_machine", "incline_db"], tip: "Luta överkroppen lätt framåt för bröstfokus och gå ner till 90 grader i armbågen." },
+        { id: "pushups", name: "Armhävningar (med eller utan vikt)", cat: "Bröst", defaultWeight: 0, unit: "reps", alternatives: ["db_bench", "chest_press_machine"], tip: "Håll kroppen rak som en planka och nudda bröstet lätt mot golvet i varje rep." },
 
-        // Axlar (11 st)
-        { id: "ohp", name: "Militärpress / Hantelaxelpress", cat: "Axlar", defaultWeight: 35, unit: "reps", alternatives: ["db_shoulder_press", "mach_shoulder_press", "arnold_press"], tip: "Spänn säte och mage så att du inte svankar överdrivet." },
-        { id: "db_shoulder_press", name: "Sittande hantelaxelpress", cat: "Axlar", defaultWeight: 18, unit: "reps", alternatives: ["ohp", "mach_shoulder_press", "arnold_press"], tip: "Använd ryggstöd för stabilitet och pressa rakt upp." },
-        { id: "mach_shoulder_press", name: "Axelpress i maskin", cat: "Axlar", defaultWeight: 35, unit: "reps", alternatives: ["ohp", "db_shoulder_press", "arnold_press"], tip: "Smidigt alternativ som ger stabil rörelsebana." },
-        { id: "arnold_press", name: "Arnold press med hantlar", cat: "Axlar", defaultWeight: 14, unit: "reps", alternatives: ["db_shoulder_press", "ohp", "mach_shoulder_press"], tip: "Starta med handflatorna mot dig och rotera ut medan du pressar uppåt." },
-        { id: "lateral_raise", name: "Sidolyft med hantlar", cat: "Axlar", defaultWeight: 8, unit: "reps", alternatives: ["cable_lateral", "upright_row"], tip: "Superset-vänlig övning för mellersta axlar. Lyft ut åt sidorna utan att svinga." },
-        { id: "cable_lateral", name: "Sidolyft i kabel", cat: "Axlar", defaultWeight: 7.5, unit: "reps", alternatives: ["lateral_raise", "upright_row"], tip: "Ger jämnt motstånd genom hela lyftet." },
-        { id: "upright_row", name: "Upright row (drag till hakan med stång/kabel)", cat: "Axlar", defaultWeight: 25, unit: "reps", alternatives: ["lateral_raise", "cable_lateral"], tip: "Axelbrett grepp och led rörelsen med armbågarna ut åt sidorna." },
-        { id: "face_pulls", name: "Face pulls i kabel", cat: "Axlar", defaultWeight: 20, unit: "reps", alternatives: ["reverse_pec_deck", "rear_delt_flyes"], tip: "Dra repet mot pannan och rotera ut tummarna bakåt." },
-        { id: "reverse_pec_deck", name: "Omvänd Pec Deck (baksida axlar i maskin)", cat: "Axlar", defaultWeight: 30, unit: "reps", alternatives: ["face_pulls", "rear_delt_flyes"], tip: "Fokus på baksida axlar och övre rygg utan att klämma ihop skulderbladen för tidigt." },
-        { id: "rear_delt_flyes", name: "Framåtlutande hantellyft (baksida axlar)", cat: "Axlar", defaultWeight: 7, unit: "reps", alternatives: ["reverse_pec_deck", "face_pulls"], tip: "Fäll fram överkroppen med rak rygg och för hantlarna ut åt sidorna." },
-        { id: "shrugs", name: "Shrugs med hantlar eller skivstång (trapezius)", cat: "Axlar", defaultWeight: 24, unit: "reps", alternatives: ["upright_row", "face_pulls"], tip: "Lyft axlarna rakt upp mot öronen och håll 1 sekund i toppläget." },
+        // AXLAR (11)
+        { id: "ohp", name: "Militärpress / Hantelaxelpress", cat: "Axlar", defaultWeight: 35, unit: "reps", alternatives: ["db_shoulder_press", "machine_shoulder_press", "arnold_press"], tip: "Spänn säte och mage så du inte svankar, och pressa vikten rakt upp över huvudet." },
+        { id: "db_shoulder_press", name: "Sittande hantelaxelpress", cat: "Axlar", defaultWeight: 16, unit: "reps", alternatives: ["ohp", "arnold_press", "machine_shoulder_press"], tip: "Håll armbågarna lätt framför kroppen (scapular plane) för skonsam axelrörelse." },
+        { id: "arnold_press", name: "Arnold press med hantlar", cat: "Axlar", defaultWeight: 14, unit: "reps", alternatives: ["db_shoulder_press", "ohp"], tip: "Starta med handflatorna mot dig och rotera mjukt utåt medan du pressar uppåt." },
+        { id: "machine_shoulder_press", name: "Axelpress i maskin", cat: "Axlar", defaultWeight: 30, unit: "reps", alternatives: ["db_shoulder_press", "ohp"], tip: "Utmärkt när du vill pressa tungt utan att behöva balansera vikten." },
+        { id: "lateral_raise", name: "Sidolyft med hantlar", cat: "Axlar", defaultWeight: 8, unit: "reps", alternatives: ["cable_lateral", "upright_row"], tip: "Lyft ut åt sidorna till axelhöjd med lillfingret lätt uppåt och sänk långsamt." },
+        { id: "cable_lateral", name: "Sidolyft i kabel", cat: "Axlar", defaultWeight: 7.5, unit: "reps", alternatives: ["lateral_raise", "upright_row"], tip: "Ger jämnt motstånd i hela lyftet – dra kabeln utåt-uppåt i axelplanet." },
+        { id: "reverse_pec_deck", name: "Omvänd Pec Deck (baksida axlar)", cat: "Axlar", defaultWeight: 25, unit: "reps", alternatives: ["rear_delt_fly", "face_pulls"], tip: "Pressa handtagen bakåt i en vid båge utan att dra ihop skulderbladen för mycket." },
+        { id: "rear_delt_fly", name: "Framåtlutande hantellyft (baksida axlar)", cat: "Axlar", defaultWeight: 7, unit: "reps", alternatives: ["reverse_pec_deck", "face_pulls"], tip: "Luta överkroppen framåt med rak rygg och lyft hantlarna rakt ut åt sidorna." },
+        { id: "face_pulls", name: "Face pulls i kabel", cat: "Axlar", defaultWeight: 20, unit: "reps", alternatives: ["reverse_pec_deck", "rear_delt_fly"], tip: "Dra repet mot pannan med höga armbågar och rotera utåt i slutläget." },
+        { id: "upright_row", name: "Upright row (drag till hakan)", cat: "Axlar", defaultWeight: 25, unit: "reps", alternatives: ["lateral_raise", "cable_lateral"], tip: "Håll ett brett grepp på stång eller kabel och led rörelsen med armbågarna upp till axelhöjd." },
+        { id: "shrugs", name: "Shrugs med hantlar eller stång", cat: "Axlar", defaultWeight: 24, unit: "reps", alternatives: ["upright_row", "face_pulls"], tip: "Dra axlarna rakt upp mot öronen, pausa en sekund och sänk kontrollerat." },
 
-        // Armar (12 st)
-        { id: "biceps", name: "Bicepscurl", cat: "Armar", defaultWeight: 14, unit: "reps", alternatives: ["barbell_curl", "hammer_curl", "cable_curl"], tip: "Håll överarmarna stilla längs sidorna." },
-        { id: "barbell_curl", name: "Skivstångscurl (rak eller EZ-stång)", cat: "Armar", defaultWeight: 27.5, unit: "reps", alternatives: ["biceps", "preacher_curl", "cable_curl"], tip: "Klassisk basövning för biceps – sänk stången kontrollerat." },
-        { id: "preacher_curl", name: "Preacher curl (Scottcurl i maskin/bänk)", cat: "Armar", defaultWeight: 22.5, unit: "reps", alternatives: ["barbell_curl", "concentration_curl", "cable_curl"], tip: "Överarmarna vilar mot dynan så att du inte kan fuska med sving." },
-        { id: "incline_curl", name: "Lutande hantelcurl (Incline Curl)", cat: "Armar", defaultWeight: 12, unit: "reps", alternatives: ["biceps", "cable_curl", "hammer_curl"], tip: "Sitt på lutande bänk för maximal sträckning i biceps långa huvud." },
-        { id: "concentration_curl", name: "Koncentrationscurl", cat: "Armar", defaultWeight: 12, unit: "reps", alternatives: ["preacher_curl", "biceps", "cable_curl"], tip: "Stöd armbågen mot insidan av låret för strikt kontakt." },
-        { id: "hammer_curl", name: "Hammercurl med hantlar", cat: "Armar", defaultWeight: 16, unit: "reps", alternatives: ["biceps", "cable_curl", "barbell_curl"], tip: "Neutralt grepp som även stärker underarmar och greppstyrka." },
-        { id: "cable_curl", name: "Bicepscurl i kabel", cat: "Armar", defaultWeight: 20, unit: "reps", alternatives: ["biceps", "barbell_curl", "preacher_curl"], tip: "Konstant spänning i botten och toppen." },
-        { id: "triceps", name: "Triceps pushdowns", cat: "Armar", defaultWeight: 22.5, unit: "reps", alternatives: ["overhead_triceps", "skullcrushers", "triceps_dips_mach"], tip: "Lås armbågarna vid sidorna och sträck ut helt i botten." },
-        { id: "overhead_triceps", name: "Triceps extension över huvud", cat: "Armar", defaultWeight: 17.5, unit: "reps", alternatives: ["triceps", "skullcrushers", "cable_kickbacks"], tip: "Ger bra sträck på triceps långa huvud." },
-        { id: "skullcrushers", name: "Skullcrushers / French press (liggande tricepspress)", cat: "Armar", defaultWeight: 25, unit: "reps", alternatives: ["overhead_triceps", "triceps", "close_grip_bench"], tip: "Sänk EZ-stång eller hantlar kontrollerat mot pannan/bakom huvudet." },
-        { id: "triceps_dips_mach", name: "Triceps dips i maskin / bänk", cat: "Armar", defaultWeight: 50, unit: "reps", alternatives: ["triceps", "dips", "close_grip_bench"], tip: "Håll överkroppen upprätt och armbågarna nära kroppen för maximalt tricepsfokus." },
-        { id: "cable_kickbacks", name: "Kickbacks i kabel", cat: "Armar", defaultWeight: 7.5, unit: "reps", alternatives: ["triceps", "overhead_triceps"], tip: "Håll överarmen parallell med golvet och sträck ut armbågen helt." },
+        // ARMAR (12)
+        { id: "biceps", name: "Bicepscurl", cat: "Armar", defaultWeight: 12, unit: "reps", alternatives: ["barbell_curl", "hammer_curl", "cable_curl"], tip: "Håll överarmarna stilla längs sidorna och undvik att gunga upp vikten." },
+        { id: "barbell_curl", name: "Skivstångscurl (rak eller EZ-stång)", cat: "Armar", defaultWeight: 25, unit: "reps", alternatives: ["biceps", "preacher_curl", "cable_curl"], tip: "Stå stadigt med spänd bål och curla stången upp mot axlarna med full kontroll." },
+        { id: "hammer_curl", name: "Hammercurl med hantlar", cat: "Armar", defaultWeight: 14, unit: "reps", alternatives: ["biceps", "cable_curl", "incline_curl"], tip: "Neutralt grepp (tummarna uppåt) stärker både biceps och underarmar." },
+        { id: "preacher_curl", name: "Preacher curl (Scottcurl)", cat: "Armar", defaultWeight: 20, unit: "reps", alternatives: ["barbell_curl", "concentration_curl", "cable_curl"], tip: "Stödet låser överarmen så att biceps jobbar helt strikt från sträckt läge." },
+        { id: "incline_curl", name: "Lutande hantelcurl (Incline Curl)", cat: "Armar", defaultWeight: 10, unit: "reps", alternatives: ["biceps", "cable_curl", "hammer_curl"], tip: "Sitt på lutande bänk så armarna hänger bakom kroppen för maximal stretch i biceps." },
+        { id: "concentration_curl", name: "Koncentrationscurl", cat: "Armar", defaultWeight: 12, unit: "reps", alternatives: ["preacher_curl", "biceps"], tip: "Stöd armbågen mot insidan av låret och fokusera på en stark toppkontraktion." },
+        { id: "cable_curl", name: "Bicepscurl i kabel", cat: "Armar", defaultWeight: 20, unit: "reps", alternatives: ["biceps", "barbell_curl", "preacher_curl"], tip: "Konstant spänning i hela rörelsen – kläm till i toppläget." },
+        { id: "triceps", name: "Triceps pushdowns", cat: "Armar", defaultWeight: 25, unit: "reps", alternatives: ["triceps_overhead", "skullcrushers", "triceps_dips_machine"], tip: "Lås armbågarna intill kroppen och sträck ut armen helt i botten." },
+        { id: "triceps_overhead", name: "Triceps extension över huvud", cat: "Armar", defaultWeight: 18, unit: "reps", alternatives: ["triceps", "skullcrushers", "close_grip_bench"], tip: "Sträcker långa huvudet av triceps – håll armbågarna pekande uppåt." },
+        { id: "skullcrushers", name: "Skullcrushers / French press", cat: "Armar", defaultWeight: 22, unit: "reps", alternatives: ["triceps_overhead", "triceps", "close_grip_bench"], tip: "Sänk EZ-stång eller hantlar kontrollerat mot pannan/bakom huvudet och pressa rakt upp." },
+        { id: "triceps_dips_machine", name: "Triceps dips i maskin / bänk", cat: "Armar", defaultWeight: 45, unit: "reps", alternatives: ["dips", "triceps", "close_grip_bench"], tip: "Håll överkroppen upprätt och pressa handtagen rakt nedåt med triceps." },
+        { id: "triceps_kickback", name: "Kickbacks i kabel", cat: "Armar", defaultWeight: 10, unit: "reps", alternatives: ["triceps", "triceps_overhead"], tip: "Håll överarmen parallell med golvet och sträck ut underarmen helt bakåt." },
 
-        // Bål (8 st)
-        { id: "plank", name: "Plankan / Pallof press", cat: "Bål", defaultWeight: 0, unit: "sek", alternatives: ["pallof_press", "side_plank", "dead_bug"], tip: "Bålstabilitet som hjälper direkt i marklyft och knäböj." },
-        { id: "cable_crunch", name: "Cable crunch (magcrunch i kabel)", cat: "Bål", defaultWeight: 30, unit: "reps", alternatives: ["weighted_crunches", "ab_wheel", "hanging_knee"], tip: "Runda övre delen av ryggen och dra bröstkorgen ner mot bäckenet utan att gunga med höften." },
-        { id: "ab_wheel", name: "Ab wheel / Magrulle", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "cable_crunch", "hanging_knee"], tip: "Håll bäckenet lätt tippat bakåt så du inte tappar spänningen i bålen." },
-        { id: "hanging_knee", name: "Hängande knälyft", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["cable_crunch", "ab_wheel", "weighted_crunches"], tip: "Rulla upp bäckenet kontrollerat utan att gunga." },
-        { id: "pallof_press", name: "Pallof press i kabel (antirotation)", cat: "Bål", defaultWeight: 12.5, unit: "reps", alternatives: ["plank", "side_plank", "dead_bug"], tip: "Pressa handtaget rakt ut från bröstet och motstå vridningen från kabeln." },
-        { id: "side_plank", name: "Sidoplankan (Side Plank)", cat: "Bål", defaultWeight: 0, unit: "sek", alternatives: ["plank", "pallof_press"], tip: "Stärker sneda magmuskler och höftstabilitet i rak linje från fot till axel." },
-        { id: "dead_bug", name: "Dead bug / Bird dog", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "pallof_press"], tip: "Håll ländryggen lätt tryckt mot golvet medan motsatt arm och ben sträcks ut." },
-        { id: "weighted_crunches", name: "Sit-ups / Crunches med vikt", cat: "Bål", defaultWeight: 10, unit: "reps", alternatives: ["cable_crunch", "hanging_knee", "ab_wheel"], tip: "Kontrollerad rörelse upp och långsam broms på vägen ner." },
+        // BÅL (8)
+        { id: "plank", name: "Plankan / Pallof press", cat: "Bål", defaultWeight: 0, unit: "sek", alternatives: ["pallof_press", "ab_wheel", "dead_bug"], tip: "Spänn säte och mage som om du ska ta emot ett slag – håll rak linje från huvud till häl." },
+        { id: "pallof_press", name: "Pallof press i kabel (antirotation)", cat: "Bål", defaultWeight: 15, unit: "reps", alternatives: ["plank", "cable_crunch", "side_plank"], tip: "Pressa handtaget rakt ut från bröstet och motstå draget åt sidan med bålen." },
+        { id: "ab_wheel", name: "Ab wheel / Magrulle", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "hanging_knee", "cable_crunch"], tip: "Rulla framåt med spänd mage utan att tappa svanken." },
+        { id: "hanging_knee", name: "Hängande knälyft", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["ab_wheel", "cable_crunch", "weighted_crunch"], tip: "Rulla upp bäckenet i toppen så magmusklerna verkligen drar ihop sig." },
+        { id: "cable_crunch", name: "Cable crunch (magcrunch i kabel)", cat: "Bål", defaultWeight: 30, unit: "reps", alternatives: ["weighted_crunch", "ab_wheel", "hanging_knee"], tip: "Håll höften stilla och böj bröstryggen nedåt mot låren med magen." },
+        { id: "side_plank", name: "Sidoplankan (Side Plank)", cat: "Bål", defaultWeight: 0, unit: "sek", alternatives: ["plank", "pallof_press"], tip: "Lyft höften högt så kroppen bildar en rak linje och träna sneda magmusklerna." },
+        { id: "dead_bug", name: "Dead bug / Bird dog", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "pallof_press"], tip: "Pressa ländryggen lätt mot golvet och sträck ut motsatt arm och ben långsamt." },
+        { id: "weighted_crunch", name: "Sit-ups / Crunches med vikt", cat: "Bål", defaultWeight: 10, unit: "reps", alternatives: ["cable_crunch", "hanging_knee"], tip: "Lyft skulderbladen från golvet med kontroll utan att dra i nacken." },
 
-        // HYROX & Kondition (11 st)
-        { id: "hyrox_run", name: "Löpning (400–600 m tempo)", cat: "HYROX", defaultWeight: 0, unit: "sek", alternatives: ["hyrox_indoor_cardio"], tip: "Håll ett jämnt, kontrollerat tävlingstempo så att pulsen inte rusar före nästa station." },
-        { id: "hyrox_indoor_cardio", name: "Hopprep / Snabba knäuppdrag (2 min)", cat: "HYROX", defaultWeight: 0, unit: "sek", alternatives: ["hyrox_run"], tip: "Hemmaalternativ till löpning – håll jämnt flås och lätta fötter." },
-        { id: "hyrox_skierg", name: "SkiErg (250–500 m)", cat: "HYROX", defaultWeight: 0, unit: "sek", alternatives: ["hyrox_home_ski", "hyrox_burpees"], tip: "Använd hela bålen i draget och slappna av på vägen upp." },
-        { id: "hyrox_home_ski", name: "Slam-rörelse / Snabba arm- & båldrag", cat: "HYROX", defaultWeight: 10, unit: "reps", alternatives: ["hyrox_skierg", "hyrox_burpees"], tip: "Hemmaalternativ till SkiErg – explosivt nedåtdrag med aktiv bål." },
-        { id: "hyrox_sled_push", name: "Sled Push (25–50 m)", cat: "HYROX", defaultWeight: 80, unit: "sek", alternatives: ["hyrox_home_sled_push", "leg_press"], tip: "Luta framåt med raka armar eller tätt mot släden och ta korta, kraftfulla steg." },
-        { id: "hyrox_home_sled_push", name: "Tungt ben- & båltryck (Utfallsgång / Väggpress)", cat: "HYROX", defaultWeight: 16, unit: "reps", alternatives: ["hyrox_sled_push", "goblet_squat"], tip: "Hemmaalternativ till Sled Push – bibehåll konstant spänning i lår och säte." },
-        { id: "hyrox_sled_pull", name: "Sled Pull (25–50 m)", cat: "HYROX", defaultWeight: 60, unit: "sek", alternatives: ["db_row", "seated_row"], tip: "Använd ben och höft i varje drag så att underarmarna inte bränner ut för tidigt." },
-        { id: "hyrox_burpees", name: "Burpee Broad Jumps", cat: "HYROX", defaultWeight: 0, unit: "reps", alternatives: ["hyrox_home_ski"], tip: "Landning med mjuka knän och jämn rytm mellan varje burpee." },
-        { id: "hyrox_carry", name: "Farmers Carry / Sandbag Lunges", cat: "HYROX", defaultWeight: 24, unit: "sek", alternatives: ["lunges", "goblet_squat"], tip: "Stolt hållning, sänkta axlar och stadiga steg." },
-        { id: "hyrox_wallballs", name: "Wall Balls", cat: "HYROX", defaultWeight: 9, unit: "reps", alternatives: ["hyrox_thrusters", "goblet_squat"], tip: "Djup knäböj och använd höftkraften upp i kastet." },
-        { id: "hyrox_thrusters", name: "Hantel-Thrusters (Knäböj + press)", cat: "HYROX", defaultWeight: 14, unit: "reps", alternatives: ["hyrox_wallballs", "goblet_squat"], tip: "Hemmaalternativ till Wall Balls – djup böj och explosiv press över huvud." }
+        // HYROX & KONDITION (11)
+        { id: "hyrox_run", name: "Löpning (400–600 m tempo)", cat: "HYROX", defaultWeight: 0, unit: "sek", alternatives: ["hyrox_indoor_cardio", "hyrox_skierg"], tip: "Håll ett jämnt, kontrollerat tävlingstempo som du orkar hålla hela varvet ut utan att gå in i väggen." },
+        { id: "hyrox_indoor_cardio", name: "Hopprep / Snabba knäuppdrag (2 min)", cat: "HYROX", defaultWeight: 0, unit: "sek", alternatives: ["hyrox_run", "hyrox_burpees"], tip: "Håll lätta, snabba steg på framfoten och rytmisk andning för att simulera löpsträckan." },
+        { id: "hyrox_skierg", name: "SkiErg (250–500 m)", cat: "HYROX", defaultWeight: 0, unit: "sek", alternatives: ["hyrox_home_ski", "lat_pulldown"], tip: "Använd hela kroppsvikten i varje drag, spänn bålen och håll långa effektiva tag." },
+        { id: "hyrox_home_ski", name: "Slam-rörelse / Snabba arm- & båldrag", cat: "HYROX", defaultWeight: 10, unit: "reps", alternatives: ["hyrox_skierg", "lat_pulldown"], tip: "Sträck armarna högt och dra explosivt nedåt med spänd bål för att efterlikna SkiErg." },
+        { id: "hyrox_sled_push", name: "Sled Push (25–50 m)", cat: "HYROX", defaultWeight: 80, unit: "sek", alternatives: ["hyrox_home_sled_push", "leg_press"], tip: "Luta kroppen i 45 graders vinkel med raka eller lätt böjda armar och ta korta, snabba steg." },
+        { id: "hyrox_home_sled_push", name: "Tungt ben- & båltryck (Utfallsgång / Väggpress)", cat: "HYROX", defaultWeight: 20, unit: "reps", alternatives: ["hyrox_sled_push", "lunges"], tip: "Driv kraftfullt genom framfoten med upprätt bröst och spänd bål." },
+        { id: "hyrox_sled_pull", name: "Sled Pull (25–50 m)", cat: "HYROX", defaultWeight: 60, unit: "sek", alternatives: ["seated_row", "db_row"], tip: "Använd ben och höft i varje drag och jobba hand-över-hand med jämnt flyt." },
+        { id: "hyrox_burpees", name: "Burpee Broad Jumps", cat: "HYROX", defaultWeight: 0, unit: "reps", alternatives: ["hyrox_thrusters", "lunges"], tip: "Kliv eller hoppa fram till händerna nära fötterna så varje jämfotahopp blir energieffektivt." },
+        { id: "hyrox_carry", name: "Farmers Carry / Sandbag Lunges", cat: "HYROX", defaultWeight: 24, unit: "sek", alternatives: ["lunges", "deadlift"], tip: "Sänk axlarna, spänn bålen hårt och håll snabba, stabila steg utan att svaja." },
+        { id: "hyrox_wallballs", name: "Wall Balls", cat: "HYROX", defaultWeight: 6, unit: "reps", alternatives: ["hyrox_thrusters", "goblet_squat"], tip: "Gå ner i fullt knäböjsdjup och använd benkraften för att kasta bollen mot målet i en mjuk rytm." },
+        { id: "hyrox_thrusters", name: "Hantel-Thrusters (Knäböj + press)", cat: "HYROX", defaultWeight: 12, unit: "reps", alternatives: ["hyrox_wallballs", "goblet_squat"], tip: "Gå direkt från knäböj upp i en press över huvudet i en sammanhängande rörelse." }
       ];
 
       function getLibExercise(id) {
@@ -2168,29 +2119,93 @@
       }
 
       /* ======================================================================
-         2. GENERERING AV STANDARD- & SKRÄDDARSYDDA SCHEMAN
+         2. HJÄLPFUNKTIONER (Datum, tid, 1RM, Toast, Bekräftelse)
          ====================================================================== */
-      function makeProgramEx(libId, sets, minReps, maxReps, restSec, options = {}) {
-        const lib = getLibExercise(libId);
+      function todayISO() {
+        const now = new Date();
+        const tzOffset = now.getTimezoneOffset() * 60000;
+        return new Date(now.getTime() - tzOffset).toISOString().split("T")[0];
+      }
+
+      function formatDateSv(iso) {
+        if (!iso) return "";
+        const [y, m, d] = iso.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        return dt.toLocaleDateString("sv-SE", { day: "numeric", month: "short" });
+      }
+
+      function formatSeconds(sec) {
+        const s = Math.max(0, Math.round(sec));
+        const mm = String(Math.floor(s / 60)).padStart(2, "0");
+        const ss = String(s % 60).padStart(2, "0");
+        return `${mm}:${ss}`;
+      }
+
+      function calc1RM(weight, reps) {
+        const w = Number(weight) || 0;
+        const r = Number(reps) || 0;
+        if (w <= 0 || r <= 0) return 0;
+        if (r === 1) return Math.round(w * 10) / 10;
+        return Math.round(w * (1 + r / 30) * 10) / 10;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
+      }
+      window.showAppToast = showToast;
+
+      let pendingConfirmAction = null;
+      function showConfirm(title, message, onConfirm) {
+        document.getElementById("confirmTitle").textContent = title;
+        document.getElementById("confirmMessage").textContent = message;
+        pendingConfirmAction = onConfirm;
+        document.getElementById("confirmModal").classList.add("open");
+      }
+
+      document.getElementById("confirmCancelBtn").addEventListener("click", () => {
+        pendingConfirmAction = null;
+        document.getElementById("confirmModal").classList.remove("open");
+      });
+
+      document.getElementById("confirmOkBtn").addEventListener("click", () => {
+        document.getElementById("confirmModal").classList.remove("open");
+        if (typeof pendingConfirmAction === "function") {
+          const fn = pendingConfirmAction;
+          pendingConfirmAction = null;
+          fn();
+        }
+      });
+
+      /* ======================================================================
+         3. STANDARDSCHEMA (A/B Helkropp 2 d/v – Skonsamt för ländryggen)
+         ====================================================================== */
+      function makeProgramEx(libId, sets, minReps, maxReps, restSec, opts = {}) {
+        const lib = getLibExercise(libId) || { name: libId, defaultWeight: 20, unit: "reps", tip: "" };
         return {
-          uid: "ex_" + libId + "_" + Math.random().toString(36).slice(2, 7),
-          id: lib ? lib.id : libId,
-          name: options.name || (lib ? lib.name : libId),
+          uid: "ex_" + Math.random().toString(36).slice(2, 9),
+          id: libId,
+          name: opts.name || lib.name,
           sets,
           minReps,
           maxReps,
           restSec,
-          unit: options.unit || (lib ? lib.unit : "reps"),
-          defaultWeight: options.defaultWeight !== undefined ? options.defaultWeight : lib ? lib.defaultWeight : 20,
-          isCore: options.isCore !== undefined ? options.isCore : true,
-          supersetGroup: options.supersetGroup || null,
-          tip: options.tip || (lib ? lib.tip : "")
+          unit: opts.unit || lib.unit || "reps",
+          defaultWeight: opts.defaultWeight !== undefined ? opts.defaultWeight : lib.defaultWeight,
+          isCore: opts.isCore !== undefined ? opts.isCore : true,
+          supersetGroup: opts.supersetGroup || null,
+          tip: opts.tip !== undefined ? opts.tip : lib.tip
         };
       }
 
       function getUserDefaultProgram() {
         return {
-          name: "A/B Styrka (Ländryggssmart)",
+          name: "A/B Styrka & Muskelmassa",
           goal: "strength",
           daysPerWeek: 2,
           sessionMinutes: 60,
@@ -2202,8 +2217,8 @@
               title: "Pass A – Knäböj, Press & Rodd",
               subtitle: "Knäböj • Bänkpress • Sittande kabelrodd",
               exercises: [
-                makeProgramEx("squat", 4, 5, 6, 180, { isCore: true }),
-                makeProgramEx("bench", 4, 5, 6, 150, { isCore: true }),
+                makeProgramEx("squat", 4, 4, 6, 180, { isCore: true }),
+                makeProgramEx("bench", 4, 4, 6, 150, { isCore: true }),
                 makeProgramEx("seated_row", 3, 6, 8, 120, { isCore: true }),
                 makeProgramEx("ohp", 3, 6, 8, 120, { isCore: true }),
                 makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" }),
@@ -2216,10 +2231,7 @@
               title: "Pass B – Marklyft & Överkropp",
               subtitle: "Marklyft • Lutande press • Latsdrag",
               exercises: [
-                makeProgramEx("deadlift", 3, 4, 6, 180, {
-                  isCore: true,
-                  tip: "Stång över mitten av foten, 360° båltryck, tryck golvet ifrån dig."
-                }),
+                makeProgramEx("deadlift", 3, 3, 5, 180, { isCore: true }),
                 makeProgramEx("incline_db", 3, 6, 8, 120, { isCore: true }),
                 makeProgramEx("lat_pulldown", 3, 6, 8, 120, { isCore: true }),
                 makeProgramEx("hip_thrust", 3, 8, 10, 90, { isCore: true }),
@@ -2232,330 +2244,476 @@
       }
 
       /* ======================================================================
-         3. APPLIKATIONSTILLSTÅND, LAGRING & FIREBASE MOLNSYNK
+         4. STATE & LOKAL LAGRING (+ AUTOMATISK HISTORIK-SAMMANSLAGNING)
          ====================================================================== */
       const STORAGE_KEY = "styrkeloggen_v2_state";
-    const SAFETY_HISTORY_KEY = "styrkeloggen_v2_safety_history";
+      const SAFETY_HISTORY_KEY = "styrkeloggen_v2_safety_history";
 
-    function todayISO() {
-      const d = new Date();
-      const tz = d.getTimezoneOffset() * 60000;
-      return new Date(d.getTime() - tz).toISOString().split("T")[0];
-    }
-
-    function mergeWorkoutHistories(primaryList = [], secondaryList = []) {
-      const byId = new Map();
-      const addItem = (item) => {
-        if (!item || typeof item !== "object") return;
-        const key = item.id || `${item.date || ""}_${item.dayTitle || ""}_${JSON.stringify(item.exercises || [])}`;
-        if (!byId.has(key)) {
-          byId.set(key, item);
-        }
-      };
-      (Array.isArray(primaryList) ? primaryList : []).forEach(addItem);
-      (Array.isArray(secondaryList) ? secondaryList : []).forEach(addItem);
-      return Array.from(byId.values()).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
-    }
-
-    function saveSafetyHistoryBackup(historyList) {
-      if (!Array.isArray(historyList) || historyList.length === 0) return;
-      try {
-        localStorage.setItem(SAFETY_HISTORY_KEY, JSON.stringify(historyList));
-      } catch (_) {}
-    }
-
-    let state = {
+      let state = {
         onboardingDone: false,
         program: getUserDefaultProgram(),
         selectedLobbyDayIdx: 0,
         sessionDurationMode: "full",
+        schemaEditDayIdx: 0,
         activeSession: null,
         history: [],
-        schemaEditDayIdx: 0,
-        calendarMonth: new Date().getMonth(),
         calendarYear: new Date().getFullYear(),
+        calendarMonth: new Date().getMonth(),
         selectedCalDate: todayISO(),
-        chartExerciseId: "deadlift",
+        chartExerciseId: "squat",
         chartMetric: "weight"
+      };
+
+      function mergeWorkoutHistories(listA, listB) {
+        const map = new Map();
+        const addList = (arr) => {
+          if (!Array.isArray(arr)) return;
+          arr.forEach((sess) => {
+            if (!sess || typeof sess !== "object") return;
+            const key = sess.id || `${sess.date}_${sess.dayTitle}_${sess.durationSec || 0}`;
+            map.set(key, sess);
+          });
+        };
+        addList(listA);
+        addList(listB);
+        return Array.from(map.values()).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+      }
+
+      function saveSafetyBackup(hist) {
+        if (!Array.isArray(hist) || hist.length === 0) return;
+        try {
+          const existingRaw = localStorage.getItem(SAFETY_HISTORY_KEY);
+          const existing = existingRaw ? JSON.parse(existingRaw) : [];
+          const merged = mergeWorkoutHistories(existing, hist);
+          localStorage.setItem(SAFETY_HISTORY_KEY, JSON.stringify(merged));
+        } catch (_) {}
+      }
+
+      function getSerializableState() {
+        return {
+          onboardingDone: state.onboardingDone,
+          program: state.program,
+          selectedLobbyDayIdx: state.selectedLobbyDayIdx,
+          sessionDurationMode: state.sessionDurationMode,
+          history: state.history
+        };
+      }
+
+      window.getSerializableAppState = getSerializableState;
+
+      window.applyCloudAppState = function (cloudData) {
+        if (!cloudData || typeof cloudData !== "object") return;
+        let changed = false;
+        if (cloudData.program && Array.isArray(cloudData.program.days) && cloudData.program.days.length > 0) {
+          state.program = cloudData.program;
+          changed = true;
+        }
+        if (Array.isArray(cloudData.history)) {
+          const merged = mergeWorkoutHistories(state.history, cloudData.history);
+          if (merged.length !== state.history.length || cloudData.history.length > 0) {
+            state.history = merged;
+            saveSafetyBackup(state.history);
+            changed = true;
+          }
+        }
+        if (typeof cloudData.onboardingDone === "boolean") {
+          state.onboardingDone = cloudData.onboardingDone;
+        }
+        if (typeof cloudData.selectedLobbyDayIdx === "number") {
+          state.selectedLobbyDayIdx = cloudData.selectedLobbyDayIdx;
+        }
+        if (cloudData.sessionDurationMode === "full" || cloudData.sessionDurationMode === "short") {
+          state.sessionDurationMode = cloudData.sessionDurationMode;
+        }
+        if (changed) {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...getSerializableState(), activeSession: state.activeSession }));
+          } catch (_) {}
+          if (typeof renderAll === "function") renderAll();
+        }
       };
 
       function loadState() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
+          const safetyRaw = localStorage.getItem(SAFETY_HISTORY_KEY);
+          const safetyHist = safetyRaw ? JSON.parse(safetyRaw) : [];
+
           if (raw) {
-            const p = JSON.parse(raw);
-            if (typeof p.onboardingDone === "boolean") state.onboardingDone = p.onboardingDone;
-            if (p.program && Array.isArray(p.program.days) && p.program.days.length > 0) state.program = p.program;
-            if (typeof p.selectedLobbyDayIdx === "number") state.selectedLobbyDayIdx = p.selectedLobbyDayIdx;
-            if (p.sessionDurationMode) state.sessionDurationMode = p.sessionDurationMode;
-            if (p.activeSession) state.activeSession = p.activeSession;
-            if (Array.isArray(p.history)) state.history = p.history;
-          } else {
-            state.selectedLobbyDayIdx = getRecommendedNextDayIdx();
-          }
-          try {
-            const safetyRaw = localStorage.getItem(SAFETY_HISTORY_KEY);
-            if (safetyRaw) {
-              const safetyHist = JSON.parse(safetyRaw);
-              if (Array.isArray(safetyHist) && safetyHist.length > 0) {
-                state.history = mergeWorkoutHistories(state.history, safetyHist);
-              }
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              state = { ...state, ...parsed };
             }
-          } catch (_) {}
-          saveSafetyHistoryBackup(state.history);
+          }
+          if (!state.program || !Array.isArray(state.program.days) || state.program.days.length === 0) {
+            state.program = getUserDefaultProgram();
+          }
+          if (!Array.isArray(state.history)) {
+            state.history = [];
+          }
+          if (Array.isArray(safetyHist) && safetyHist.length > state.history.length) {
+            state.history = mergeWorkoutHistories(state.history, safetyHist);
+          }
+          saveSafetyBackup(state.history);
+          if (state.selectedLobbyDayIdx >= state.program.days.length) {
+            state.selectedLobbyDayIdx = 0;
+          }
         } catch (err) {
-          console.error("Fel vid inläsning:", err);
+          console.warn("Kunde inte läsa sparad data, återställer standardläge:", err);
         }
       }
 
       function saveState() {
-        saveSafetyHistoryBackup(state.history);
-        const payload = {
-          onboardingDone: state.onboardingDone,
-          program: state.program,
-          selectedLobbyDayIdx: state.selectedLobbyDayIdx,
-          sessionDurationMode: state.sessionDurationMode,
-          activeSession: state.activeSession,
-          history: state.history
-        };
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          saveSafetyBackup(state.history);
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              ...getSerializableState(),
+              activeSession: state.activeSession
+            })
+          );
+          if (window.FirebaseSync && typeof window.FirebaseSync.saveToCloud === "function") {
+            window.FirebaseSync.saveToCloud(getSerializableState(), false);
+          }
         } catch (err) {
-          console.error("Fel vid sparande:", err);
-        }
-        if (window.FirebaseSync && typeof window.FirebaseSync.saveToCloud === "function") {
-          window.FirebaseSync.saveToCloud(payload, false);
+          console.warn("Kunde inte spara lokalt:", err);
         }
       }
-
-      window.StyrkeBridge = {
-        getLocalPayload: () => ({
-          onboardingDone: state.onboardingDone,
-          program: state.program,
-          selectedLobbyDayIdx: state.selectedLobbyDayIdx,
-          sessionDurationMode: state.sessionDurationMode,
-          history: state.history
-        }),
-        applyCloudPayload: (cloud) => {
-          if (!cloud) return;
-          if (typeof cloud.onboardingDone === "boolean") state.onboardingDone = cloud.onboardingDone;
-          if (cloud.program && Array.isArray(cloud.program.days) && cloud.program.days.length > 0) {
-            state.program = cloud.program;
-          }
-          if (Array.isArray(cloud.history)) {
-            state.history = mergeWorkoutHistories(state.history, cloud.history);
-            saveSafetyHistoryBackup(state.history);
-          }
-          if (typeof cloud.selectedLobbyDayIdx === "number") state.selectedLobbyDayIdx = cloud.selectedLobbyDayIdx;
-          if (cloud.sessionDurationMode) state.sessionDurationMode = cloud.sessionDurationMode;
-          try {
-            localStorage.setItem(
-              STORAGE_KEY,
-              JSON.stringify({
-                onboardingDone: state.onboardingDone,
-                program: state.program,
-                selectedLobbyDayIdx: state.selectedLobbyDayIdx,
-                sessionDurationMode: state.sessionDurationMode,
-                activeSession: state.activeSession,
-                history: state.history
-              })
-            );
-          } catch (_) {}
-          if (state.onboardingDone) {
-            document.getElementById("wizardModal").classList.remove("open");
-          }
-          renderAll();
-        },
-        toast: (msg) => showToast(msg)
-      };
 
       /* ======================================================================
-         4. PROGRESSIONSBERÄKNING & HISTORIK-HJÄLPARE
+         5. SMART PROGRESSIONS- & UPPVÄRMNINGSMOTOR
          ====================================================================== */
-      function getRecommendedNextDayIdx() {
-        const days = state.program.days;
-        if (!days || days.length === 0) return 0;
-        if (!state.history || state.history.length === 0) return 0;
-        const sorted = [...state.history].sort((a, b) => (a.date < b.date ? 1 : -1));
-        const lastDayId = sorted[0].dayId;
-        const idx = days.findIndex((d) => d.id === lastDayId);
-        if (idx === -1) return 0;
-        return (idx + 1) % days.length;
-      }
-
-      function getExerciseHistory(exerciseId, exerciseName) {
-        const sorted = [...state.history].sort((a, b) => (a.date < b.date ? 1 : -1));
+      function getExerciseHistory(exId, exName) {
         const matches = [];
-        for (const sess of sorted) {
-          const ex = sess.exercises.find(
-            (item) => item.id === exerciseId || item.name.toLowerCase() === exerciseName.toLowerCase()
+        for (let i = state.history.length - 1; i >= 0; i--) {
+          const session = state.history[i];
+          const found = session.exercises.find(
+            (e) => e.id === exId || e.name.toLowerCase() === (exName || "").toLowerCase()
           );
-          if (ex && ex.sets && ex.sets.length > 0) {
-            matches.push({ date: sess.date, sets: ex.sets });
+          if (found && Array.isArray(found.sets) && found.sets.length > 0) {
+            matches.push({ date: session.date, sets: found.sets });
           }
         }
         return matches;
       }
 
+      function buildWarmupRamp(targetWeight, step) {
+        const s1 = Math.max(step, Math.round((targetWeight * 0.55) / step) * step);
+        const s2 = Math.max(step, Math.round((targetWeight * 0.78) / step) * step);
+        const s3 = Math.max(step, Math.round((targetWeight * 0.92) / step) * step);
+        const ramp = [];
+        const used = new Set();
+
+        if (s1 < targetWeight) {
+          ramp.push({ weight: s1, reps: 6, isWarmup: true });
+          used.add(s1);
+        }
+        if (s2 < targetWeight && !used.has(s2)) {
+          ramp.push({ weight: s2, reps: 3, isWarmup: true });
+          used.add(s2);
+        }
+        if (targetWeight >= 50 && s3 < targetWeight && !used.has(s3)) {
+          ramp.push({ weight: s3, reps: 1, isWarmup: true });
+          used.add(s3);
+        }
+        return ramp;
+      }
+
       function computeProgressionTarget(progEx) {
         const hist = getExerciseHistory(progEx.id, progEx.name);
+        const targetWorkSets = progEx.sets;
+        const minR = progEx.minReps;
+        const maxR = progEx.maxReps;
         const isSec = progEx.unit === "sek";
 
         if (hist.length === 0) {
+          const w = progEx.defaultWeight || 0;
+          const suggested = Array.from({ length: targetWorkSets }, () => ({
+            weight: w,
+            reps: minR,
+            isWarmup: false
+          }));
           return {
-            hasHistory: false,
-            readyToIncrease: false,
-            isDeloadReturn: false,
-            hasWarmupRamp: false,
-            lastSummary: "Första passet i loggen",
+            lastSummary: "Första gången du kör denna övning",
             goalSummary: isSec
-              ? `${progEx.sets} set × ${progEx.minReps}–${progEx.maxReps} sek`
-              : `${progEx.sets} set × ${progEx.minReps}–${progEx.maxReps} reps`,
-            suggestedSets: Array.from({ length: progEx.sets }, () => ({
-              weight: progEx.defaultWeight,
-              reps: progEx.minReps,
-              isWarmup: false
-            }))
+              ? `Mål idag: ${targetWorkSets} × ${minR} sek`
+              : `Mål idag: ${targetWorkSets} × ${minR} reps @ ${w} kg`,
+            suggestedSets: suggested,
+            readyToIncrease: false,
+            hasWarmupRamp: false
           };
         }
 
-        const last = hist[0];
-        const lastSets = last.sets;
-        const lastSummary = lastSets
-          .map((s) => {
-            if (isSec) return `${s.reps}s`;
-            return s.isWarmup ? `U:${s.weight}×${s.reps}` : `${s.weight} kg × ${s.reps}`;
-          })
+        const latest = hist[0];
+        const lastSets = latest.sets;
+        const lastStr = lastSets
+          .map((s) => (isSec ? `${s.reps}s` : `${s.isWarmup ? "U:" : ""}${s.weight}×${s.reps}`))
           .join(", ");
 
-        const roundToStep = (val, step) => Math.max(step, Math.round(val / step) * step);
-        const buildWarmupRamp = (topWeight) => {
-          const step = topWeight < 30 ? 1 : 2.5;
-          const u1 = roundToStep(Math.max(20, topWeight * 0.55), step);
-          const u2 = roundToStep(topWeight * 0.75, step);
-          const u3 = roundToStep(topWeight * 0.9, step);
-          const ramp = [];
-          if (u1 < topWeight) ramp.push({ weight: u1, reps: 6, isWarmup: true });
-          if (u2 < topWeight && u2 > u1) ramp.push({ weight: u2, reps: 3, isWarmup: true });
-          if (u3 < topWeight && u3 > u2) ramp.push({ weight: u3, reps: 1, isWarmup: true });
-          return ramp;
-        };
+        const [ly, lm, ld] = latest.date.split("-").map(Number);
+        const daysSince = Math.floor((Date.now() - new Date(ly, lm - 1, ld).getTime()) / 86400000);
 
-        // Hitta användarens tyngsta lyft i senaste passet och urskilj om användaren rampat upp
-        const allWeights = lastSets.map((s) => Number(s.weight) || 0);
-        const topWeight = Math.max(...allWeights, progEx.defaultWeight || 0);
-        const explicitWarmups = lastSets.filter((s) => s.isWarmup === true);
-        const inferredLightSets = lastSets.filter(
-          (s) => !s.isWarmup && topWeight > 0 && (Number(s.weight) || 0) < topWeight * 0.85
+        if (isSec) {
+          const avgSec = Math.round(lastSets.reduce((a, b) => a + (Number(b.reps) || 0), 0) / lastSets.length);
+          const nextSec = Math.min(maxR, avgSec + 5);
+          return {
+            lastSummary: `Sist (${formatDateSv(latest.date)}): ${lastStr}`,
+            goalSummary: `Mål idag: ${targetWorkSets} × ${nextSec} sek`,
+            suggestedSets: Array.from({ length: targetWorkSets }, () => ({ weight: 0, reps: nextSec, isWarmup: false })),
+            readyToIncrease: nextSec > avgSec,
+            hasWarmupRamp: false
+          };
+        }
+
+        const maxWeight = Math.max(...lastSets.map((s) => Number(s.weight) || 0));
+        const step = maxWeight < 30 ? 1 : 2.5;
+        const warmupThreshold = maxWeight * 0.85;
+
+        const explicitWarmups = lastSets.filter((s) => s.isWarmup);
+        const lightRampSets = lastSets.filter((s) => !s.isWarmup && (Number(s.weight) || 0) < warmupThreshold);
+        const showedRampBehavior = explicitWarmups.length > 0 || lightRampSets.length >= 2;
+
+        const workSets = lastSets.filter(
+          (s) => !s.isWarmup && (maxWeight === 0 || (Number(s.weight) || 0) >= warmupThreshold)
+        );
+        const effectiveWorkSets = workSets.length > 0 ? workSets : lastSets;
+
+        const topSets = effectiveWorkSets.filter((s) => (Number(s.weight) || 0) === maxWeight);
+        const topAvgReps = Math.round(
+          topSets.reduce((acc, s) => acc + (Number(s.reps) || minR), 0) / Math.max(1, topSets.length)
         );
 
-        const userShowsRampBehavior =
-          !isSec &&
-          topWeight >= 30 &&
-          (explicitWarmups.length > 0 || (inferredLightSets.length >= 2 && lastSets.length >= 3));
+        let nextWorkWeight = maxWeight;
+        let nextWorkReps = Math.max(minR, topAvgReps);
+        let ready = false;
+        let goalText = "";
 
-        // Plocka ut de riktiga arbetsseten (exkludera uppvärmningsset och upptrappningssteg < 85 % av toppvikt)
-        let workingSets = lastSets.filter((s) => {
-          if (s.isWarmup) return false;
-          if (!isSec && topWeight > 0 && inferredLightSets.length >= 2 && (Number(s.weight) || 0) < topWeight * 0.85) {
-            return false;
+        if (daysSince > 14 && maxWeight > 0) {
+          nextWorkWeight = Math.max(step, Math.round((maxWeight * 0.95) / step) * step);
+          nextWorkReps = minR;
+          goalText = `Mjukstart efter ${daysSince} d vila: ${targetWorkSets} × ${nextWorkReps} @ ${nextWorkWeight} kg`;
+        } else if (topSets.length < Math.min(2, targetWorkSets) && showedRampBehavior) {
+          const desiredWorkCount = Math.min(targetWorkSets, Math.max(2, topSets.length + 1));
+          nextWorkWeight = maxWeight;
+          nextWorkReps = Math.min(maxR, Math.max(minR, topAvgReps + 1));
+          goalText = `Bygg ut till ${desiredWorkCount} arbetsset @ ${nextWorkWeight} kg × ${nextWorkReps} (kortare uppvärmning sparar energi)`;
+        } else {
+          const hitTopCeiling =
+            topSets.length >= Math.min(2, targetWorkSets) &&
+            topSets.every((s) => (Number(s.reps) || 0) >= maxR);
+
+          if (hitTopCeiling) {
+            nextWorkWeight = Math.round((maxWeight + step) * 10) / 10;
+            nextWorkReps = minR;
+            ready = true;
+            goalText = `Redo att höja (+${step} kg)! Mål: ${targetWorkSets} × ${nextWorkReps} @ ${nextWorkWeight} kg`;
+          } else {
+            nextWorkWeight = maxWeight;
+            nextWorkReps = Math.min(maxR, topAvgReps + 1);
+            goalText = `Bygg reps på toppvikten: ${targetWorkSets} × ${nextWorkReps} @ ${nextWorkWeight} kg`;
           }
-          return true;
-        });
-        if (workingSets.length === 0) workingSets = lastSets;
-
-        const baseWeight = isSec ? Number(lastSets[0].weight) || 0 : topWeight;
-        const topWorkingSets = workingSets.filter((s) => Math.abs((Number(s.weight) || 0) - baseWeight) <= 2.5);
-
-        // Kontrollera om det gått mer än 14 dagar sedan senaste passet -> 5 % mjukstart
-        const daysSinceLast = Math.floor(
-          (new Date(todayISO() + "T12:00:00") - new Date(last.date + "T12:00:00")) / (1000 * 60 * 60 * 24)
-        );
-        if (!isSec && daysSinceLast > 14 && baseWeight > 0) {
-          const step = baseWeight < 20 ? 1 : 2.5;
-          const reducedWeight = roundToStep(baseWeight * 0.95, step);
-          const warmups = userShowsRampBehavior ? buildWarmupRamp(reducedWeight) : [];
-          const work = Array.from({ length: progEx.sets }, () => ({
-            weight: reducedWeight,
-            reps: progEx.minReps,
-            isWarmup: false
-          }));
-          return {
-            hasHistory: true,
-            readyToIncrease: false,
-            isDeloadReturn: true,
-            hasWarmupRamp: warmups.length > 0,
-            lastSummary: `Sist (${formatDateSv(last.date)} – ${daysSinceLast} d sedan): ${lastSummary}`,
-            goalSummary: `Mjukstart (−5 % efter uppehåll): ${reducedWeight} kg × ${progEx.minReps}`,
-            suggestedSets: [...warmups, ...work]
-          };
         }
 
-        // Har användaren klarat övre repsgränsen på alla ordinarie arbetsset på toppvikten?
-        const hitUpperAll =
-          topWorkingSets.length >= progEx.sets &&
-          topWorkingSets.slice(0, progEx.sets).every((s) => Number(s.reps) >= progEx.maxReps);
+        const warmupRamp = showedRampBehavior && nextWorkWeight >= 30 ? buildWarmupRamp(nextWorkWeight, step) : [];
+        const workSetCount =
+          showedRampBehavior && topSets.length < targetWorkSets
+            ? Math.min(targetWorkSets, Math.max(2, topSets.length + 1))
+            : targetWorkSets;
 
-        if (!isSec && hitUpperAll && baseWeight > 0) {
-          const nextWeight = Math.round((baseWeight + 2.5) * 10) / 10;
-          const warmups = userShowsRampBehavior ? buildWarmupRamp(nextWeight) : [];
-          const work = Array.from({ length: progEx.sets }, () => ({
-            weight: nextWeight,
-            reps: progEx.minReps,
-            isWarmup: false
-          }));
-          return {
-            hasHistory: true,
-            readyToIncrease: true,
-            isDeloadReturn: false,
-            hasWarmupRamp: warmups.length > 0,
-            lastSummary: `Sist (${formatDateSv(last.date)}): ${lastSummary}`,
-            goalSummary: `Redo för +2,5 kg! Sikta på ${nextWeight} kg × ${progEx.minReps}`,
-            suggestedSets: [...warmups, ...work]
-          };
-        }
-
-        // Om användaren bara hann 1 tungt set på toppvikten pga lång upptrappning -> bygg ut till fler arbetsset på toppvikten
-        const targetWorkCount =
-          !isSec && userShowsRampBehavior && topWorkingSets.length < progEx.sets
-            ? Math.min(progEx.sets, topWorkingSets.length + 1)
-            : progEx.sets;
-
-        const workSuggested = Array.from({ length: targetWorkCount }, (_, idx) => {
-          const prevSet = topWorkingSets[idx] || topWorkingSets[topWorkingSets.length - 1] || workingSets[0];
-          const w = isSec ? Number(prevSet.weight) || baseWeight : baseWeight;
-          const prevR = Number(prevSet.reps) || progEx.minReps;
-          const nextR = Math.min(progEx.maxReps, prevR + 1);
-          return { weight: w, reps: nextR, isWarmup: false };
-        });
-
-        const warmups = userShowsRampBehavior ? buildWarmupRamp(baseWeight) : [];
-        const goalRepsList = workSuggested.map((s) => s.reps).join(", ");
-        const rampNote =
-          warmups.length > 0 && lastSets.length >= 5
-            ? ` (Kompakt uppvärmning ${warmups.map((u) => `${u.weight}×${u.reps}`).join(" → ")} sparar energi)`
-            : "";
+        const workList = Array.from({ length: workSetCount }, () => ({
+          weight: nextWorkWeight,
+          reps: nextWorkReps,
+          isWarmup: false
+        }));
 
         return {
-          hasHistory: true,
-          readyToIncrease: false,
-          isDeloadReturn: false,
-          hasWarmupRamp: warmups.length > 0,
-          lastSummary: `Sist (${formatDateSv(last.date)}): ${lastSummary}`,
-          goalSummary: isSec
-            ? `Mål idag: ${goalRepsList} sek`
-            : `Mål idag: ${targetWorkCount} arbetsset på ${baseWeight} kg × ${goalRepsList}${rampNote}`,
-          suggestedSets: [...warmups, ...workSuggested]
+          lastSummary: `Sist (${formatDateSv(latest.date)}): ${lastStr}`,
+          goalSummary: warmupRamp.length > 0 ? `Smart uppvärmning + ${goalText}` : goalText,
+          suggestedSets: [...warmupRamp, ...workList],
+          readyToIncrease: ready,
+          hasWarmupRamp: warmupRamp.length > 0
         };
       }
 
-      function calc1RM(weight, reps) {
-        const w = Number(weight) || 0;
-        const r = Number(reps) || 0;
-        if (w <= 0 || r <= 0) return 0;
-        if (r === 1) return w;
-        return Math.round(w * (1 + r / 30) * 10) / 10;
+      /* ======================================================================
+         6. SMART VILOTIMER + WEB AUDIO BEEP + RIR-REALTIDSAUTOREGLERING
+         ====================================================================== */
+      const timer = {
+        remaining: 180,
+        duration: 180,
+        running: false,
+        finished: false,
+        intervalId: null,
+        targetExIdx: null,
+        targetSetIdx: null,
+        selectedRir: ""
+      };
+
+      function playTimerDoneChime() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const now = ctx.currentTime;
+          [880, 1174.66].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+            gain.gain.setValueAtTime(0.18, now + idx * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.16 + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.16);
+            osc.stop(now + idx * 0.16 + 0.36);
+          });
+          if (navigator.vibrate) navigator.vibrate([180, 90, 180]);
+        } catch (_) {}
       }
+
+      function renderTimerUI() {
+        const dock = document.getElementById("timerDock");
+        const disp = document.getElementById("timerDisplay");
+        const toggleBtn = document.getElementById("timerToggleBtn");
+        const statusText = document.getElementById("timerStatusText");
+        const rirBar = document.getElementById("rirBar");
+
+        disp.textContent = formatSeconds(timer.remaining);
+        dock.classList.toggle("running", timer.running);
+        dock.classList.toggle("finished", timer.finished);
+
+        if (timer.finished) {
+          statusText.textContent = "Vila klar – kör nästa set!";
+          toggleBtn.textContent = "Start";
+        } else if (timer.running) {
+          statusText.textContent = "Vila pågår...";
+          toggleBtn.textContent = "Pausa";
+        } else {
+          statusText.textContent = "Vilotimer";
+          toggleBtn.textContent = "Start";
+        }
+
+        const showRir = state.activeSession && timer.targetExIdx !== null && timer.targetSetIdx !== null;
+        rirBar.classList.toggle("visible", Boolean(showRir));
+        document.querySelectorAll(".rir-btn").forEach((b) => {
+          b.classList.toggle("selected", b.dataset.rir === timer.selectedRir);
+        });
+      }
+
+      function startRestTimer(seconds, labelText, exIdx = null, setIdx = null) {
+        clearInterval(timer.intervalId);
+        timer.duration = seconds;
+        timer.remaining = seconds;
+        timer.running = true;
+        timer.finished = false;
+        timer.targetExIdx = exIdx;
+        timer.targetSetIdx = setIdx;
+        timer.selectedRir = "";
+        if (labelText) {
+          document.getElementById("timerExerciseLabel").textContent = labelText;
+        }
+        renderTimerUI();
+
+        timer.intervalId = setInterval(() => {
+          if (timer.remaining > 1) {
+            timer.remaining -= 1;
+            renderTimerUI();
+          } else {
+            timer.remaining = 0;
+            timer.running = false;
+            timer.finished = true;
+            clearInterval(timer.intervalId);
+            renderTimerUI();
+            playTimerDoneChime();
+          }
+        }, 1000);
+      }
+
+      document.getElementById("timerMinusBtn").addEventListener("click", () => {
+        timer.remaining = Math.max(0, timer.remaining - 15);
+        if (timer.remaining === 0 && timer.running) {
+          timer.running = false;
+          timer.finished = true;
+          clearInterval(timer.intervalId);
+        }
+        renderTimerUI();
+      });
+
+      document.getElementById("timerPlusBtn").addEventListener("click", () => {
+        timer.remaining += 30;
+        timer.finished = false;
+        renderTimerUI();
+      });
+
+      document.getElementById("timerToggleBtn").addEventListener("click", () => {
+        if (timer.running) {
+          timer.running = false;
+          clearInterval(timer.intervalId);
+          renderTimerUI();
+        } else {
+          if (timer.remaining <= 0) timer.remaining = timer.duration || 120;
+          startRestTimer(timer.remaining, null, timer.targetExIdx, timer.targetSetIdx);
+        }
+      });
+
+      document.getElementById("timerSkipBtn").addEventListener("click", () => {
+        clearInterval(timer.intervalId);
+        timer.running = false;
+        timer.finished = false;
+        timer.remaining = timer.duration || 180;
+        renderTimerUI();
+      });
+
+      document.querySelectorAll(".rir-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const rirVal = btn.dataset.rir;
+          timer.selectedRir = rirVal;
+          if (state.activeSession && timer.targetExIdx !== null && timer.targetSetIdx !== null) {
+            const ex = state.activeSession.exercises[timer.targetExIdx];
+            if (ex && ex.sets[timer.targetSetIdx]) {
+              const completedSet = ex.sets[timer.targetSetIdx];
+              completedSet.rir = rirVal;
+
+              // Realtidsjustering: Om ett arbetsset kändes 0 / Max sänks nästa obokade arbetsset på samma vikt med -1 rep
+              if (!completedSet.isWarmup && ex.unit !== "sek") {
+                const nextWorkIdx = ex.sets.findIndex(
+                  (s, idx) => idx > timer.targetSetIdx && !s.isWarmup && !s.done
+                );
+                if (nextWorkIdx !== -1) {
+                  const nextSet = ex.sets[nextWorkIdx];
+                  if (rirVal === "0 / Max") {
+                    if (
+                      Number(nextSet.weight) === Number(completedSet.weight) &&
+                      Number(nextSet.reps) >= Number(completedSet.reps) &&
+                      Number(nextSet.reps) > 1
+                    ) {
+                      if (nextSet._preRirReps === undefined) {
+                        nextSet._preRirReps = Number(nextSet.reps);
+                      }
+                      nextSet.reps = Math.max(1, Number(completedSet.reps) - 1);
+                      showToast(`Justerade Set ${nextWorkIdx + 1} till ${nextSet.reps} reps (efter 0 kvar)`);
+                      if (typeof renderActiveFocusSession === "function") renderActiveFocusSession();
+                    }
+                  } else if (nextSet._preRirReps !== undefined) {
+                    nextSet.reps = nextSet._preRirReps;
+                    delete nextSet._preRirReps;
+                    if (typeof renderActiveFocusSession === "function") renderActiveFocusSession();
+                  }
+                }
+              }
+
+              saveState();
+            }
+          }
+          renderTimerUI();
+        });
+      });
+
+      /* ======================================================================
+         7. STARTLOBBY & VECKOPULS (Flik 1 – Före start)
+         ====================================================================== */
+      let elapsedInterval = null;
 
       function getWorkoutsThisWeek() {
         const now = new Date();
@@ -2563,309 +2721,118 @@
         const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day);
         const tz = monday.getTimezoneOffset() * 60000;
         const mondayISO = new Date(monday.getTime() - tz).toISOString().split("T")[0];
-        return state.history.filter((s) => s.date >= mondayISO).length;
+        return state.history.filter((s) => s.date >= mondayISO);
       }
 
-      /* ======================================================================
-         5. TOAST, CONFIRM & FORMATERING
-         ====================================================================== */
-      let toastTimer = null;
-      function showToast(msg) {
-        const el = document.getElementById("toast");
-        el.textContent = msg;
-        el.classList.add("show");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove("show"), 2700);
+      function getRecommendedNextDayIdx() {
+        const days = state.program.days;
+        if (!days || days.length === 0) return 0;
+        if (state.history.length === 0) return 0;
+        const last = state.history[state.history.length - 1];
+        const lastIdx = days.findIndex((d) => d.id === last.dayId || d.title === last.dayTitle);
+        if (lastIdx === -1) return 0;
+        return (lastIdx + 1) % days.length;
       }
-
-      function showConfirm(title, message, onOk) {
-        const modal = document.getElementById("confirmModal");
-        document.getElementById("confirmTitle").textContent = title;
-        document.getElementById("confirmMessage").textContent = message;
-        modal.classList.add("open");
-
-        const okBtn = document.getElementById("confirmOkBtn");
-        const cancelBtn = document.getElementById("confirmCancelBtn");
-        const close = () => {
-          modal.classList.remove("open");
-          okBtn.onclick = null;
-          cancelBtn.onclick = null;
-        };
-        cancelBtn.onclick = close;
-        okBtn.onclick = () => {
-          close();
-          onOk();
-        };
-      }
-
-      function formatSeconds(sec) {
-        const s = Math.max(0, Math.floor(sec));
-        const m = Math.floor(s / 60);
-        const r = s % 60;
-        return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
-      }
-
-      function formatDateSv(iso) {
-        if (!iso) return "";
-        const [y, m, d] = iso.split("-");
-        const months = ["jan", "feb", "mar", "apr", "maj", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
-        return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1]} ${y}`;
-      }
-
-      /* ======================================================================
-         6. SMART VILOTIMER + RIR-KÄNSLA
-         ====================================================================== */
-      const timer = {
-        remaining: 180,
-        duration: 180,
-        running: false,
-        intervalId: null,
-        label: "Startar automatiskt när du bockar av ett set",
-        targetExIdx: null,
-        targetSetIdx: null
-      };
-
-      function playRestAlert() {
-        try {
-          if (navigator.vibrate) navigator.vibrate([220, 100, 220, 100, 350]);
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          const ctx = new AudioCtx();
-          [880, 1108.73, 1318.51].forEach((freq, i) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = "sine";
-            osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.13);
-            gain.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.13);
-            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.13 + 0.24);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(ctx.currentTime + i * 0.13);
-            osc.stop(ctx.currentTime + i * 0.13 + 0.25);
-          });
-        } catch (_) {}
-      }
-
-      function renderTimerUI() {
-        const dock = document.getElementById("timerDock");
-        const disp = document.getElementById("timerDisplay");
-        const status = document.getElementById("timerStatusText");
-        const lbl = document.getElementById("timerExerciseLabel");
-        const toggleBtn = document.getElementById("timerToggleBtn");
-        const rirBar = document.getElementById("rirBar");
-
-        if (!dock || !disp || !status || !lbl || !toggleBtn || !rirBar) return;
-
-        disp.textContent = formatSeconds(timer.remaining);
-        lbl.textContent = timer.label;
-
-        dock.classList.toggle("running", timer.running);
-        dock.classList.toggle("finished", timer.remaining === 0 && !timer.running);
-
-        if (timer.running) {
-          status.textContent = "Vila pågår...";
-          toggleBtn.textContent = "Paus";
-        } else if (timer.remaining === 0) {
-          status.textContent = "Vilan klar! Kör nästa set";
-          toggleBtn.textContent = "Start";
-        } else {
-          status.textContent = "Vilotimer";
-          toggleBtn.textContent = "Start";
-        }
-
-        if (
-          state.activeSession &&
-          timer.targetExIdx !== null &&
-          timer.targetSetIdx !== null &&
-          state.activeSession.exercises[timer.targetExIdx] &&
-          state.activeSession.exercises[timer.targetExIdx].sets[timer.targetSetIdx]
-        ) {
-          rirBar.classList.add("visible");
-          const currentRir = state.activeSession.exercises[timer.targetExIdx].sets[timer.targetSetIdx].rir || "";
-          rirBar.querySelectorAll(".rir-btn").forEach((b) => {
-            b.classList.toggle("selected", b.dataset.rir === currentRir);
-          });
-        } else {
-          rirBar.classList.remove("visible");
-        }
-      }
-
-      function startRestTimer(seconds, labelText, exIdx = null, setIdx = null) {
-        if (typeof seconds === "number") {
-          timer.duration = seconds;
-          timer.remaining = seconds;
-        }
-        if (labelText) timer.label = labelText;
-        if (exIdx !== null) timer.targetExIdx = exIdx;
-        if (setIdx !== null) timer.targetSetIdx = setIdx;
-
-        if (timer.remaining <= 0) timer.remaining = timer.duration || 120;
-
-        clearInterval(timer.intervalId);
-        timer.running = true;
-        renderTimerUI();
-
-        timer.intervalId = setInterval(() => {
-          timer.remaining -= 1;
-          if (timer.remaining <= 0) {
-            timer.remaining = 0;
-            timer.running = false;
-            clearInterval(timer.intervalId);
-            playRestAlert();
-            showToast("Vilan är klar! Dags för nästa set.");
-          }
-          renderTimerUI();
-        }, 1000);
-      }
-
-      document.getElementById("timerMinusBtn").addEventListener("click", () => {
-        timer.remaining = Math.max(0, timer.remaining - 15);
-        renderTimerUI();
-      });
-      document.getElementById("timerPlusBtn").addEventListener("click", () => {
-        timer.remaining += 30;
-        renderTimerUI();
-      });
-      document.getElementById("timerToggleBtn").addEventListener("click", () => {
-        if (timer.running) {
-          timer.running = false;
-          clearInterval(timer.intervalId);
-          renderTimerUI();
-        } else {
-          startRestTimer();
-        }
-      });
-      document.getElementById("timerSkipBtn").addEventListener("click", () => {
-        timer.running = false;
-        clearInterval(timer.intervalId);
-        timer.remaining = timer.duration;
-        timer.targetExIdx = null;
-        timer.targetSetIdx = null;
-        renderTimerUI();
-      });
-
-      document.getElementById("rirBar").addEventListener("click", (e) => {
-        const btn = e.target.closest(".rir-btn");
-        if (!btn || !state.activeSession) return;
-        const rirVal = btn.dataset.rir;
-        if (timer.targetExIdx !== null && timer.targetSetIdx !== null) {
-          state.activeSession.exercises[timer.targetExIdx].sets[timer.targetSetIdx].rir = rirVal;
-          saveState();
-          renderTimerUI();
-        }
-      });
-
-      /* ======================================================================
-         7. STARTSKÄRM INFÖR PASS (Lobby) & AKTIVT PASS (Fokusvy)
-         ====================================================================== */
-      let elapsedInterval = null;
 
       function updateHeaderSubtitle() {
         const p = state.program;
-        document.getElementById("headerProgramSubtitle").textContent = `${p.name} • ${p.daysPerWeek} pass/v`;
+        document.getElementById("headerProgramSubtitle").textContent = `${p.name} • ${p.daysPerWeek} pass/vecka`;
       }
 
       function renderTrainView() {
         updateHeaderSubtitle();
-        const lobby = document.getElementById("trainLobbyContainer");
-        const active = document.getElementById("trainActiveContainer");
+        const lobbyEl = document.getElementById("trainLobbyContainer");
+        const activeEl = document.getElementById("trainActiveContainer");
 
         if (state.activeSession) {
-          lobby.style.display = "none";
-          active.style.display = "block";
+          lobbyEl.style.display = "none";
+          activeEl.style.display = "block";
           renderActiveFocusSession();
         } else {
-          active.style.display = "none";
-          lobby.style.display = "block";
+          lobbyEl.style.display = "block";
+          activeEl.style.display = "none";
+          clearInterval(elapsedInterval);
           renderTrainLobby();
         }
       }
 
       function renderTrainLobby() {
-        const days = state.program.days;
-        if (state.selectedLobbyDayIdx >= days.length) state.selectedLobbyDayIdx = 0;
-
-        const recIdx = getRecommendedNextDayIdx();
-        const currentDay = days[state.selectedLobbyDayIdx];
-
-        const doneThisWeek = getWorkoutsThisWeek();
-        const goalPerWeek = state.program.daysPerWeek || 2;
-        document.getElementById("weekPulseText").textContent =
-          doneThisWeek >= goalPerWeek
-            ? `${doneThisWeek} / ${goalPerWeek} pass klara – veckomål nått!`
-            : `${doneThisWeek} / ${goalPerWeek} pass denna vecka`;
+        const targetPerWeek = state.program.daysPerWeek || 2;
+        const doneThisWeek = getWorkoutsThisWeek().length;
+        document.getElementById("weekPulseText").textContent = `${doneThisWeek} / ${targetPerWeek} pass genomförda`;
 
         const dotsWrap = document.getElementById("weekPulseDots");
         dotsWrap.innerHTML = "";
-        const totalDots = Math.max(goalPerWeek, doneThisWeek);
+        const totalDots = Math.max(targetPerWeek, doneThisWeek);
         for (let i = 0; i < totalDots; i++) {
-          const dot = document.createElement("div");
+          const dot = document.createElement("span");
           dot.className = `pulse-dot ${i < doneThisWeek ? "filled" : ""}`;
           dotsWrap.appendChild(dot);
         }
 
-        const pillsWrap = document.getElementById("lobbyDaySelector");
-        pillsWrap.innerHTML = "";
-        days.forEach((d, idx) => {
+        const recIdx = getRecommendedNextDayIdx();
+        const selector = document.getElementById("lobbyDaySelector");
+        selector.innerHTML = "";
+        state.program.days.forEach((day, idx) => {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = `day-pill ${idx === state.selectedLobbyDayIdx ? "active" : ""}`;
           btn.innerHTML = `
-            ${idx === recIdx ? '<span class="day-pill-tag">På tur</span>' : '<span class="day-pill-tag" style="opacity:0;">.</span>'}
-            <div style="font-weight: 800; font-size: 0.92rem;">${d.shortName}</div>
-            <div style="font-size: 0.72rem; opacity: 0.8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${d.exercises.length} övningar</div>
+            ${idx === recIdx ? '<span class="day-pill-tag">Nästa på tur</span>' : '<span class="day-pill-tag" style="opacity:0;">&nbsp;</span>'}
+            <div style="font-weight: 800; font-size: 0.94rem; color: var(--text-primary);">${day.shortName}</div>
+            <div style="font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${day.exercises.length} övningar</div>
           `;
           btn.addEventListener("click", () => {
             state.selectedLobbyDayIdx = idx;
             saveState();
             renderTrainLobby();
           });
-          pillsWrap.appendChild(btn);
+          selector.appendChild(btn);
         });
 
+        const day = state.program.days[state.selectedLobbyDayIdx] || state.program.days[0];
         document.getElementById("lobbyNextBadge").style.display =
           state.selectedLobbyDayIdx === recIdx ? "inline-flex" : "none";
-        document.getElementById("lobbyDayTitle").textContent = currentDay.title;
-        document.getElementById("lobbyDayDesc").textContent = currentDay.subtitle || "";
-
-        document.getElementById("durFullBtn").classList.toggle("active", state.sessionDurationMode === "full");
-        document.getElementById("durShortBtn").classList.toggle("active", state.sessionDurationMode === "short");
+        document.getElementById("lobbyDayTitle").textContent = day.title;
+        document.getElementById("lobbyDayDesc").textContent = day.subtitle || "";
 
         const isHyroxProgram = state.program && state.program.goal === "hyrox";
-        document.getElementById("lobbyStandardDurationBlock").style.display = isHyroxProgram ? "none" : "block";
-        document.getElementById("lobbyHyroxDurationBlock").style.display = isHyroxProgram ? "block" : "none";
+        const stdDurBlock = document.getElementById("lobbyStandardDurationBlock");
+        const hyroxDurBlock = document.getElementById("lobbyHyroxDurationBlock");
 
         if (isHyroxProgram) {
-          const activeHyroxMin = Number(state.program.sessionMinutes) || 45;
+          stdDurBlock.style.display = "none";
+          hyroxDurBlock.style.display = "block";
+          const currentMins = state.program.sessionMinutes || 45;
           document.querySelectorAll("[data-hyrox-lobby-min]").forEach((btn) => {
-            btn.classList.toggle("active", parseInt(btn.dataset.hyroxLobbyMin, 10) === activeHyroxMin);
+            btn.classList.toggle("active", parseInt(btn.dataset.hyroxLobbyMin, 10) === currentMins);
           });
+        } else {
+          stdDurBlock.style.display = "block";
+          hyroxDurBlock.style.display = "none";
+          document.getElementById("durFullBtn").classList.toggle("active", state.sessionDurationMode === "full");
+          document.getElementById("durShortBtn").classList.toggle("active", state.sessionDurationMode === "short");
         }
 
         const visibleExercises =
           !isHyroxProgram && state.sessionDurationMode === "short"
-            ? currentDay.exercises.filter((ex) => ex.isCore !== false)
-            : currentDay.exercises;
+            ? day.exercises.filter((ex) => ex.isCore !== false)
+            : day.exercises;
 
         document.getElementById("lobbyExCount").textContent = `${visibleExercises.length} övningar`;
 
         const previewBox = document.getElementById("lobbyExercisePreview");
         previewBox.innerHTML = "";
-
-        visibleExercises.forEach((ex, visIdx) => {
-          const realIdx = currentDay.exercises.findIndex((item) => item.uid === ex.uid);
+        visibleExercises.forEach((ex, visibleIdx) => {
+          const realIdx = day.exercises.indexOf(ex);
           const prog = computeProgressionTarget(ex);
-
           const row = document.createElement("div");
           row.className = `lobby-ex-item ${ex.supersetGroup ? "superset-linked" : ""}`;
           row.innerHTML = `
             <div style="min-width: 0; flex: 1;">
-              <div style="display:flex; align-items:center; gap: 6px; flex-wrap: wrap;">
-                <span style="font-size: 0.74rem; font-weight: 800; color: var(--text-muted);">${visIdx + 1}.</span>
-                <span style="font-weight: 800; font-size: 0.94rem;">${ex.name}</span>
-                ${ex.supersetGroup ? '<span class="badge badge-blue" style="padding:2px 6px; font-size:0.65rem;">Superset</span>' : ""}
-                ${prog.readyToIncrease ? '<span class="badge badge-emerald" style="padding:2px 6px; font-size:0.65rem;">+2,5 kg</span>' : ""}
-                ${prog.isDeloadReturn ? '<span class="badge badge-amber" style="padding:2px 6px; font-size:0.65rem;">Mjukstart −5 %</span>' : ""}
+              <div style="display:flex; align-items:center; gap: 6px; flex-wrap:wrap;">
+                <span style="font-weight: 800; font-size: 0.92rem;">${visibleIdx + 1}. ${ex.name}</span>
+                ${ex.supersetGroup ? '<span class="badge badge-blue" style="padding:2px 7px; font-size:0.66rem;">Superset</span>' : ""}
               </div>
               <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">
                 ${ex.sets} × ${ex.minReps}–${ex.maxReps} ${ex.unit === "sek" ? "sek" : "reps"} • ${prog.goalSummary}
@@ -3212,7 +3179,7 @@
           saveState();
           renderActiveFocusSession();
         } else if (act === "finish-from-card") {
-          completeAndSaveActiveSession();
+          requestFinishAndSaveSession();
         }
       });
 
@@ -3239,8 +3206,24 @@
         });
       });
 
-      document.getElementById("finishWorkoutTopBtn").addEventListener("click", completeAndSaveActiveSession);
-      document.getElementById("finishWorkoutBottomBtn").addEventListener("click", completeAndSaveActiveSession);
+      function requestFinishAndSaveSession() {
+        const sess = state.activeSession;
+        if (!sess) return;
+        const checkedCount = sess.exercises.reduce(
+          (acc, ex) => acc + ex.sets.filter((s) => s.done && !s.isWarmup).length,
+          0
+        );
+        const msg =
+          checkedCount > 0
+            ? `Du har bockat av ${checkedCount} arbetsset. Vill du avsluta och spara passet i kalendern?`
+            : "Inga set är avbockade ännu – alla förifyllda set kommer att sparas. Vill du avsluta passet?";
+        showConfirm("Avsluta och spara pass?", msg, () => {
+          completeAndSaveActiveSession();
+        });
+      }
+
+      document.getElementById("finishWorkoutTopBtn").addEventListener("click", requestFinishAndSaveSession);
+      document.getElementById("finishWorkoutBottomBtn").addEventListener("click", requestFinishAndSaveSession);
 
       function completeAndSaveActiveSession() {
         const sess = state.activeSession;
@@ -3303,6 +3286,7 @@
           dayId: sess.dayId,
           dayTitle: sess.dayTitle,
           durationSec,
+          comment: "",
           exercises: recorded
         };
 
@@ -3675,7 +3659,7 @@
       }
 
       const wizardState = {
-        mode: "choose", // "choose" | "guided" | "custom"
+        mode: "choose",
         step: 1,
         goal: "strength",
         daysPerWeek: 2,
@@ -3845,7 +3829,6 @@
             return;
           }
 
-          // Steg 2 i eget schema: Välj övningar per passdag
           document.getElementById("wizardTitle").textContent = "2. Lägg till övningar i dina pass";
           document.getElementById("wizardSubtitle").textContent = "Växla mellan dina passflikar och klicka på övningar i biblioteket nedan.";
 
@@ -5132,43 +5115,70 @@
         const detailsBox = document.getElementById("selectedDayDetails");
         const dayWorkouts = workoutsByDate[state.selectedCalDate] || [];
 
+        const logPastHeaderHtml = `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap: 8px; margin-bottom: 10px;">
+            <div style="font-size: 0.84rem; font-weight: 800; color: var(--text-secondary);">
+              ${formatDateSv(state.selectedCalDate)}
+            </div>
+            <button type="button" class="mini-btn emerald-tint" id="openLogPastModalBtn" style="padding: 8px 12px; background: var(--emerald-dim); border-color: rgba(16,185,129,0.5); color: var(--emerald-text);">
+              + Logga pass detta datum
+            </button>
+          </div>
+        `;
+
         if (dayWorkouts.length === 0) {
           detailsBox.innerHTML = `
+            ${logPastHeaderHtml}
             <div class="card" style="text-align:center; color: var(--text-muted); font-size: 0.86rem;">
               Inga loggade pass den ${formatDateSv(state.selectedCalDate)}.
             </div>
           `;
         } else {
-          detailsBox.innerHTML = dayWorkouts
-            .map((w) => {
-              const exHtml = w.exercises
-                .map((ex) => {
-                  const setsStr = ex.sets
-                    .map((s) => {
-                      if (ex.unit === "sek") return `${s.reps}s`;
-                      return s.isWarmup ? `U:${s.weight}×${s.reps}` : `${s.weight} kg × ${s.reps}`;
-                    })
-                    .join(", ");
-                  return `<div style="font-size: 0.82rem; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05);"><strong>${ex.name}:</strong> <span style="color: var(--text-secondary);">${setsStr}</span></div>`;
-                })
-                .join("");
-              return `
-                <div class="card">
-                  <div class="card-header-row">
-                    <div>
-                      <div style="font-weight: 800; font-size: 0.96rem;">${w.dayTitle}</div>
-                      <div style="font-size: 0.76rem; color: var(--emerald-text);">${formatDateSv(w.date)} • ${Math.round((w.durationSec || 0) / 60)} min</div>
+          detailsBox.innerHTML =
+            logPastHeaderHtml +
+            dayWorkouts
+              .map((w) => {
+                const exHtml = w.exercises
+                  .map((ex) => {
+                    const setsStr = ex.sets
+                      .map((s) => {
+                        const rirTag = s.rir
+                          ? ` <span style="color:${
+                              s.rir === "0 / Max"
+                                ? "var(--amber-text)"
+                                : s.rir === "1 kvar"
+                                ? "var(--blue)"
+                                : "var(--emerald-text)"
+                            }; font-size:0.74rem; font-weight:700;">(${s.rir})</span>`
+                          : "";
+                        if (ex.unit === "sek") return `${s.reps}s${rirTag}`;
+                        return (s.isWarmup ? `U:${s.weight}×${s.reps}` : `${s.weight} kg × ${s.reps}`) + rirTag;
+                      })
+                      .join(", ");
+                    return `<div style="font-size: 0.82rem; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05);"><strong>${ex.name}:</strong> <span style="color: var(--text-secondary);">${setsStr}</span></div>`;
+                  })
+                  .join("");
+                const commentHtml = w.comment
+                  ? `<div style="margin-top: 8px; padding: 7px 10px; border-radius: 9px; background: var(--bg-input); border-left: 3px solid var(--amber); font-size: 0.78rem; color: var(--text-secondary);">"${w.comment}"</div>`
+                  : "";
+                return `
+                  <div class="card">
+                    <div class="card-header-row">
+                      <div>
+                        <div style="font-weight: 800; font-size: 0.96rem;">${w.dayTitle}</div>
+                        <div style="font-size: 0.76rem; color: var(--emerald-text);">${formatDateSv(w.date)} • ${Math.round((w.durationSec || 0) / 60)} min</div>
+                      </div>
+                      <div style="display:flex; gap: 6px; flex-shrink: 0;">
+                        <button type="button" class="mini-btn" data-edit-session="${w.id}">Redigera</button>
+                        <button type="button" class="mini-btn danger" data-del-session="${w.id}">Ta bort</button>
+                      </div>
                     </div>
-                    <div style="display:flex; gap: 6px; flex-shrink: 0;">
-                      <button type="button" class="mini-btn" data-edit-session="${w.id}">Redigera</button>
-                      <button type="button" class="mini-btn danger" data-del-session="${w.id}">Ta bort</button>
-                    </div>
+                    ${exHtml}
+                    ${commentHtml}
                   </div>
-                  ${exHtml}
-                </div>
-              `;
-            })
-            .join("");
+                `;
+              })
+              .join("");
         }
       }
 
@@ -5216,12 +5226,18 @@
             const setsRows = ex.sets
               .map(
                 (s, sIdx) => `
-                <div style="display:grid; grid-template-columns: 34px 1fr 1fr 34px; gap: 6px; align-items: center; margin-bottom: 6px;">
+                <div style="display:grid; grid-template-columns: 32px 1fr 1fr 86px 32px; gap: 5px; align-items: center; margin-bottom: 6px;">
                   <button type="button" class="mini-btn" data-es-toggle-warmup="${exIdx}:${sIdx}" title="Växla mellan uppvärmning (U) och arbetsset" style="justify-content:center; padding: 6px 2px; ${
                   s.isWarmup ? "background: var(--blue-dim); border-color: var(--blue); color: var(--blue);" : ""
                 }">${s.isWarmup ? "U" : sIdx + 1}</button>
                   <input type="number" step="0.5" inputmode="decimal" class="text-input" style="height: 38px; text-align: center; font-weight: 800;" data-es-w="${exIdx}:${sIdx}" value="${s.weight}" aria-label="Vikt kg" />
                   <input type="number" inputmode="numeric" class="text-input" style="height: 38px; text-align: center; font-weight: 800;" data-es-r="${exIdx}:${sIdx}" value="${s.reps}" aria-label="Reps" />
+                  <select class="select-box" style="height: 38px; font-size: 0.72rem; padding: 0 4px; margin-bottom: 0;" data-es-rir="${exIdx}:${sIdx}" aria-label="Känsla RIR">
+                    <option value="" ${!s.rir ? "selected" : ""}>RIR –</option>
+                    <option value="2+ kvar" ${s.rir === "2+ kvar" ? "selected" : ""}>2+ kvar</option>
+                    <option value="1 kvar" ${s.rir === "1 kvar" ? "selected" : ""}>1 kvar</option>
+                    <option value="0 / Max" ${s.rir === "0 / Max" ? "selected" : ""}>0 / Max</option>
+                  </select>
                   <button type="button" class="mini-btn danger" data-es-del-set="${exIdx}:${sIdx}" style="justify-content:center; padding: 6px 2px;" aria-label="Ta bort set">&times;</button>
                 </div>
               `
@@ -5238,10 +5254,11 @@
                   <option value="">-- Eller byt till övning från biblioteket --</option>
                   ${libOptionsHtml}
                 </select>
-                <div style="display:grid; grid-template-columns: 34px 1fr 1fr 34px; gap: 6px; font-size: 0.68rem; font-weight: 800; color: var(--text-muted); text-align: center; margin-bottom: 4px;">
+                <div style="display:grid; grid-template-columns: 32px 1fr 1fr 86px 32px; gap: 5px; font-size: 0.68rem; font-weight: 800; color: var(--text-muted); text-align: center; margin-bottom: 4px;">
                   <div>Typ</div>
                   <div>Vikt (kg)</div>
                   <div>${isSec ? "Sek" : "Reps"}</div>
+                  <div>Känsla</div>
                   <div></div>
                 </div>
                 ${setsRows}
@@ -5281,6 +5298,12 @@
 
       document.getElementById("editSessionExercisesList").addEventListener("change", (e) => {
         if (!editingSessionDraft) return;
+        const rirSel = e.target.closest("[data-es-rir]");
+        if (rirSel) {
+          const [exIdx, sIdx] = rirSel.dataset.esRir.split(":").map(Number);
+          editingSessionDraft.exercises[exIdx].sets[sIdx].rir = rirSel.value;
+          return;
+        }
         const sel = e.target.closest("[data-es-lib-select]");
         if (sel && sel.value) {
           const exIdx = parseInt(sel.dataset.esLibSelect, 10);
@@ -5356,6 +5379,10 @@
       });
 
       document.getElementById("selectedDayDetails").addEventListener("click", (e) => {
+        if (e.target.closest("#openLogPastModalBtn")) {
+          openLogPastModal(state.selectedCalDate);
+          return;
+        }
         const editBtn = e.target.closest("[data-edit-session]");
         if (editBtn) {
           openEditSessionModal(editBtn.dataset.editSession);
@@ -5370,6 +5397,286 @@
           renderAll();
           showToast("Passet raderades.");
         });
+      });
+
+      /* ======================================================================
+         12B. LOGGA NYTT PASS I EFTERHAND FRÅN KALENDERN
+         ====================================================================== */
+      const logPastDraft = {
+        date: todayISO(),
+        title: "",
+        durationMin: 45,
+        comment: "",
+        pickerCat: "Alla",
+        pickerSearch: "",
+        exercises: []
+      };
+
+      function openLogPastModal(targetDateIso) {
+        const recDay = state.program.days[state.selectedLobbyDayIdx] || state.program.days[0];
+        logPastDraft.date = targetDateIso || state.selectedCalDate || todayISO();
+        logPastDraft.title = recDay ? recDay.title : "Träningspass";
+        logPastDraft.durationMin = 45;
+        logPastDraft.comment = "";
+        logPastDraft.pickerCat = "Alla";
+        logPastDraft.pickerSearch = "";
+        logPastDraft.exercises = [];
+
+        document.getElementById("logPastDateInput").value = logPastDraft.date;
+        document.getElementById("logPastTitleInput").value = logPastDraft.title;
+        document.getElementById("logPastDurationInput").value = String(logPastDraft.durationMin);
+        document.getElementById("logPastCommentInput").value = "";
+        document.getElementById("logPastSearchInput").value = "";
+
+        renderLogPastDraft();
+        document.getElementById("logPastModal").classList.add("open");
+      }
+
+      function renderLogPastDraft() {
+        const exListEl = document.getElementById("logPastExercisesList");
+        const catPillsEl = document.getElementById("logPastCategoryPills");
+        const libListEl = document.getElementById("logPastLibraryList");
+        if (!exListEl || !catPillsEl || !libListEl) return;
+
+        if (logPastDraft.exercises.length === 0) {
+          exListEl.innerHTML = `
+            <div style="font-size: 0.8rem; color: var(--text-muted); background: var(--bg-input); border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); padding: 12px; text-align: center;">
+              Inga övningar tillagda ännu – välj muskelgrupp nedan och klicka på övningarna du körde.
+            </div>
+          `;
+        } else {
+          exListEl.innerHTML = logPastDraft.exercises
+            .map((ex, exIdx) => {
+              const isSec = ex.unit === "sek";
+              const setsRows = ex.sets
+                .map(
+                  (s, sIdx) => `
+                  <div style="display:grid; grid-template-columns: 32px 1fr 1fr 86px 32px; gap: 5px; align-items: center; margin-bottom: 6px;">
+                    <button type="button" class="mini-btn" data-lp-toggle-warmup="${exIdx}:${sIdx}" title="Växla uppvärmning (U) / arbetsset" style="justify-content:center; padding: 6px 2px; ${
+                    s.isWarmup ? "background: var(--blue-dim); border-color: var(--blue); color: var(--blue);" : ""
+                  }">${s.isWarmup ? "U" : sIdx + 1}</button>
+                    <input type="number" step="0.5" inputmode="decimal" class="text-input" style="height: 38px; text-align: center; font-weight: 800;" data-lp-w="${exIdx}:${sIdx}" value="${s.weight}" aria-label="Vikt kg" />
+                    <input type="number" inputmode="numeric" class="text-input" style="height: 38px; text-align: center; font-weight: 800;" data-lp-r="${exIdx}:${sIdx}" value="${s.reps}" aria-label="Reps" />
+                    <select class="select-box" style="height: 38px; font-size: 0.72rem; padding: 0 4px; margin-bottom: 0;" data-lp-rir="${exIdx}:${sIdx}" aria-label="Känsla RIR">
+                      <option value="" ${!s.rir ? "selected" : ""}>RIR –</option>
+                      <option value="2+ kvar" ${s.rir === "2+ kvar" ? "selected" : ""}>2+ kvar</option>
+                      <option value="1 kvar" ${s.rir === "1 kvar" ? "selected" : ""}>1 kvar</option>
+                      <option value="0 / Max" ${s.rir === "0 / Max" ? "selected" : ""}>0 / Max</option>
+                    </select>
+                    <button type="button" class="mini-btn danger" data-lp-del-set="${exIdx}:${sIdx}" style="justify-content:center; padding: 6px 2px;" aria-label="Ta bort set">&times;</button>
+                  </div>
+                `
+                )
+                .join("");
+
+              return `
+                <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; margin-bottom: 8px;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap: 6px; margin-bottom: 6px;">
+                    <div style="font-weight: 800; font-size: 0.9rem;">${exIdx + 1}. ${ex.name}</div>
+                    <button type="button" class="mini-btn danger" data-lp-del-ex="${exIdx}">Ta bort</button>
+                  </div>
+                  <div style="display:grid; grid-template-columns: 32px 1fr 1fr 86px 32px; gap: 5px; font-size: 0.68rem; font-weight: 800; color: var(--text-muted); text-align: center; margin-bottom: 4px;">
+                    <div>Typ</div>
+                    <div>Vikt (kg)</div>
+                    <div>${isSec ? "Sek" : "Reps"}</div>
+                    <div>Känsla</div>
+                    <div></div>
+                  </div>
+                  ${setsRows}
+                  <button type="button" class="mini-btn" data-lp-add-set="${exIdx}" style="margin-top: 2px;">+ Lägg till set</button>
+                </div>
+              `;
+            })
+            .join("");
+        }
+
+        const categories = ["Alla", "Ben", "Rygg", "Bröst", "Axlar", "Armar", "Bål", "HYROX"];
+        catPillsEl.innerHTML = categories
+          .map(
+            (cat) => `
+            <button type="button" class="mini-btn" style="flex-shrink:0; ${
+              logPastDraft.pickerCat === cat
+                ? "background: var(--emerald-dim); border-color: var(--emerald); color: var(--emerald-text);"
+                : ""
+            }" data-lp-cat="${cat}">${cat}</button>
+          `
+          )
+          .join("");
+
+        const q = (logPastDraft.pickerSearch || "").trim().toLowerCase();
+        const filtered = EXERCISE_LIBRARY.filter((item) => {
+          const catOk = logPastDraft.pickerCat === "Alla" || item.cat === logPastDraft.pickerCat;
+          const qOk = !q || item.name.toLowerCase().includes(q) || item.cat.toLowerCase().includes(q);
+          return catOk && qOk;
+        });
+
+        libListEl.innerHTML =
+          filtered.length === 0
+            ? `<div style="font-size: 0.78rem; color: var(--text-muted); padding: 8px; text-align: center;">Ingen övning matchade sökningen.</div>`
+            : filtered
+                .map((item) => {
+                  const added = logPastDraft.exercises.some((e) => e.id === item.id);
+                  return `
+                    <button type="button" data-lp-add-lib="${item.id}" style="width:100%; text-align:left; background:${
+                    added ? "rgba(16,185,129,0.08)" : "transparent"
+                  }; border:1px solid ${
+                    added ? "rgba(16,185,129,0.4)" : "transparent"
+                  }; border-radius: 9px; padding: 7px 9px; margin-bottom: 4px; color: var(--text-primary); cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                      <div style="min-width:0;">
+                        <div style="font-size: 0.84rem; font-weight: 800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.name}</div>
+                        <div style="font-size: 0.7rem; color: var(--text-muted);">${item.cat}</div>
+                      </div>
+                      <span style="font-size: 0.72rem; font-weight: 800; color: var(--emerald-text); flex-shrink:0;">${added ? "Tillagd ✓" : "+ Lägg till"}</span>
+                    </button>
+                  `;
+                })
+                .join("");
+      }
+
+      document.getElementById("logPastSearchInput").addEventListener("input", (e) => {
+        logPastDraft.pickerSearch = e.target.value;
+        renderLogPastDraft();
+      });
+
+      document.getElementById("logPastExercisesList").addEventListener("input", (e) => {
+        const wIn = e.target.closest("[data-lp-w]");
+        if (wIn) {
+          const [exIdx, sIdx] = wIn.dataset.lpW.split(":").map(Number);
+          logPastDraft.exercises[exIdx].sets[sIdx].weight = Math.max(0, parseFloat(wIn.value) || 0);
+          return;
+        }
+        const rIn = e.target.closest("[data-lp-r]");
+        if (rIn) {
+          const [exIdx, sIdx] = rIn.dataset.lpR.split(":").map(Number);
+          logPastDraft.exercises[exIdx].sets[sIdx].reps = Math.max(0, parseInt(rIn.value, 10) || 0);
+        }
+      });
+
+      document.getElementById("logPastExercisesList").addEventListener("change", (e) => {
+        const rirSel = e.target.closest("[data-lp-rir]");
+        if (rirSel) {
+          const [exIdx, sIdx] = rirSel.dataset.lpRir.split(":").map(Number);
+          logPastDraft.exercises[exIdx].sets[sIdx].rir = rirSel.value;
+        }
+      });
+
+      document.getElementById("logPastModal").addEventListener("click", (e) => {
+        const catBtn = e.target.closest("[data-lp-cat]");
+        if (catBtn) {
+          logPastDraft.pickerCat = catBtn.dataset.lpCat;
+          renderLogPastDraft();
+          return;
+        }
+        const addLibBtn = e.target.closest("[data-lp-add-lib]");
+        if (addLibBtn) {
+          const libObj = getLibExercise(addLibBtn.dataset.lpAddLib);
+          if (!libObj) return;
+          const progMatch = state.program.days.flatMap((d) => d.exercises).find((pe) => pe.id === libObj.id);
+          const targetProgEx =
+            progMatch ||
+            makeProgramEx(libObj.id, 3, libObj.unit === "sek" ? 30 : 6, libObj.unit === "sek" ? 45 : 8, 90);
+          const suggestion = computeProgressionTarget(targetProgEx);
+          const defaultSets = suggestion.suggestedSets
+            .filter((s) => !s.isWarmup)
+            .map((s) => ({
+              weight: s.weight,
+              reps: s.reps,
+              isWarmup: false,
+              rir: "2+ kvar"
+            }));
+
+          logPastDraft.exercises.push({
+            id: libObj.id,
+            name: libObj.name,
+            unit: libObj.unit || "reps",
+            sets:
+              defaultSets.length > 0
+                ? defaultSets
+                : [{ weight: libObj.defaultWeight || 20, reps: libObj.unit === "sek" ? 30 : 8, isWarmup: false, rir: "2+ kvar" }]
+          });
+          renderLogPastDraft();
+          return;
+        }
+        const warmBtn = e.target.closest("[data-lp-toggle-warmup]");
+        if (warmBtn) {
+          const [exIdx, sIdx] = warmBtn.dataset.lpToggleWarmup.split(":").map(Number);
+          logPastDraft.exercises[exIdx].sets[sIdx].isWarmup = !logPastDraft.exercises[exIdx].sets[sIdx].isWarmup;
+          renderLogPastDraft();
+          return;
+        }
+        const delSetBtn = e.target.closest("[data-lp-del-set]");
+        if (delSetBtn) {
+          const [exIdx, sIdx] = delSetBtn.dataset.lpDelSet.split(":").map(Number);
+          if (logPastDraft.exercises[exIdx].sets.length <= 1) {
+            showToast("Övningen måste ha minst ett set.");
+            return;
+          }
+          logPastDraft.exercises[exIdx].sets.splice(sIdx, 1);
+          renderLogPastDraft();
+          return;
+        }
+        const addSetBtn = e.target.closest("[data-lp-add-set]");
+        if (addSetBtn) {
+          const exIdx = parseInt(addSetBtn.dataset.lpAddSet, 10);
+          const sets = logPastDraft.exercises[exIdx].sets;
+          const last = sets[sets.length - 1] || { weight: 20, reps: 8, isWarmup: false, rir: "2+ kvar" };
+          sets.push({ weight: last.weight, reps: last.reps, isWarmup: false, rir: last.rir || "2+ kvar" });
+          renderLogPastDraft();
+          return;
+        }
+        const delExBtn = e.target.closest("[data-lp-del-ex]");
+        if (delExBtn) {
+          const exIdx = parseInt(delExBtn.dataset.lpDelEx, 10);
+          logPastDraft.exercises.splice(exIdx, 1);
+          renderLogPastDraft();
+        }
+      });
+
+      document.getElementById("saveLogPastBtn").addEventListener("click", () => {
+        if (logPastDraft.exercises.length === 0) {
+          showToast("Lägg till minst en övning i passet först.");
+          return;
+        }
+
+        const title = document.getElementById("logPastTitleInput").value.trim() || "Träningspass";
+        const date = document.getElementById("logPastDateInput").value || todayISO();
+        const durationMin = Math.max(1, parseInt(document.getElementById("logPastDurationInput").value, 10) || 45);
+        const comment = document.getElementById("logPastCommentInput").value.trim();
+
+        const matchedDay = state.program.days.find(
+          (d) =>
+            d.title.toLowerCase() === title.toLowerCase() ||
+            d.shortName.toLowerCase() === title.toLowerCase()
+        );
+
+        const newRecord = {
+          id: "sess_" + Date.now(),
+          date,
+          dayId: matchedDay ? matchedDay.id : "manual_day",
+          dayTitle: title,
+          durationSec: durationMin * 60,
+          comment,
+          exercises: logPastDraft.exercises.map((ex) => ({
+            id: ex.id,
+            name: ex.name,
+            unit: ex.unit,
+            sets: ex.sets.map((s) => ({
+              weight: Number(s.weight) || 0,
+              reps: Number(s.reps) || 0,
+              isWarmup: Boolean(s.isWarmup),
+              rir: s.rir || ""
+            }))
+          }))
+        };
+
+        state.history.push(newRecord);
+        state.history.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+        state.selectedCalDate = date;
+        state.selectedLobbyDayIdx = getRecommendedNextDayIdx();
+        document.getElementById("logPastModal").classList.remove("open");
+        saveState();
+        renderAll();
+        showToast("Passet loggat & framtida progression uppdaterad!");
       });
 
       /* ======================================================================
@@ -5662,7 +5969,7 @@
 
           statusEl.textContent =
             totalUsers === 0
-              ? "Inga användare har synkat statistik ännu. (Kontrollera även att Firestore-reglerna tillåter läsning på /artifacts/{appId}/public/data/userStats)."
+              ? "Inga användare har synkat statistik ännu."
               : `Visar ${totalUsers} användare sorterat efter antal loggade pass:`;
 
           listEl.innerHTML = users
@@ -5687,7 +5994,6 @@
         }
       }
 
-      document.getElementById("openAdminBtn").addEventListener("click", openAndRenderAdminModal);
       document.getElementById("openAdminBtn").addEventListener("click", () => {
         document.getElementById("settingsModal").classList.remove("open");
         openAndRenderAdminModal();
@@ -5707,13 +6013,7 @@
       });
 
       document.getElementById("manualCloudSyncBtn").addEventListener("click", () => {
-        const payload = {
-          onboardingDone: state.onboardingDone,
-          program: state.program,
-          selectedLobbyDayIdx: state.selectedLobbyDayIdx,
-          sessionDurationMode: state.sessionDurationMode,
-          history: state.history
-        };
+        const payload = getSerializableState();
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...payload, activeSession: state.activeSession }));
         } catch (_) {}
@@ -5781,42 +6081,6 @@
             ]
           },
           {
-            id: "demo_2",
-            date: makePastDate(31),
-            dayId: "day_B",
-            dayTitle: "Pass B – Marklyft & Överkropp",
-            durationSec: 3300,
-            exercises: [
-              { id: "deadlift", name: "Marklyft", unit: "reps", sets: [{ weight: 100, reps: 5 }, { weight: 100, reps: 5 }, { weight: 100, reps: 5 }] },
-              { id: "incline_db", name: "Lutande hantelpress", unit: "reps", sets: [{ weight: 22, reps: 8 }, { weight: 22, reps: 8 }, { weight: 22, reps: 8 }] },
-              { id: "lat_pulldown", name: "Latsdrag / Chins", unit: "reps", sets: [{ weight: 55, reps: 8 }, { weight: 55, reps: 8 }, { weight: 55, reps: 8 }] }
-            ]
-          },
-          {
-            id: "demo_3",
-            date: makePastDate(21),
-            dayId: "day_B",
-            dayTitle: "Pass B – Marklyft & Överkropp",
-            durationSec: 3480,
-            exercises: [
-              { id: "deadlift", name: "Marklyft", unit: "reps", sets: [{ weight: 105, reps: 5 }, { weight: 105, reps: 5 }, { weight: 105, reps: 4 }] },
-              { id: "incline_db", name: "Lutande hantelpress", unit: "reps", sets: [{ weight: 24, reps: 7 }, { weight: 24, reps: 7 }, { weight: 24, reps: 6 }] },
-              { id: "lat_pulldown", name: "Latsdrag / Chins", unit: "reps", sets: [{ weight: 60, reps: 7 }, { weight: 60, reps: 7 }, { weight: 60, reps: 6 }] }
-            ]
-          },
-          {
-            id: "demo_4",
-            date: makePastDate(10),
-            dayId: "day_A",
-            dayTitle: "Pass A – Knäböj, Press & Rodd",
-            durationSec: 3540,
-            exercises: [
-              { id: "squat", name: "Knäböj", unit: "reps", sets: [{ weight: 70, reps: 6 }, { weight: 70, reps: 6 }, { weight: 70, reps: 6 }, { weight: 70, reps: 6 }] },
-              { id: "bench", name: "Bänkpress", unit: "reps", sets: [{ weight: 65, reps: 5 }, { weight: 65, reps: 5 }, { weight: 65, reps: 4 }] },
-              { id: "chest_row", name: "Bröststödd rodd", unit: "reps", sets: [{ weight: 45, reps: 8 }, { weight: 45, reps: 8 }, { weight: 45, reps: 8 }] }
-            ]
-          },
-          {
             id: "demo_5",
             date: makePastDate(4),
             dayId: "day_B",
@@ -5841,6 +6105,7 @@
       document.getElementById("clearHistoryBtn").addEventListener("click", () => {
         showConfirm("Rensa all historik?", "Alla loggade pass tas bort permanent. Ditt schema behålls.", () => {
           state.history = [];
+          try { localStorage.removeItem(SAFETY_HISTORY_KEY); } catch (_) {}
           saveState();
           document.getElementById("settingsModal").classList.remove("open");
           renderAll();
@@ -5936,7 +6201,6 @@
       let deferredInstallPrompt = null;
 
       function initPWAFeatures() {
-        // 1. Skapa PWA-manifest med vektorikon (fungerar direkt på GitHub Pages utan extra filer)
         try {
           const iconSvg =
             "data:image/svg+xml," +
@@ -5966,7 +6230,6 @@
           console.warn("Manifest kunde inte initieras:", err);
         }
 
-        // 2. Registrera inline Service Worker för offline-stöd i gym utan täckning
         if ("serviceWorker" in navigator && window.location.protocol.startsWith("http")) {
           try {
             const swCode = `
@@ -6001,7 +6264,6 @@
           } catch (_) {}
         }
 
-        // 3. Anpassa installationskortet efter enhet (installerad / Android-Chrome / iOS)
         const isStandalone =
           window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
         const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
