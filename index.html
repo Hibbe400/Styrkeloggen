@@ -2235,14 +2235,36 @@
          3. APPLIKATIONSTILLSTÅND, LAGRING & FIREBASE MOLNSYNK
          ====================================================================== */
       const STORAGE_KEY = "styrkeloggen_v2_state";
+    const SAFETY_HISTORY_KEY = "styrkeloggen_v2_safety_history";
 
-      function todayISO() {
-        const d = new Date();
-        const tz = d.getTimezoneOffset() * 60000;
-        return new Date(d.getTime() - tz).toISOString().split("T")[0];
-      }
+    function todayISO() {
+      const d = new Date();
+      const tz = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - tz).toISOString().split("T")[0];
+    }
 
-      let state = {
+    function mergeWorkoutHistories(primaryList = [], secondaryList = []) {
+      const byId = new Map();
+      const addItem = (item) => {
+        if (!item || typeof item !== "object") return;
+        const key = item.id || `${item.date || ""}_${item.dayTitle || ""}_${JSON.stringify(item.exercises || [])}`;
+        if (!byId.has(key)) {
+          byId.set(key, item);
+        }
+      };
+      (Array.isArray(primaryList) ? primaryList : []).forEach(addItem);
+      (Array.isArray(secondaryList) ? secondaryList : []).forEach(addItem);
+      return Array.from(byId.values()).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+    }
+
+    function saveSafetyHistoryBackup(historyList) {
+      if (!Array.isArray(historyList) || historyList.length === 0) return;
+      try {
+        localStorage.setItem(SAFETY_HISTORY_KEY, JSON.stringify(historyList));
+      } catch (_) {}
+    }
+
+    let state = {
         onboardingDone: false,
         program: getUserDefaultProgram(),
         selectedLobbyDayIdx: 0,
@@ -2271,12 +2293,23 @@
           } else {
             state.selectedLobbyDayIdx = getRecommendedNextDayIdx();
           }
+          try {
+            const safetyRaw = localStorage.getItem(SAFETY_HISTORY_KEY);
+            if (safetyRaw) {
+              const safetyHist = JSON.parse(safetyRaw);
+              if (Array.isArray(safetyHist) && safetyHist.length > 0) {
+                state.history = mergeWorkoutHistories(state.history, safetyHist);
+              }
+            }
+          } catch (_) {}
+          saveSafetyHistoryBackup(state.history);
         } catch (err) {
           console.error("Fel vid inläsning:", err);
         }
       }
 
       function saveState() {
+        saveSafetyHistoryBackup(state.history);
         const payload = {
           onboardingDone: state.onboardingDone,
           program: state.program,
@@ -2310,7 +2343,8 @@
             state.program = cloud.program;
           }
           if (Array.isArray(cloud.history)) {
-            state.history = cloud.history;
+            state.history = mergeWorkoutHistories(state.history, cloud.history);
+            saveSafetyHistoryBackup(state.history);
           }
           if (typeof cloud.selectedLobbyDayIdx === "number") state.selectedLobbyDayIdx = cloud.selectedLobbyDayIdx;
           if (cloud.sessionDurationMode) state.sessionDurationMode = cloud.sessionDurationMode;
