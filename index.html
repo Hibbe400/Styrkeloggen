@@ -1231,7 +1231,22 @@
           <!-- Kompakt utfällbar forskningsruta för valt schema -->
           <div id="schemaEvidenceAccordion" style="margin-bottom: 12px;"></div>
 
-          <div class="day-pills-scroll" id="schemaDayTabs"></div>
+          <div style="display:flex; align-items:center; gap: 8px; margin-bottom: 10px;">
+            <div class="day-pills-scroll" id="schemaDayTabs" style="margin-bottom: 0; flex: 1;"></div>
+            <button type="button" class="mini-btn" id="schemaAddDayBtn" style="flex-shrink:0; height: 42px; border-color: rgba(16, 185, 129, 0.45); color: var(--emerald-text);">+ Nytt pass</button>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap: 8px; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 10px; margin-bottom: 12px;">
+            <div style="min-width:0;">
+              <div id="schemaCurrentDayFullTitle" style="font-size: 0.86rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Pass A</div>
+              <div style="font-size: 0.72rem; color: var(--text-muted);">Hantera passdag i schemat</div>
+            </div>
+            <div style="display:flex; gap: 6px; flex-shrink:0;">
+              <button type="button" class="mini-btn" id="schemaRenameDayBtn">Döp om pass</button>
+              <button type="button" class="mini-btn danger" id="schemaDeleteDayBtn" aria-label="Ta bort passdag">&times;</button>
+            </div>
+          </div>
+
           <div id="schemaEditorList"></div>
 
           <button type="button" class="btn-secondary" id="schemaAddExBtn" style="margin-top: 8px;">
@@ -1262,62 +1277,63 @@
       </section>
 
       <!-- ====================================================================
-           VY 4: GRAFER & PERSONBÄSTA
+           VY 4: GRAFER & PERSONBÄSTA (PB)
            ==================================================================== -->
       <section id="view-stats" class="view-section">
         <div class="stats-grid">
           <div class="stat-card">
-            <div style="font-size: 0.74rem; color: var(--text-muted);">Loggade pass totalt</div>
-            <div id="statTotalWorkouts" style="font-size: 1.4rem; font-weight: 900; margin-top: 2px;">0</div>
-            <div id="statSubSplit" style="font-size: 0.74rem; color: var(--emerald-text);">0 pass denna månad</div>
+            <div style="font-size: 0.74rem; color: var(--text-muted); font-weight: 700;">GENOMFÖRDA PASS</div>
+            <div id="statTotalWorkouts" style="font-size: 1.55rem; font-weight: 900; margin-top: 2px;">0</div>
+            <div id="statSubSplit" style="font-size: 0.74rem; color: var(--emerald-text); margin-top: 2px;">0 pass denna månad</div>
           </div>
           <div class="stat-card">
-            <div style="font-size: 0.74rem; color: var(--text-muted);">Total lyft volym</div>
-            <div id="statTotalVolume" style="font-size: 1.4rem; font-weight: 900; margin-top: 2px;">0 ton</div>
-            <div style="font-size: 0.74rem; color: var(--amber-text);">Ackumulerad arbetsvikt</div>
+            <div style="font-size: 0.74rem; color: var(--text-muted); font-weight: 700;">TOTAL LYFT VOLYM</div>
+            <div id="statTotalVolume" style="font-size: 1.55rem; font-weight: 900; margin-top: 2px;">0 kg</div>
+            <div style="font-size: 0.74rem; color: var(--text-secondary); margin-top: 2px;">Alla loggade arbetsset</div>
           </div>
         </div>
 
         <div class="card">
-          <div class="section-title" style="margin-bottom: 10px;">Progressionsgraf per övning</div>
+          <div class="card-header-row">
+            <h2 class="section-title">Styrkeutveckling</h2>
+          </div>
+
           <select id="chartExerciseSelect" class="select-box" aria-label="Välj övning för graf"></select>
 
           <div class="metric-tabs">
-            <button type="button" id="metricWeightBtn" class="metric-tab active">Tyngsta vikt (kg)</button>
-            <button type="button" id="metric1RMBtn" class="metric-tab">Beräknat 1RM</button>
-            <button type="button" id="metricVolumeBtn" class="metric-tab">Passvolym (kg)</button>
+            <button type="button" class="metric-tab active" id="metricWeightBtn">Maxvikt (kg)</button>
+            <button type="button" class="metric-tab" id="metric1RMBtn">Est. 1RM</button>
+            <button type="button" class="metric-tab" id="metricVolumeBtn">Volym (kg)</button>
           </div>
 
           <div class="canvas-wrap">
             <canvas id="progressChart"></canvas>
           </div>
-          <div id="chartCaption" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 8px; text-align: center;">
-            Visar tyngsta set per pass (kg).
-          </div>
+          <p id="chartCaption" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 8px; text-align: center;">
+            Visar tyngsta set per pass.
+          </p>
         </div>
 
         <div class="card">
-          <div class="section-title" style="margin-bottom: 4px;">Personbästa (PB) – Bas- &amp; Nyckelövningar</div>
-          <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 10px;">Separata rekord sparas även när du byter övning tillfälligt.</p>
+          <h2 class="section-title" style="margin-bottom: 8px;">Personbästa (PB)</h2>
           <div id="pbListContainer"></div>
         </div>
 
-        <!-- Vetenskapen & filosofin bakom hela StyrkeLoggen -->
         <div id="appPhilosophyStatsCard"></div>
       </section>
     </main>
   </div>
 
   <!-- ========================================================================
-       SMART VILOTIMER + RIR-SNABBKNAPPAR (Alltid tillgänglig ovanför menyn)
+       SMART VILOTIMER-DOCKA + RIR-SNABBKNAPPAR (Bärnsten #f59e0b)
        ======================================================================== -->
-  <div id="timerDock" class="timer-dock" aria-label="Vilotimer">
+  <div id="timerDock" class="timer-dock" role="region" aria-label="Vilotimer">
     <div class="timer-main-row">
-      <div style="display:flex; align-items:center; gap: 10px; min-width: 0;">
-        <div id="timerDisplay" class="timer-display">03:00</div>
-        <div style="min-width: 0;">
-          <div id="timerStatusText" style="font-size: 0.78rem; font-weight: 800; color: var(--text-primary);">Vilotimer</div>
-          <div id="timerExerciseLabel" style="font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Startar automatiskt när du bockar av ett set</div>
+      <div style="min-width: 0;">
+        <div style="font-size: 0.68rem; font-weight: 800; color: var(--amber-text); text-transform: uppercase; letter-spacing: 0.04em;" id="timerStatusText">Vilotimer</div>
+        <div class="timer-display" id="timerDisplay">03:00</div>
+        <div style="font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="timerExerciseLabel">
+          Startar automatiskt när du bockar av ett set
         </div>
       </div>
 
@@ -1325,16 +1341,15 @@
         <button type="button" class="t-btn" id="timerMinusBtn">−15s</button>
         <button type="button" class="t-btn" id="timerPlusBtn">+30s</button>
         <button type="button" class="t-btn amber" id="timerToggleBtn">Start</button>
-        <button type="button" class="t-btn" id="timerSkipBtn" aria-label="Nollställ timer">&#8634;</button>
+        <button type="button" class="t-btn" id="timerSkipBtn">Nollställ</button>
       </div>
     </div>
 
-    <!-- Snabbval för RIR / känsla efter avbockat set -->
-    <div id="rirBar" class="rir-bar">
-      <span style="font-size: 0.7rem; font-weight: 800; color: var(--text-muted); white-space: nowrap;">Känsla:</span>
-      <button type="button" class="rir-btn" data-rir="Lätt (3+ kvar)">Lätt</button>
-      <button type="button" class="rir-btn" data-rir="Lagom (1–2 kvar)">Lagom (1–2 RIR)</button>
-      <button type="button" class="rir-btn" data-rir="Max (0 kvar)">Max / Tungt</button>
+    <div class="rir-bar" id="rirBar">
+      <span style="font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); flex-shrink: 0;">Känsla (RIR):</span>
+      <button type="button" class="rir-btn" data-rir="2+ kvar">2+ kvar (Lagom)</button>
+      <button type="button" class="rir-btn" data-rir="1 kvar">1 kvar (Tungt)</button>
+      <button type="button" class="rir-btn" data-rir="0 / Max">Max (0 kvar)</button>
     </div>
   </div>
 
@@ -1344,26 +1359,26 @@
   <nav class="bottom-nav" aria-label="Huvudmeny">
     <div class="bottom-nav-inner">
       <button type="button" class="nav-item active" data-view="train">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5h11M6.5 17.5h11M3 10v4M21 10v4M7 8v8M17 8v8M12 6.5v11"/></svg>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6.5 6.5h11M6.5 17.5h11M3 10v4M21 10v4M7 8v8M17 8v8M12 6.5v11"/></svg>
         <span>Träna</span>
       </button>
       <button type="button" class="nav-item" data-view="schema">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
         <span>Schema</span>
       </button>
       <button type="button" class="nav-item" data-view="calendar">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <span>Kalender</span>
       </button>
       <button type="button" class="nav-item" data-view="stats">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        <span>Grafer &amp; PB</span>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Grafer</span>
       </button>
     </div>
   </nav>
 
   <!-- ========================================================================
-       MODAL 1: GUIDAD 4-STEGS SCHEMABYGGARE
+       MODAL 1: GUIDAD 4-STEGS SCHEMABYGGARE & EGET SCHEMA
        ======================================================================== -->
   <div id="wizardModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="wizardTitle">
     <div class="modal-sheet">
@@ -1379,149 +1394,103 @@
         <div class="wiz-bar" id="wizBar4"></div>
       </div>
 
-      <h2 id="wizardTitle" style="font-size: 1.25rem; font-weight: 900; margin-bottom: 4px;">Vad är ditt huvudmål?</h2>
-      <p id="wizardSubtitle" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 14px;">Vi bygger ett färdigt schema som du alltid kan justera senare.</p>
+      <h2 id="wizardTitle" style="font-size: 1.2rem; font-weight: 900; margin-bottom: 4px;">Vad är ditt huvudsakliga mål?</h2>
+      <p id="wizardSubtitle" style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 14px;">
+        Vi bygger ett färdigt schema som du alltid kan justera senare.
+      </p>
 
       <div id="wizardBody"></div>
 
-      <div style="display:flex; gap: 8px; margin-top: 14px;">
-        <button type="button" class="btn-secondary" id="wizBackBtn" style="flex:1;">&larr; Tillbaka</button>
-        <button type="button" class="btn-primary" id="wizNextBtn" style="flex:1.6;">Nästa steg &rarr;</button>
+      <div style="display:grid; grid-template-columns: 1fr 1.5fr; gap: 10px; margin-top: 16px;">
+        <button type="button" class="btn-secondary" id="wizBackBtn">Tillbaka</button>
+        <button type="button" class="btn-primary" id="wizNextBtn" style="min-height: 46px;">Nästa steg &rarr;</button>
       </div>
 
-      <button type="button" id="wizQuickDefaultBtn" style="width:100%; background:transparent; border:none; color: var(--text-muted); font-size: 0.78rem; font-weight: 700; margin-top: 12px; cursor: pointer; text-decoration: underline;">
-        Hoppa över &amp; ladda A/B-styrkeschemat direkt
-      </button>
+      <div style="text-align:center; margin-top: 12px;">
+        <button type="button" id="wizQuickDefaultBtn" style="background:none; border:none; color: var(--text-muted); font-size: 0.78rem; text-decoration: underline; cursor: pointer;">
+          Hoppa över &amp; behåll standardschema (A/B Helkropp 2 d/v)
+        </button>
+      </div>
     </div>
   </div>
 
   <!-- ========================================================================
-       MODAL 2: SMART ÖVNINGSBYTE (Upptagen utrustning eller permanent)
+       MODAL 2: SMART ÖVNINGSBYTE (Idag vs Permanent)
        ======================================================================== -->
-  <div id="swapModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="swapModalTitle">
+  <div id="swapModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-sheet">
       <div class="card-header-row">
-        <div>
-          <span class="badge badge-amber">Byt övning</span>
-          <h2 id="swapModalTitle" style="font-size: 1.1rem; font-weight: 900; margin-top: 4px;">Ersätt övning</h2>
-        </div>
+        <h2 class="section-title" id="swapModalTitle">Byt ut övning</h2>
         <button type="button" class="mini-btn" data-close-modal="swapModal">Stäng</button>
       </div>
+      <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 12px;">
+        Välj en likvärdig övning om utrustningen är upptagen eller om du vill byta permanent.
+      </p>
 
-      <div id="swapSuggestionsBox" style="margin-bottom: 14px;"></div>
+      <div id="swapSuggestionsBox" style="margin-bottom: 12px;"></div>
 
-      <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Välj från övningsbiblioteket (84 övningar)</div>
-      <input type="text" id="swapSearchInput" class="text-input" placeholder="Sök övning eller muskelgrupp..." style="margin-bottom: 8px; height: 40px; font-size: 0.86rem;" />
-      <div id="swapCategoryPills" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px;"></div>
-      <div id="swapLibraryList" style="max-height: 220px; overflow-y: auto; margin-bottom: 12px;"></div>
+      <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">
+        Sök eller välj från biblioteket (84 övningar)
+      </div>
+      <input type="text" id="swapSearchInput" class="text-input" placeholder="Sök t.ex. Bänkpress, Latsdrag, Utfall..." style="height: 40px; font-size: 0.86rem; margin-bottom: 8px;" />
+      <div style="display:flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px;" id="swapCategoryPills"></div>
+      <div id="swapLibraryList" style="max-height: 210px; overflow-y: auto; margin-bottom: 12px;"></div>
 
-      <div style="border-top: 1px solid var(--border); padding-top: 12px;">
-        <div style="font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px;">Eller skriv en egen övning</div>
+      <div style="border-top: 1px solid var(--border); padding-top: 10px; margin-bottom: 12px;">
+        <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 6px;">Eller skriv valfri egen övning:</div>
         <div style="display:flex; gap: 8px;">
-          <input type="text" id="swapCustomNameInput" class="text-input" placeholder="T.ex. Kabelrodd med brett grepp" />
-          <button type="button" class="mini-btn" id="swapCustomSelectBtn" style="background: var(--emerald-dim); border-color: var(--emerald); color: var(--emerald-text); padding: 0 14px;">Välj</button>
+          <input type="text" id="swapCustomNameInput" class="text-input" placeholder="T.ex. Maskinrodd..." />
+          <button type="button" class="mini-btn" id="swapCustomSelectBtn" style="flex-shrink:0;">Använd</button>
         </div>
       </div>
 
-      <div id="swapConfirmPanel" style="display:none; margin-top: 14px; background: var(--bg-input); border: 1px solid var(--emerald); border-radius: var(--radius-md); padding: 12px;">
-        <div style="font-size: 0.85rem; font-weight: 800; margin-bottom: 8px;">Vald ersättare: <span id="swapChosenName" style="color: var(--emerald-text);"></span></div>
+      <div id="swapConfirmPanel" style="display:none; background: var(--bg-input); border: 1px solid var(--emerald); border-radius: var(--radius-md); padding: 12px;">
+        <div style="font-size: 0.84rem; font-weight: 800; margin-bottom: 8px;">
+          Vald övning: <span id="swapChosenName" style="color: var(--emerald-text);"></span>
+        </div>
         <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-          <button type="button" class="btn-secondary" id="swapTodayOnlyBtn" style="font-size: 0.8rem;">Endast idag</button>
-          <button type="button" class="btn-primary" id="swapPermanentBtn" style="min-height: 46px; font-size: 0.82rem;">Permanent i schemat</button>
+          <button type="button" class="btn-secondary" id="swapTodayOnlyBtn" style="min-height: 42px; font-size: 0.82rem;">Bara idag</button>
+          <button type="button" class="btn-primary" id="swapPermanentBtn" style="min-height: 42px; font-size: 0.82rem;">Byt permanent</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- ========================================================================
-       MODAL 3: KVITTO / SAMMANFATTNING EFTER AVSLUTAT PASS
+       MODAL 3: PASSETS KVITTO & REKORD
        ======================================================================== -->
   <div id="receiptModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-sheet" style="text-align: center;">
-      <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--emerald-dim); border: 2px solid var(--emerald); color: var(--emerald-text); display:flex; align-items:center; justify-content:center; margin: 0 auto 10px auto;">
-        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+      <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--emerald-dim); color: var(--emerald-text); display:flex; align-items:center; justify-content:center; margin: 0 auto 10px auto;">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M20 6L9 17l-5-5"/></svg>
       </div>
-      <h2 style="font-size: 1.35rem; font-weight: 900;">Passet är sparat!</h2>
-      <p id="receiptSubtitle" style="font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 14px;">Bra jobbat på gymmet idag.</p>
+      <h2 style="font-size: 1.3rem; font-weight: 900;">Grymt jobbat! Passet är sparat</h2>
+      <p id="receiptSubtitle" style="font-size: 0.84rem; color: var(--text-secondary); margin-bottom: 14px;"></p>
 
       <div class="stats-grid" id="receiptStatsGrid" style="text-align: left;"></div>
+
       <div id="receiptHighlights" style="text-align: left; margin-bottom: 14px;"></div>
 
-      <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 14px; font-size: 0.82rem;">
-        <span style="color: var(--text-muted);">Nästa pass på tur:</span>
-        <strong id="receiptNextUp" style="color: var(--emerald-text); margin-left: 4px;">Pass B</strong>
+      <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 14px; text-align: left;">
+        <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 800; text-transform: uppercase;">Nästa pass på tur</div>
+        <div id="receiptNextUp" style="font-size: 0.92rem; font-weight: 800; color: var(--emerald-text); margin-top: 2px;"></div>
       </div>
 
-      <button type="button" class="btn-primary" id="closeReceiptBtn">Toppen, stäng kvitto</button>
+      <button type="button" class="btn-primary" id="closeReceiptBtn">Tillbaka till start</button>
     </div>
   </div>
 
   <!-- ========================================================================
-       MODAL 4: REDIGERA / LÄGG TILL ÖVNING I SCHEMAT
-       ======================================================================== -->
-  <div id="editExModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-sheet">
-      <div class="card-header-row">
-        <h2 id="editExModalTitle" class="section-title">Redigera övning</h2>
-        <button type="button" class="mini-btn" data-close-modal="editExModal">Stäng</button>
-      </div>
-
-      <div style="margin-bottom: 10px;">
-        <label style="display:block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Välj från övningsbiblioteket (indelat efter muskelgrupp)</label>
-        <input type="text" id="editExSearchInput" class="text-input" placeholder="Sök bland 84 övningar..." style="margin-bottom: 6px; height: 38px; font-size: 0.84rem;" />
-        <div id="editExCategoryPills" style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:6px;"></div>
-        <div id="editExLibraryList" style="max-height: 155px; overflow-y: auto; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px; margin-bottom: 10px;"></div>
-      </div>
-
-      <div style="margin-bottom: 10px;">
-        <label style="display:block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Övningsnamn (valt ovan eller skriv eget)</label>
-        <input type="text" id="editExName" class="text-input" placeholder="T.ex. Bänkpress" />
-      </div>
-
-      <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 10px;">
-        <div>
-          <label style="display:block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">Antal set</label>
-          <input type="number" id="editExSets" class="text-input" min="1" max="10" value="3" />
-        </div>
-        <div>
-          <label style="display:block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">Min reps/sek</label>
-          <input type="number" id="editExMinReps" class="text-input" min="1" max="120" value="6" />
-        </div>
-        <div>
-          <label style="display:block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">Max reps/sek</label>
-          <input type="number" id="editExMaxReps" class="text-input" min="1" max="180" value="8" />
-        </div>
-      </div>
-
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
-        <div>
-          <label style="display:block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">Vilotid (sekunder)</label>
-          <input type="number" id="editExRest" class="text-input" step="15" min="15" max="600" value="120" />
-        </div>
-        <div>
-          <label style="display:block; font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;">Enhet</label>
-          <select id="editExUnit" class="select-box" style="margin-bottom: 0; height: 44px;">
-            <option value="reps">Reps (repetitioner)</option>
-            <option value="sek">Sekunder (tid)</option>
-          </select>
-        </div>
-      </div>
-
-      <button type="button" class="btn-primary" id="saveEditExBtn">Spara ändringar</button>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       MODAL 5: DELA / IMPORTERA SCHEMAKOD
+       MODAL 4: DELA / IMPORTERA SCHEMAKOD
        ======================================================================== -->
   <div id="shareCodeModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-sheet">
       <div class="card-header-row">
-        <h2 class="section-title">Dela eller läs in schema</h2>
+        <h2 class="section-title">Dela eller läs in schemakod</h2>
         <button type="button" class="mini-btn" data-close-modal="shareCodeModal">Stäng</button>
       </div>
-      <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px;">
-        Kopiera koden nedan för att skicka ditt schema till en träningskompis, eller klistra in en kod du fått och tryck på <strong>Läs in kod</strong>.
+      <p style="font-size: 0.82rem; color: var(--text-secondary); margin-bottom: 10px;">
+        Kopiera koden nedan för att skicka ditt schema till en vän eller din andra mobil, eller klistra in en mottagen kod och tryck på <strong>Läs in kod</strong>.
       </p>
       <textarea id="shareCodeTextarea" class="textarea-input" rows="4" placeholder="Klistra in schemakod här..."></textarea>
       <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;">
@@ -1532,141 +1501,196 @@
   </div>
 
   <!-- ========================================================================
-       MODAL 6: INSTÄLLNINGAR, GOOGLE MOLNSYNK, EXEMPELDATA & BACKUP
+       MODAL 5: REDIGERA / LÄGG TILL ÖVNING I SCHEMA
+       ======================================================================== -->
+  <div id="editExModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="card-header-row">
+        <h2 class="section-title" id="editExModalTitle">Redigera övning</h2>
+        <button type="button" class="mini-btn" data-close-modal="editExModal">Stäng</button>
+      </div>
+
+      <div style="margin-bottom: 10px;">
+        <label style="display:block; font-size: 0.76rem; font-weight: 800; color: var(--amber-text); margin-bottom: 6px; text-transform: uppercase;">
+          Välj från biblioteket (indelat efter muskelgrupp)
+        </label>
+        <input type="text" id="editExSearchInput" class="text-input" placeholder="Sök övning..." style="height: 38px; font-size: 0.84rem; margin-bottom: 6px;" />
+        <div id="editExCategoryPills" style="display:flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px;"></div>
+        <div id="editExLibraryList" style="max-height: 165px; overflow-y: auto; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px;"></div>
+      </div>
+
+      <div style="margin-bottom: 10px;">
+        <label style="display:block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Övningsnamn (vald ovan eller eget namn)</label>
+        <input type="text" id="editExName" class="text-input" />
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px;">
+        <div>
+          <label style="display:block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Antal set</label>
+          <input type="number" id="editExSets" class="text-input" min="1" max="10" />
+        </div>
+        <div>
+          <label style="display:block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Min reps</label>
+          <input type="number" id="editExMinReps" class="text-input" min="1" max="120" />
+        </div>
+        <div>
+          <label style="display:block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Max reps</label>
+          <input type="number" id="editExMaxReps" class="text-input" min="1" max="120" />
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+        <div>
+          <label style="display:block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Vilotid (sekunder)</label>
+          <input type="number" id="editExRest" class="text-input" step="15" min="15" max="600" />
+        </div>
+        <div>
+          <label style="display:block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Enhet</label>
+          <select id="editExUnit" class="select-box" style="margin-bottom:0;">
+            <option value="reps">Reps</option>
+            <option value="sek">Sekunder (t.ex. Plankan)</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" class="btn-primary" id="saveEditExBtn" style="min-height: 46px;">Spara övning</button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 6: INSTÄLLNINGAR, KONTO & MOLNSYNK
        ======================================================================== -->
   <div id="settingsModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-sheet">
       <div class="card-header-row">
-        <h2 class="section-title">Konto, Molnsynk &amp; Backup</h2>
+        <h2 class="section-title">Inställningar &amp; Konto</h2>
         <button type="button" class="mini-btn" data-close-modal="settingsModal">Stäng</button>
       </div>
 
       <!-- Google-konto & Molnsynk -->
-      <div style="background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 12px; margin-bottom: 14px;">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom: 8px;">
-          <div style="font-size: 0.82rem; font-weight: 800; color: var(--text-primary);">Google-konto &amp; Molnsynk</div>
-          <span id="cloudSyncBadge" class="badge badge-emerald">Ej inloggad</span>
+      <div style="background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 12px; margin-bottom: 12px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom: 6px;">
+          <span style="font-size: 0.86rem; font-weight: 800; color: var(--text-primary);">Konto &amp; Molnsynk</span>
+          <span class="badge badge-emerald" id="cloudSyncBadge">Ej inloggad</span>
         </div>
 
         <div id="accountSignedOutBox">
           <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 10px;">
-            Logga in med Google så sparas dina träningspass, personbästa och scheman automatiskt i molnet mellan alla dina enheter.
+            Logga in med Google så sparas dina träningspass, ditt schema och dina personbästa automatiskt i molnet mellan mobil och dator.
           </p>
-          <button type="button" class="btn-primary" id="googleSignInBtn" style="min-height: 46px;">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"/></svg>
+          <button type="button" class="btn-primary" id="googleSignInBtn" style="min-height: 44px; font-size: 0.9rem;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M21.35 11.1h-9.18v2.98h5.27c-.23 1.22-.92 2.25-1.96 2.94v2.44h3.17c1.86-1.71 2.93-4.23 2.93-7.22 0-.69-.06-1.36-.23-2.14z"/>
+              <path d="M12.17 22c2.65 0 4.88-.88 6.5-2.38l-3.17-2.44c-.88.59-2.01.94-3.33.94-2.56 0-4.73-1.73-5.5-4.05H3.4v2.52C5.01 19.79 8.33 22 12.17 22z"/>
+              <path d="M6.67 14.07c-.2-.59-.31-1.22-.31-1.87s.11-1.28.31-1.87V7.81H3.4C2.73 9.14 2.35 10.63 2.35 12.2s.38 3.06 1.05 4.39l3.27-2.52z"/>
+              <path d="M12.17 6.28c1.44 0 2.74.5 3.76 1.47l2.82-2.82C17.04 3.34 14.82 2.4 12.17 2.4 8.33 2.4 5.01 4.61 3.4 7.81l3.27 2.52c.77-2.32 2.94-4.05 5.5-4.05z"/>
+            </svg>
             <span>Logga in med Google</span>
           </button>
         </div>
 
         <div id="accountSignedInBox" style="display:none;">
-          <div style="font-size: 0.88rem; font-weight: 800;" id="accountUserName">Inloggad användare</div>
-          <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 4px;" id="accountUserEmail"></div>
-          <div style="font-size: 0.7rem; color: var(--text-muted); margin-bottom: 10px;">Användar-ID: <span id="accountUserId"></span></div>
-          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <button type="button" class="btn-secondary" id="manualCloudSyncBtn" style="min-height: 40px; font-size: 0.8rem;">Synka nu</button>
-            <button type="button" class="mini-btn danger" id="googleSignOutBtn" style="justify-content:center; height: 40px;">Logga ut</button>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom: 8px;">
+            <div style="min-width:0;">
+              <div id="accountUserName" style="font-size: 0.88rem; font-weight: 800; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">Inloggad</div>
+              <div id="accountUserEmail" style="font-size: 0.74rem; color: var(--emerald-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
+            </div>
+            <button type="button" class="mini-btn" id="googleSignOutBtn" style="flex-shrink:0;">Logga ut</button>
           </div>
-          <button type="button" class="btn-secondary" id="openAdminBtn" style="display:none; width:100%; margin-top: 8px; min-height: 42px; font-size: 0.82rem; border-color: rgba(245, 158, 11, 0.55); background: var(--amber-dim); color: var(--amber-text);">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span>Öppna Admin-översikt</span>
+          <div style="font-size: 0.68rem; color: var(--text-muted); margin-bottom: 8px;">
+            Konto-ID: <span id="accountUserId" style="font-family: monospace;"></span>
+          </div>
+          <button type="button" class="btn-secondary" id="manualCloudSyncBtn" style="min-height: 38px; font-size: 0.8rem;">
+            Synka nu mot molnet
           </button>
         </div>
       </div>
 
-      <!-- Installera som app (PWA) -->
-      <div id="pwaInstallCard" style="background: var(--bg-input); border: 1px solid var(--border-strong); border-radius: var(--radius-md); padding: 12px; margin-bottom: 14px;">
+      <button type="button" class="btn-secondary" id="openAdminBtn" style="display:none; margin-bottom: 10px; border-color: var(--amber); color: var(--amber-text);">
+        Admin-översikt (Alla användare)
+      </button>
+
+      <!-- Installera som app på mobilen (PWA) -->
+      <div id="pwaInstallBox" style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 12px;">
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom: 6px;">
-          <div style="font-size: 0.82rem; font-weight: 800; color: var(--text-primary);">Installera som app på mobilen</div>
-          <span id="pwaStatusBadge" class="badge badge-blue">Webbläge</span>
+          <span style="font-size: 0.86rem; font-weight: 800; color: var(--text-primary);">Installera som app på mobilen</span>
+          <span class="badge badge-blue" id="pwaStatusBadge">PWA</span>
         </div>
-        <p id="pwaInstallDesc" style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 10px;">
-          Lägg StyrkeLoggen direkt på hemskärmen så öppnas den i helskärmsläge utan adressfält och fungerar även offline på gymmet.
+        <p id="pwaInstallDesc" style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 8px;">
+          Lägg till StyrkeLoggen på hemskärmen så öppnas den i helskärm utan webbläsarfält och fungerar även offline i gymmet.
         </p>
-        <button type="button" class="btn-primary" id="pwaInstallTriggerBtn" style="display:none; min-height: 44px; margin-bottom: 8px;">
-          <span>Installera på hemskärmen</span>
+        <button type="button" class="btn-primary" id="pwaInstallTriggerBtn" style="display:none; min-height: 42px; font-size: 0.88rem; margin-bottom: 6px;">
+          Installera appen nu
         </button>
-        <div id="pwaIosInstructions" style="display:none; font-size: 0.76rem; color: var(--amber-text); background: var(--amber-dim); border: 1px solid rgba(245,158,11,0.35); border-radius: 10px; padding: 8px 10px;">
-          <strong>På iPhone / iPad (Safari):</strong> Tryck på <strong>Dela-ikonen</strong> (fyrkanten med pil uppåt) längst ner i skärmen och välj <strong>"Lägg till på hemskärmen"</strong>.
+        <div id="pwaIosInstructions" style="display:none; font-size: 0.76rem; color: var(--amber-text); background: var(--amber-dim); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 9px; padding: 8px 10px;">
+          <strong>På iPhone / iPad (Safari):</strong> Tryck på <strong>Dela-ikonen</strong> (rutan med pil uppåt längst ner) och välj <strong>"Lägg till på hemskärmen"</strong>.
         </div>
         <div id="pwaGenericInstructions" style="font-size: 0.74rem; color: var(--text-muted);">
-          Tips: I Chrome/Edge väljer du <strong>Menyn (&#8942;) &rarr; Lägg till på startskärmen / Installera app</strong>.
+          <strong>Android (Chrome):</strong> Tryck på menyn (<strong>&#8942;</strong>) uppe till höger och välj <strong>"Installera app"</strong> eller <strong>"Lägg till på startskärmen"</strong>.
         </div>
       </div>
 
-      <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px;">
-        Lokal backup i webbläsaren eller som JSON-fil:
-      </p>
-
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;">
-        <button type="button" class="btn-secondary" id="exportJsonBtn" style="font-size: 0.82rem;">Ladda ner backup</button>
-        <label class="btn-secondary" style="font-size: 0.82rem; cursor: pointer;">
-          Återställ backup
-          <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
+      <div style="display:flex; flex-direction: column; gap: 10px;">
+        <button type="button" class="btn-secondary" id="loadDemoBtn">Ladda exempeldata (Testa grafer &amp; progression)</button>
+        <button type="button" class="btn-secondary" id="exportJsonBtn">Exportera backup (JSON)</button>
+        <label class="btn-secondary" style="cursor: pointer;">
+          <span>Importera backup (JSON)</span>
+          <input type="file" id="importJsonInput" accept=".json" style="display:none;" />
         </label>
-      </div>
-
-      <button type="button" class="btn-secondary" id="loadDemoBtn" style="margin-bottom: 8px; border-color: rgba(56, 189, 248, 0.45); color: var(--blue);">
-        Ladda exempelhistorik (för test &amp; grafer)
-      </button>
-
-      <button type="button" class="mini-btn danger" id="clearHistoryBtn" style="width:100%; justify-content:center; padding: 10px;">
-        Rensa all träningshistorik
-      </button>
-    </div>
-  </div>
-
-  <!-- ========================================================================
-       MODAL 7: ANPASSAD BEKRÄFTELSEDIALOG
-       ======================================================================== -->
-  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-sheet">
-      <h2 id="confirmTitle" class="section-title" style="margin-bottom: 6px;">Är du säker?</h2>
-      <p id="confirmMessage" style="font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 16px;"></p>
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-        <button type="button" class="btn-secondary" id="confirmCancelBtn">Avbryt</button>
-        <button type="button" class="btn-primary" id="confirmOkBtn" style="background: var(--danger); color: #fff; min-height: 46px;">Bekräfta</button>
+        <button type="button" class="btn-secondary" id="clearHistoryBtn" style="border-color: rgba(239,68,68,0.45); color: #fca5a5;">
+          Rensa all träningshistorik
+        </button>
       </div>
     </div>
   </div>
 
   <!-- ========================================================================
-       MODAL 8: ADMIN-ÖVERSIKT (Endast synlig för filip.sancho.eriksson@gmail.com)
+       MODAL 7: ADMIN-ÖVERSIKT (Endast filip.sancho.eriksson@gmail.com)
        ======================================================================== -->
   <div id="adminModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-sheet">
       <div class="card-header-row">
         <div>
-          <span class="badge badge-amber">Administratör</span>
-          <h2 class="section-title" style="margin-top: 4px;">Användaröversikt</h2>
+          <span class="badge badge-amber">Admin-vy</span>
+          <h2 class="section-title" style="margin-top: 4px;">Användare &amp; Aktivitet</h2>
         </div>
-        <div style="display:flex; gap:6px;">
+        <div style="display:flex; gap: 6px;">
           <button type="button" class="mini-btn" id="refreshAdminBtn">Uppdatera</button>
           <button type="button" class="mini-btn" data-close-modal="adminModal">Stäng</button>
         </div>
       </div>
 
-      <div id="adminSummaryStats" class="stats-grid" style="margin-bottom: 12px;"></div>
-      <div id="adminStatusMsg" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 10px;"></div>
-      <div id="adminUsersList" style="max-height: 52dvh; overflow-y: auto;"></div>
+      <div class="stats-grid" id="adminSummaryStats"></div>
+
+      <div id="adminStatusMsg" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 8px;"></div>
+      <div id="adminUsersList" style="max-height: 320px; overflow-y: auto;"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 8: BEKRÄFTELSEDIALOG (Ersätter window.confirm)
+       ======================================================================== -->
+  <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet" style="max-width: 400px;">
+      <h2 class="section-title" id="confirmTitle" style="margin-bottom: 6px;">Bekräfta</h2>
+      <p id="confirmMessage" style="font-size: 0.86rem; color: var(--text-secondary); margin-bottom: 16px;"></p>
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <button type="button" class="btn-secondary" id="confirmCancelBtn">Avbryt</button>
+        <button type="button" class="btn-primary" id="confirmOkBtn" style="min-height: 46px;">Bekräfta</button>
+      </div>
     </div>
   </div>
 
   <!-- ========================================================================
        MODAL 9: REDIGERA LOGGAT PASS FRÅN KALENDERN
        ======================================================================== -->
-  <div id="editSessionModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editSessionModalTitle">
+  <div id="editSessionModal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-sheet">
       <div class="card-header-row">
-        <div>
-          <span class="badge badge-amber">Historik</span>
-          <h2 id="editSessionModalTitle" class="section-title" style="margin-top: 4px;">Redigera loggat pass</h2>
-        </div>
+        <h2 class="section-title">Redigera loggat pass</h2>
         <button type="button" class="mini-btn" data-close-modal="editSessionModal">Stäng</button>
       </div>
 
-      <div style="display:grid; grid-template-columns: 1.4fr 1fr; gap: 8px; margin-bottom: 12px;">
+      <div style="display:grid; grid-template-columns: 1.5fr 1fr; gap: 8px; margin-bottom: 12px;">
         <div>
-          <label style="display:block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Passets rubrik</label>
+          <label style="display:block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Passtitel</label>
           <input type="text" id="editSessionTitleInput" class="text-input" />
         </div>
         <div>
@@ -1675,14 +1699,32 @@
         </div>
       </div>
 
-      <div id="editSessionExercisesList" style="max-height: 50dvh; overflow-y: auto; margin-bottom: 12px;"></div>
+      <div id="editSessionExercisesList" style="max-height: 52dvh; overflow-y: auto; margin-bottom: 12px;"></div>
 
-      <div style="display:grid; grid-template-columns: 1fr 1.4fr; gap: 8px;">
-        <button type="button" class="btn-secondary" data-close-modal="editSessionModal">Avbryt</button>
-        <button type="button" class="btn-primary" id="saveEditedSessionBtn" style="min-height: 46px;">Spara ändringar</button>
-      </div>
+      <button type="button" class="btn-primary" id="saveEditedSessionBtn" style="min-height: 48px;">Spara ändringar i passet</button>
     </div>
   </div>
+
+  <!-- ========================================================================
+       MODAL 10: DÖP OM PASSDAG I SCHEMAT
+       ======================================================================== -->
+  <div id="renameDayModal" class="modal-backdrop" role="dialog" aria-modal="true">
+        <div class="modal-sheet">
+          <div class="card-header-row">
+            <h2 class="section-title">Döp om passdag</h2>
+            <button type="button" class="mini-btn" data-close-modal="renameDayModal">Stäng</button>
+          </div>
+          <div style="margin-bottom: 10px;">
+            <label style="display:block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Kortnamn i flik (t.ex. Överkropp / Pass 1)</label>
+            <input type="text" id="renameDayShortInput" class="text-input" placeholder="T.ex. Överkropp" />
+          </div>
+          <div style="margin-bottom: 14px;">
+            <label style="display:block; font-size: 0.78rem; color: var(--text-muted); margin-bottom: 4px;">Fullständig rubrik på passet</label>
+            <input type="text" id="renameDayTitleInput" class="text-input" placeholder="T.ex. Överkropp – Press & Rygg" />
+          </div>
+          <button type="button" class="btn-primary" id="saveRenameDayBtn" style="min-height: 46px;">Spara namn</button>
+        </div>
+      </div>
 
   <!-- ========================================================================
        FIREBASE SDK (Auth + Firestore)
@@ -1860,9 +1902,12 @@
         if (badge) badge.textContent = "Synkad ✓";
         if (signedOutBox) signedOutBox.style.display = "none";
         if (signedInBox) signedInBox.style.display = "block";
-        document.getElementById("accountUserName").textContent = user.displayName || "Google-användare";
-        document.getElementById("accountUserEmail").textContent = user.email || "";
-        document.getElementById("accountUserId").textContent = user.uid;
+        const nameEl = document.getElementById("accountUserName");
+        const emailEl = document.getElementById("accountUserEmail");
+        const uidEl = document.getElementById("accountUserId");
+        if (nameEl) nameEl.textContent = user.displayName || "Google-användare";
+        if (emailEl) emailEl.textContent = user.email || "";
+        if (uidEl) uidEl.textContent = user.uid;
       } else {
         if (authDot) authDot.style.display = "none";
         if (badge) badge.textContent = "Ej inloggad";
@@ -3596,6 +3641,7 @@
       }
 
       const wizardState = {
+        mode: "choose", // "choose" | "guided" | "custom"
         step: 1,
         goal: "strength",
         daysPerWeek: 2,
@@ -3605,132 +3651,586 @@
         hyroxMinutes: 45,
         equipment: "full",
         spareLowerBack: true,
-        customSwaps: {}
+        customSwaps: {},
+        customStep: 1,
+        customProgramName: "Mitt eget träningsschema",
+        customDayCount: 2,
+        customActiveDayIdx: 0,
+        customPickerCat: "Alla",
+        customPickerSearch: "",
+        customDays: [
+          { id: "cday_1", shortName: "Pass 1", title: "Pass 1", exercises: [] },
+          { id: "cday_2", shortName: "Pass 2", title: "Pass 2", exercises: [] }
+        ]
       };
+
+      function syncCustomDaysArray(count) {
+        const target = Math.max(1, Math.min(6, count));
+        wizardState.customDayCount = target;
+        while (wizardState.customDays.length < target) {
+          const num = wizardState.customDays.length + 1;
+          wizardState.customDays.push({
+            id: "cday_" + num + "_" + Math.random().toString(36).slice(2, 5),
+            shortName: `Pass ${num}`,
+            title: `Pass ${num}`,
+            exercises: []
+          });
+        }
+        if (wizardState.customDays.length > target) {
+          wizardState.customDays = wizardState.customDays.slice(0, target);
+        }
+        if (wizardState.customActiveDayIdx >= wizardState.customDays.length) {
+          wizardState.customActiveDayIdx = 0;
+        }
+      }
+
+      function buildCustomProgramFromWizard() {
+        const cleanDays = wizardState.customDays.map((d, idx) => {
+          const shortName = (d.shortName || "").trim() || `Pass ${idx + 1}`;
+          const title = (d.title || "").trim() || shortName;
+          const sub = d.exercises.slice(0, 3).map((e) => e.name).join(" • ") || "Eget upplägg";
+          return {
+            id: d.id || `cday_${idx + 1}`,
+            shortName,
+            title,
+            subtitle: sub,
+            exercises: d.exercises.map((ex) => ({ ...ex }))
+          };
+        });
+        return {
+          name: (wizardState.customProgramName || "").trim() || "Mitt eget schema",
+          goal: "custom",
+          daysPerWeek: cleanDays.length,
+          sessionMinutes: 60,
+          spareLowerBack: true,
+          days: cleanDays
+        };
+      }
+
+      function renderWizardStep() {
+        const progressEl = document.querySelector("#wizardModal .wizard-progress");
+        const backBtn = document.getElementById("wizBackBtn");
+        const nextBtn = document.getElementById("wizNextBtn");
+        const body = document.getElementById("wizardBody");
+
+        if (wizardState.mode === "choose") {
+          document.getElementById("wizStepBadge").textContent = "Kom igång";
+          document.getElementById("wizardTitle").textContent = "Hur vill du skapa ditt schema?";
+          document.getElementById("wizardSubtitle").textContent = "Välj ett färdigt vetenskapligt upplägg eller bygg ditt eget från grunden.";
+          if (progressEl) progressEl.style.display = "none";
+          backBtn.style.display = "none";
+          nextBtn.style.display = "none";
+
+          body.innerHTML = `
+            <button type="button" class="choice-card selected" id="wizChooseGuidedBtn" style="padding: 16px;">
+              <div>
+                <div style="display:flex; align-items:center; gap: 6px; margin-bottom: 4px;">
+                  <span class="badge badge-emerald">Rekommenderat</span>
+                </div>
+                <div style="font-weight: 900; font-size: 1.02rem;">Hjälp mig bygga ett schema</div>
+                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 3px;">
+                  Svara på 4 korta frågor om mål, dagar/vecka och utrustning så tar vi fram ett färdigt upplägg med forskningsstöd.
+                </div>
+              </div>
+              <span style="font-size: 1.2rem; color: var(--emerald-text); font-weight: 900;">&rarr;</span>
+            </button>
+
+            <button type="button" class="choice-card" id="wizChooseCustomBtn" style="padding: 16px;">
+              <div>
+                <div style="display:flex; align-items:center; gap: 6px; margin-bottom: 4px;">
+                  <span class="badge badge-blue">Full frihet</span>
+                </div>
+                <div style="font-weight: 900; font-size: 1.02rem;">Bygg helt eget schema själv</div>
+                <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 3px;">
+                  Välj 1–6 passdagar, namnge varje pass och plocka fritt bland alla 84 övningar indelade per muskelgrupp.
+                </div>
+              </div>
+              <span style="font-size: 1.2rem; color: var(--blue); font-weight: 900;">&rarr;</span>
+            </button>
+          `;
+          return;
+        }
+
+        if (progressEl) progressEl.style.display = "grid";
+        backBtn.style.display = "flex";
+        nextBtn.style.display = "flex";
+
+        if (wizardState.mode === "custom") {
+          const cs = wizardState.customStep;
+          document.getElementById("wizStepBadge").textContent = `Eget schema • Steg ${cs} av 2`;
+          for (let i = 1; i <= 4; i++) {
+            document.getElementById(`wizBar${i}`).classList.toggle("active", cs === 1 ? i <= 2 : true);
+          }
+          backBtn.style.visibility = "visible";
+          nextBtn.textContent = cs === 1 ? "Välj övningar per pass →" : "Spara & börja träna ✓";
+
+          if (cs === 1) {
+            document.getElementById("wizardTitle").textContent = "1. Namnge schema & passdagar";
+            document.getElementById("wizardSubtitle").textContent = "Välj hur många passdagar du vill ha i din rotation (1–6) och döp dem som du vill.";
+            syncCustomDaysArray(wizardState.customDayCount);
+
+            const dayNameInputs = wizardState.customDays
+              .map(
+                (d, idx) => `
+                <div style="display:flex; align-items:center; gap: 8px; margin-bottom: 8px;">
+                  <span class="badge badge-emerald" style="flex-shrink:0;">Pass ${idx + 1}</span>
+                  <input type="text" class="text-input" style="height: 40px; font-weight: 700;" data-custom-day-name="${idx}" value="${d.shortName}" placeholder="T.ex. Överkropp / Ben / Push" />
+                </div>
+              `
+              )
+              .join("");
+
+            body.innerHTML = `
+              <div style="margin-bottom: 12px;">
+                <label style="display:block; font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase;">Schemats namn</label>
+                <input type="text" id="customProgNameInput" class="text-input" value="${wizardState.customProgramName}" placeholder="T.ex. Mitt eget upplägg" />
+              </div>
+
+              <div style="margin-bottom: 12px;">
+                <label style="display:block; font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Antal passdagar i schemat</label>
+                <div style="display:grid; grid-template-columns: repeat(6, 1fr); gap: 6px;">
+                  ${[1, 2, 3, 4, 5, 6]
+                    .map(
+                      (n) => `
+                      <button type="button" class="mini-btn" data-custom-day-count="${n}" style="height: 42px; justify-content: center; font-size: 0.9rem; ${
+                        wizardState.customDayCount === n
+                          ? "background: var(--emerald-dim); border-color: var(--emerald); color: var(--emerald-text);"
+                          : ""
+                      }">${n}</button>
+                    `
+                    )
+                    .join("")}
+                </div>
+              </div>
+
+              <div>
+                <label style="display:block; font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Namn på varje pass</label>
+                ${dayNameInputs}
+              </div>
+            `;
+            return;
+          }
+
+          // Steg 2 i eget schema: Välj övningar per passdag
+          document.getElementById("wizardTitle").textContent = "2. Lägg till övningar i dina pass";
+          document.getElementById("wizardSubtitle").textContent = "Växla mellan dina passflikar och klicka på övningar i biblioteket nedan.";
+
+          const activeDay = wizardState.customDays[wizardState.customActiveDayIdx] || wizardState.customDays[0];
+          const tabsHtml = wizardState.customDays
+            .map(
+              (d, idx) => `
+              <button type="button" class="day-pill ${idx === wizardState.customActiveDayIdx ? "active" : ""}" data-custom-tab="${idx}" style="min-width: 96px; padding: 8px 10px;">
+                <div style="font-weight: 800; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${d.shortName || `Pass ${idx + 1}`}</div>
+                <div style="font-size: 0.7rem; color: ${d.exercises.length > 0 ? "var(--emerald-text)" : "var(--amber-text)"};">${d.exercises.length} övn</div>
+              </button>
+            `
+            )
+            .join("");
+
+          const chosenHtml =
+            activeDay.exercises.length === 0
+              ? `<div style="font-size: 0.78rem; color: var(--text-muted); background: var(--bg-input); border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); padding: 10px; text-align: center; margin-bottom: 10px;">
+                  Inga övningar i <strong>${activeDay.shortName}</strong> ännu – välj ur muskelgrupperna nedan!
+                </div>`
+              : `<div style="margin-bottom: 10px;">
+                  ${activeDay.exercises
+                    .map(
+                      (ex, exIdx) => `
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap: 6px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; margin-bottom: 5px;">
+                        <div style="min-width:0;">
+                          <div style="font-size: 0.84rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${exIdx + 1}. ${ex.name}</div>
+                          <div style="font-size: 0.7rem; color: var(--text-secondary);">${ex.sets} set × ${ex.minReps}–${ex.maxReps} ${ex.unit} • Vila ${formatSeconds(ex.restSec)}</div>
+                        </div>
+                        <div style="display:flex; gap: 4px; flex-shrink:0;">
+                          <button type="button" class="mini-btn" data-custom-ex-sets="${exIdx}" title="Växla 3 eller 4 set">${ex.sets} set</button>
+                          <button type="button" class="mini-btn danger" data-custom-ex-del="${exIdx}" aria-label="Ta bort">&times;</button>
+                        </div>
+                      </div>
+                    `
+                    )
+                    .join("")}
+                </div>`;
+
+          const categories = ["Alla", "Ben", "Rygg", "Bröst", "Axlar", "Armar", "Bål", "HYROX"];
+          const catPillsHtml = categories
+            .map(
+              (cat) => `
+              <button type="button" class="mini-btn" style="flex-shrink:0; ${
+                wizardState.customPickerCat === cat
+                  ? "background: var(--emerald-dim); border-color: var(--emerald); color: var(--emerald-text);"
+                  : ""
+              }" data-custom-cat="${cat}">${cat}</button>
+            `
+            )
+            .join("");
+
+          const q = (wizardState.customPickerSearch || "").trim().toLowerCase();
+          const libFiltered = EXERCISE_LIBRARY.filter((item) => {
+            const catOk = wizardState.customPickerCat === "Alla" || item.cat === wizardState.customPickerCat;
+            const qOk = !q || item.name.toLowerCase().includes(q) || item.cat.toLowerCase().includes(q);
+            return catOk && qOk;
+          });
+
+          const libListHtml = libFiltered
+            .map((item) => {
+              const alreadyAdded = activeDay.exercises.some((e) => e.id === item.id);
+              return `
+                <button type="button" data-custom-add-lib="${item.id}" style="width:100%; text-align:left; background:${
+                alreadyAdded ? "rgba(16,185,129,0.08)" : "transparent"
+              }; border:1px solid ${
+                alreadyAdded ? "rgba(16,185,129,0.4)" : "transparent"
+              }; border-radius: 9px; padding: 7px 9px; margin-bottom: 4px; color: var(--text-primary); cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <div style="min-width:0;">
+                    <div style="font-size: 0.84rem; font-weight: 800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${item.name}</div>
+                    <div style="font-size: 0.7rem; color: var(--text-muted);">${item.cat}</div>
+                  </div>
+                  <span style="font-size: 0.72rem; font-weight: 800; color: var(--emerald-text); flex-shrink:0;">${alreadyAdded ? "+ Lägg till igen" : "+ Lägg till"}</span>
+                </button>
+              `;
+            })
+            .join("");
+
+          body.innerHTML = `
+            <div class="day-pills-scroll" style="margin-bottom: 8px;">${tabsHtml}</div>
+            ${chosenHtml}
+            <div style="font-size: 0.74rem; font-weight: 800; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase;">Lägg till från biblioteket (84 övningar)</div>
+            <input type="text" id="customPickerSearchInput" class="text-input" value="${wizardState.customPickerSearch}" placeholder="Sök övning..." style="height: 38px; font-size: 0.84rem; margin-bottom: 6px;" />
+            <div style="display:flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px;">${catPillsHtml}</div>
+            <div style="max-height: 185px; overflow-y: auto; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px;">
+              ${libListHtml || '<div style="font-size:0.78rem; color:var(--text-muted); padding:8px; text-align:center;">Ingen övning matchade sökningen.</div>'}
+            </div>
+          `;
+          return;
+        }
+
+        const s = wizardState.step;
+        document.getElementById("wizStepBadge").textContent = `Steg ${s} av 4`;
+        document.getElementById("wizardSubtitle").textContent = "Vi bygger ett färdigt schema som du alltid kan justera senare.";
+        for (let i = 1; i <= 4; i++) {
+          document.getElementById(`wizBar${i}`).classList.toggle("active", i <= s);
+        }
+
+        backBtn.style.visibility = "visible";
+        nextBtn.textContent = s === 4 ? "Skapa mitt schema ✓" : "Nästa steg →";
+
+        if (s === 1) {
+          document.getElementById("wizardTitle").textContent = "1. Vad är ditt huvudsakliga mål?";
+          body.innerHTML = `
+            <button type="button" class="choice-card ${wizardState.goal === "strength" ? "selected" : ""}" data-wiz-goal="strength">
+              <div>
+                <div style="font-weight: 800;">Maxstyrka &amp; muskelmassa</div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary);">Tung progression (4–8 reps) med full vila</div>
+              </div>
+              <span class="badge badge-emerald">Rekommenderat</span>
+            </button>
+            <button type="button" class="choice-card ${wizardState.goal === "hypertrophy" ? "selected" : ""}" data-wiz-goal="hypertrophy">
+              <div>
+                <div style="font-weight: 800;">Muskelbygge &amp; form</div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary);">Kontrollerat tempo (8–12 reps) &amp; supersets</div>
+              </div>
+            </button>
+            <button type="button" class="choice-card ${wizardState.goal === "health" ? "selected" : ""}" data-wiz-goal="health">
+              <div>
+                <div style="font-weight: 800;">Allmän styrka, energi &amp; rygg</div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary);">Skonsamt upplägg som bygger hållbar vardagsstyrka</div>
+              </div>
+            </button>
+            <button type="button" class="choice-card ${wizardState.goal === "hyrox" ? "selected" : ""}" data-wiz-goal="hyrox">
+              <div>
+                <div style="font-weight: 800;">HYROX &amp; funktionell kondition</div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary);">Intervallvarv med löpning, SkiErg, Sled, Carries &amp; Wall Balls</div>
+              </div>
+              <span class="badge badge-amber">HYROX</span>
+            </button>
+          `;
+        } else if (s === 2) {
+          document.getElementById("wizardTitle").textContent = "2. Hur ofta & hur länge vill du träna?";
+          const isHyrox = wizardState.goal === "hyrox";
+          const show3Split = !isHyrox && wizardState.daysPerWeek === 3;
+          const show4Count = !isHyrox && wizardState.daysPerWeek === 4;
+          const previewProg = {
+            goal: wizardState.goal,
+            daysPerWeek: wizardState.daysPerWeek,
+            splitStyle: wizardState.threeDaySplit
+          };
+          const evNote = getEvidenceForProgram(previewProg);
+          body.innerHTML = `
+            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Träningspass per vecka</div>
+            <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;">
+              ${[1, 2, 3, 4]
+                .map(
+                  (d) =>
+                    `<button type="button" class="choice-card ${wizardState.daysPerWeek === d ? "selected" : ""}" style="justify-content:center; padding: 12px 6px; margin:0;" data-wiz-days="${d}">
+                      <strong>${d} d/v</strong>
+                    </button>`
+                )
+                .join("")}
+            </div>
+
+            ${
+              show3Split
+                ? `
+              <div style="font-size: 0.78rem; font-weight: 800; color: var(--amber-text); margin-bottom: 6px; text-transform: uppercase;">Välj upplägg för 3 dagar/vecka</div>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+                <button type="button" class="choice-card ${wizardState.threeDaySplit === "ppl" ? "selected" : ""}" style="margin:0; padding: 10px 12px;" data-wiz-split="ppl">
+                  <div>
+                    <div style="font-weight: 800; font-size: 0.88rem;">Push / Pull / Legs</div>
+                    <div style="font-size: 0.72rem; color: var(--text-secondary);">Press • Drag • Ben</div>
+                  </div>
+                </button>
+                <button type="button" class="choice-card ${wizardState.threeDaySplit === "fullbody3" ? "selected" : ""}" style="margin:0; padding: 10px 12px;" data-wiz-split="fullbody3">
+                  <div>
+                    <div style="font-weight: 800; font-size: 0.88rem;">Helkropp × 3</div>
+                    <div style="font-size: 0.72rem; color: var(--text-secondary);">Pass A, B &amp; C</div>
+                  </div>
+                </button>
+              </div>
+            `
+                : ""
+            }
+
+            ${
+              show4Count
+                ? `
+              <div style="font-size: 0.78rem; font-weight: 800; color: var(--amber-text); margin-bottom: 6px; text-transform: uppercase;">Övningar per pass (Överkropp / Underkropp)</div>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+                <button type="button" class="choice-card ${wizardState.fourDayExCount === 5 ? "selected" : ""}" style="margin:0; padding: 10px 12px;" data-wiz-count="5">
+                  <div>
+                    <div style="font-weight: 800; font-size: 0.88rem;">5 övningar / pass</div>
+                    <div style="font-size: 0.72rem; color: var(--text-secondary);">Snabbt &amp; fokuserat</div>
+                  </div>
+                </button>
+                <button type="button" class="choice-card ${wizardState.fourDayExCount === 6 ? "selected" : ""}" style="margin:0; padding: 10px 12px;" data-wiz-count="6">
+                  <div>
+                    <div style="font-weight: 800; font-size: 0.88rem;">6 övningar / pass</div>
+                    <div style="font-size: 0.72rem; color: var(--text-secondary);">Komplett volym</div>
+                  </div>
+                </button>
+              </div>
+            `
+                : ""
+            }
+
+            ${
+              isHyrox
+                ? `
+              <div style="font-size: 0.78rem; font-weight: 800; color: var(--amber-text); margin-bottom: 6px; text-transform: uppercase;">HYROX-passlängd (varv &amp; intervaller)</div>
+              <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">
+                ${[
+                  { m: 30, desc: "2 varv • Intensivt" },
+                  { m: 45, desc: "3 varv • Standard" },
+                  { m: 60, desc: "4 varv • Uthållighet" }
+                ]
+                  .map(
+                    (opt) =>
+                      `<button type="button" class="choice-card ${wizardState.hyroxMinutes === opt.m ? "selected" : ""}" style="margin:0; padding: 10px 8px; flex-direction: column; align-items: flex-start; gap: 2px;" data-wiz-hyrox-min="${opt.m}">
+                        <strong>${opt.m} min</strong>
+                        <span style="font-size: 0.7rem; color: var(--text-secondary);">${opt.desc}</span>
+                      </button>`
+                  )
+                  .join("")}
+              </div>
+            `
+                : `
+              <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Tid per pass</div>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                <button type="button" class="choice-card ${wizardState.sessionMinutes === 45 ? "selected" : ""}" style="margin:0;" data-wiz-min="45">
+                  <div>
+                    <div style="font-weight: 800;">~45 min</div>
+                    <div style="font-size: 0.74rem; color: var(--text-secondary);">Kompakt med superset</div>
+                  </div>
+                </button>
+                <button type="button" class="choice-card ${wizardState.sessionMinutes === 60 ? "selected" : ""}" style="margin:0;" data-wiz-min="60">
+                  <div>
+                    <div style="font-weight: 800;">~60 min</div>
+                    <div style="font-size: 0.74rem; color: var(--text-secondary);">Fullt basupplägg</div>
+                  </div>
+                </button>
+              </div>
+            `
+            }
+            ${renderEvidenceBoxHtml(evNote, false)}
+          `;
+        } else if (s === 3) {
+          const isHyrox = wizardState.goal === "hyrox";
+          document.getElementById("wizardTitle").textContent = isHyrox
+            ? "3. Vilken utrustning har du tillgång till?"
+            : "3. Utrustning & ländryggshänsyn";
+          body.innerHTML = isHyrox
+            ? `
+            <button type="button" class="choice-card ${wizardState.equipment === "full" ? "selected" : ""}" data-wiz-eq="full">
+              <div>
+                <div style="font-weight: 800;">Fullt gym / HYROX-yta</div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary);">SkiErg, Sled Push/Pull, löpbana, kettlebells &amp; Wall Balls</div>
+              </div>
+              <span class="badge badge-amber">Tävlingslikt</span>
+            </button>
+            <button type="button" class="choice-card ${wizardState.equipment === "home" ? "selected" : ""}" data-wiz-eq="home">
+              <div>
+                <div style="font-weight: 800;">Hemma / Utan HYROX-maskiner</div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary);">Smarta funktionella alternativ (hantlar, thrusters, utfall &amp; pulstoppar)</div>
+              </div>
+            </button>
+          `
+            : `
+            <button type="button" class="choice-card ${wizardState.equipment === "full" ? "selected" : ""}" data-wiz-eq="full">
+              <div>
+                <div style="font-weight: 800;">Fullt gym</div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary);">Skivstång, hantlar, kablar &amp; maskiner</div>
+              </div>
+            </button>
+            <button type="button" class="choice-card ${wizardState.equipment === "home" ? "selected" : ""}" data-wiz-eq="home">
+              <div>
+                <div style="font-weight: 800;">Hemma / Hantlar &amp; bänk</div>
+                <div style="font-size: 0.78rem; color: var(--text-secondary);">Anpassar baslyft till hantel- och kroppsviktsvarianter</div>
+              </div>
+            </button>
+
+            <div style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);">
+              <button type="button" class="choice-card ${wizardState.spareLowerBack ? "selected" : ""}" id="wizToggleBackBtn" style="margin:0;">
+                <div>
+                  <div style="font-weight: 800;">Skona ländryggen smart</div>
+                  <div style="font-size: 0.78rem; color: var(--text-secondary);">Byter skivstångsrodd mot bröststödd kabelrodd</div>
+                </div>
+                <span class="badge ${wizardState.spareLowerBack ? "badge-emerald" : "badge-amber"}">${wizardState.spareLowerBack ? "På" : "Av"}</span>
+              </button>
+            </div>
+          `;
+        } else if (s === 4) {
+          document.getElementById("wizardTitle").textContent = "4. Förhandsgranska & anpassa övningar";
+          const previewProg = buildProgramFromWizard();
+          const evNote = getEvidenceForProgram(previewProg);
+          let html = `
+            <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 10px;">
+              <div style="font-size: 0.76rem; color: var(--emerald-text); font-weight: 800;">${previewProg.name}</div>
+              <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">Tryck på "Byt" bredvid valfri övning om du föredrar ett alternativ.</div>
+            </div>
+          `;
+
+          previewProg.days.forEach((d) => {
+            html += `<div style="font-size: 0.8rem; font-weight: 800; color: var(--amber-text); margin: 10px 0 6px 0;">${d.title}</div>`;
+            d.exercises.forEach((ex) => {
+              const lib = getLibExercise(ex.id);
+              const altId = lib && lib.alternatives && lib.alternatives[0] ? lib.alternatives[0] : null;
+              const altLib = altId ? getLibExercise(altId) : null;
+              const origKey = Object.keys(wizardState.customSwaps).find((k) => wizardState.customSwaps[k] === ex.id);
+
+              html += `
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding: 8px 10px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 6px;">
+                  <div style="font-size: 0.85rem; font-weight: 700;">${ex.name} <span style="color:var(--text-muted); font-weight:500;">(${ex.sets}×${ex.minReps}–${ex.maxReps})</span></div>
+                  ${
+                    altLib
+                      ? `<button type="button" class="mini-btn" data-wiz-toggle-orig="${origKey || ex.id}" data-wiz-toggle-alt="${altLib.id}">Byt &rarr; ${altLib.name.split(" ")[0]}</button>`
+                      : ""
+                  }
+                </div>
+              `;
+            });
+          });
+          html += renderEvidenceBoxHtml(evNote, false);
+          body.innerHTML = html;
+        }
+      }
 
       function buildProgramFromWizard() {
         const isHyrox = wizardState.goal === "hyrox";
-        const isStrength = wizardState.goal === "strength";
-        const isBeginner = wizardState.goal === "beginner";
-        const isMachinesOnly = wizardState.equipment === "machines";
         const isHome = wizardState.equipment === "home";
+        const isHyp = wizardState.goal === "hypertrophy";
+        const repMin = isHyp ? 8 : 5;
+        const repMax = isHyp ? 12 : 7;
+        const mainRest = isHyp ? 120 : 180;
 
         if (isHyrox) {
           const mins = wizardState.hyroxMinutes || 45;
           const rounds = mins === 30 ? 2 : mins === 45 ? 3 : 4;
           const runSec = mins === 30 ? 90 : mins === 45 ? 120 : 180;
           const stationSec = mins === 30 ? 60 : mins === 45 ? 75 : 90;
-
-          const runEx = isHome
-            ? makeProgramEx("hyrox_indoor_cardio", rounds, runSec, runSec + 30, 45, { isCore: true, unit: "sek", defaultWeight: 0 })
-            : makeProgramEx("hyrox_run", rounds, runSec, runSec + 30, 45, { isCore: true, unit: "sek", defaultWeight: 0 });
-
-          const skiEx = isHome
-            ? makeProgramEx("hyrox_home_ski", rounds, 15, 20, 45, { isCore: true, unit: "reps" })
-            : makeProgramEx("hyrox_skierg", rounds, stationSec, stationSec + 15, 45, { isCore: true, unit: "sek" });
-
-          const pushEx = isHome
-            ? makeProgramEx("hyrox_home_sled_push", rounds, 16, 24, 60, { isCore: true, unit: "reps" })
-            : makeProgramEx("hyrox_sled_push", rounds, 45, 60, 60, { isCore: true, unit: "sek" });
-
-          const pullEx = isHome
-            ? makeProgramEx("db_row", rounds, 12, 16, 45, { isCore: true, unit: "reps" })
-            : makeProgramEx("hyrox_sled_pull", rounds, 45, 60, 60, { isCore: true, unit: "sek" });
-
-          const wallEx = isHome
-            ? makeProgramEx("hyrox_thrusters", rounds, 15, 20, 60, { isCore: true, unit: "reps" })
-            : makeProgramEx("hyrox_wallballs", rounds, 20, 30, 60, { isCore: true, unit: "reps" });
-
-          const burpeeEx = makeProgramEx("hyrox_burpees", rounds, 10, 15, 60, { isCore: false, unit: "reps" });
-          const carryEx = isHome
-            ? makeProgramEx("lunges", rounds, 16, 24, 45, { isCore: false, unit: "reps" })
-            : makeProgramEx("hyrox_carry", rounds, 60, 90, 45, { isCore: false, unit: "sek" });
-
+          const runId = isHome ? "hyrox_indoor_cardio" : "hyrox_run";
+          const skiId = isHome ? "hyrox_home_ski" : "hyrox_skierg";
+          const pushId = isHome ? "hyrox_home_sled_push" : "hyrox_sled_push";
+          const pullId = isHome ? "db_row" : "hyrox_sled_pull";
+          const wallId = isHome ? "hyrox_thrusters" : "hyrox_wallballs";
           const eqLabel = isHome ? "Hemma / Utan maskiner" : "Fullt gym";
-          const passAExercises = mins === 30 ? [runEx, skiEx, pushEx, wallEx] : [runEx, skiEx, pushEx, wallEx, burpeeEx];
-          const passBExercises = mins === 30 ? [runEx, pullEx, carryEx, wallEx] : [runEx, pullEx, carryEx, wallEx, burpeeEx];
+
+          const resolveId = (id) => wizardState.customSwaps[id] || id;
+          const daysCount = Math.max(1, Math.min(4, wizardState.daysPerWeek));
+          const hyroxDays = [];
+
+          for (let i = 0; i < daysCount; i++) {
+            const isPassA = i % 2 === 0;
+            const passLetter = ["A", "B", "C", "D"][i];
+            hyroxDays.push({
+              id: `hyrox_day_${passLetter}`,
+              shortName: `Pass ${passLetter}`,
+              title: isPassA
+                ? `HYROX Pass ${passLetter} – Push, Ski & Flås (${mins} min)`
+                : `HYROX Pass ${passLetter} – Pull, Carry & Ben (${mins} min)`,
+              subtitle: isPassA
+                ? `${rounds} varv • Löpning varvat med SkiErg, Sled Push & Wall Balls`
+                : `${rounds} varv • Löpning varvat med Sled Pull, Carry & Wall Balls`,
+              exercises: isPassA
+                ? [
+                    makeProgramEx(resolveId(runId), rounds, runSec, runSec + 30, 60, { isCore: true }),
+                    makeProgramEx(resolveId(skiId), rounds, isHome ? 15 : stationSec, isHome ? 20 : stationSec + 15, 60, { isCore: true }),
+                    makeProgramEx(resolveId(pushId), rounds, isHome ? 12 : 45, isHome ? 16 : 60, 75, { isCore: true }),
+                    makeProgramEx(resolveId(wallId), rounds, 15, 25, 90, { isCore: true })
+                  ]
+                : [
+                    makeProgramEx(resolveId(runId), rounds, runSec, runSec + 30, 60, { isCore: true }),
+                    makeProgramEx(resolveId(pullId), rounds, isHome ? 12 : 45, isHome ? 15 : 60, 60, { isCore: true }),
+                    makeProgramEx(resolveId("hyrox_carry"), rounds, 45, 60, 60, { isCore: true }),
+                    makeProgramEx(resolveId("hyrox_burpees"), rounds, 10, 15, 75, { isCore: true }),
+                    makeProgramEx(resolveId(wallId), rounds, 15, 25, 90, { isCore: true })
+                  ]
+            });
+          }
 
           return {
             name: `HYROX ${mins} min (${eqLabel})`,
             goal: "hyrox",
-            daysPerWeek: 2,
+            daysPerWeek: daysCount,
             sessionMinutes: mins,
-            spareLowerBack: wizardState.spareLowerBack,
-            days: [
-              {
-                id: "hyrox_A",
-                shortName: "HYROX A",
-                title: `HYROX Pass A – Push, Ski & Flås (${mins} min)`,
-                subtitle: `${rounds} varv • Löpning varvat med SkiErg, Sled Push & Wall Balls`,
-                exercises: passAExercises
-              },
-              {
-                id: "hyrox_B",
-                shortName: "HYROX B",
-                title: `HYROX Pass B – Pull, Carry & Ben (${mins} min)`,
-                subtitle: `${rounds} varv • Löpning varvat med Sled Pull, Carry & Wall Balls`,
-                exercises: passBExercises
-              }
-            ]
+            spareLowerBack: true,
+            days: hyroxDays
           };
         }
 
-        const mainReps = isStrength ? [4, 6] : isBeginner ? [8, 12] : [6, 10];
-        const mainSets = isStrength ? 4 : 3;
-        const mainRest = isStrength ? 180 : 120;
-        const accReps = isStrength ? [8, 12] : [10, 15];
+        const resolveId = (id) => wizardState.customSwaps[id] || id;
 
-        const resolveId = (baseId) => {
-          let id = baseId;
-          if (!wizardState.spareLowerBack && id === "seated_row") id = "barbell_row";
-          if (isMachinesOnly) {
-            if (id === "squat") id = "leg_press";
-            if (id === "deadlift") id = "hip_thrust";
-            if (id === "bench") id = "chest_press_mach";
-            if (id === "ohp") id = "mach_shoulder_press";
-            if (id === "barbell_row") id = "seated_row";
-          } else if (isHome) {
-            if (id === "squat") id = "goblet_squat";
-            if (id === "deadlift") id = "rdl";
-            if (id === "bench") id = "db_bench";
-            if (id === "seated_row") id = "db_row";
-            if (id === "barbell_row") id = "db_row";
-            if (id === "lat_pulldown") id = "db_row";
-            if (id === "ohp") id = "db_shoulder_press";
-          }
-          if (wizardState.customSwaps[id]) {
-            id = wizardState.customSwaps[id];
-          }
-          return id;
-        };
+        const squatId = resolveId(isHome ? "goblet_squat" : "squat");
+        const benchId = resolveId(isHome ? "db_bench" : "bench");
+        const rowId = resolveId(isHome ? "db_row" : wizardState.spareLowerBack ? "seated_row" : "barbell_row");
+        const dlId = resolveId(isHome ? "rdl" : "deadlift");
+        const incId = resolveId("incline_db");
+        const latId = resolveId(isHome ? "db_row" : "lat_pulldown");
+        const ohpId = resolveId(isHome ? "db_shoulder_press" : "ohp");
+        const hipId = resolveId(isHome ? "lunges" : "hip_thrust");
+        const rdlId = resolveId(isHome ? "lunges" : "rdl");
+        const legExtId = resolveId(isHome ? "lunges" : "leg_ext");
+        const calfId = resolveId("calf_raise");
 
         const goalLabel =
-          wizardState.goal === "strength"
-            ? "Maximal styrka"
-            : wizardState.goal === "hypertrophy"
-            ? "Styrka & muskelvolym"
-            : "Komma igång / Allround";
+          wizardState.goal === "strength" ? "Styrka" : wizardState.goal === "hypertrophy" ? "Muskelbygge" : "Allmän styrka";
 
         if (wizardState.daysPerWeek === 1) {
           return {
-            name: `1-dagspass ${goalLabel}`,
+            name: `${goalLabel} Helkropp (1 d/v)`,
             goal: wizardState.goal,
             daysPerWeek: 1,
             sessionMinutes: wizardState.sessionMinutes,
             spareLowerBack: wizardState.spareLowerBack,
             days: [
               {
-                id: "day_1_full",
+                id: "day_full_1",
                 shortName: "Helkropp",
-                title: "Helkroppspass – Veckans Guldpass",
-                subtitle: "Knäböj • Bänkpress • Sittande kabelrodd • Rumänska marklyft • Latsdrag",
+                title: "Helkropp – Komplett Baspass",
+                subtitle: "Knäböj • Bänkpress • Rodd • Höftfällning",
                 exercises: [
-                  makeProgramEx(resolveId("squat"), mainSets, 6, 8, mainRest, { isCore: true }),
-                  makeProgramEx(resolveId("bench"), mainSets, 6, 8, 150, { isCore: true }),
-                  makeProgramEx(resolveId("seated_row"), 3, 8, 10, 120, { isCore: true }),
-                  makeProgramEx(resolveId("rdl"), 3, 8, 10, 120, { isCore: true }),
-                  makeProgramEx(resolveId("lat_pulldown"), 3, 8, 10, 120, { isCore: true }),
-                  makeProgramEx("lateral_raise", 2, 12, 15, 45, { isCore: false, supersetGroup: "S1" }),
+                  makeProgramEx(squatId, 3, repMin, repMax, mainRest, { isCore: true }),
+                  makeProgramEx(benchId, 3, repMin, repMax, 150, { isCore: true }),
+                  makeProgramEx(rowId, 3, 6, 10, 120, { isCore: true }),
+                  makeProgramEx(dlId, 2, 5, 8, mainRest, { isCore: true }),
+                  makeProgramEx(ohpId, 2, 8, 10, 90, { isCore: false, supersetGroup: "S1" }),
                   makeProgramEx("plank", 2, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0, supersetGroup: "S1" })
                 ]
               }
@@ -3740,7 +4240,7 @@
 
         if (wizardState.daysPerWeek === 2) {
           return {
-            name: `A/B ${goalLabel}`,
+            name: `A/B ${goalLabel} (2 d/v)`,
             goal: wizardState.goal,
             daysPerWeek: 2,
             sessionMinutes: wizardState.sessionMinutes,
@@ -3749,13 +4249,13 @@
               {
                 id: "day_A",
                 shortName: "Pass A",
-                title: "Pass A – Helkropp (Knäböj & Press)",
-                subtitle: "Underkropp fram • Horisontell press & rodd",
+                title: "Pass A – Knäböj, Press & Rodd",
+                subtitle: "Knäböj • Bänkpress • Rodd",
                 exercises: [
-                  makeProgramEx(resolveId("squat"), mainSets, mainReps[0], mainReps[1], mainRest, { isCore: true }),
-                  makeProgramEx(resolveId("bench"), mainSets, mainReps[0], mainReps[1], 150, { isCore: true }),
-                  makeProgramEx(resolveId("seated_row"), 3, accReps[0], accReps[1], 120, { isCore: true }),
-                  makeProgramEx(resolveId("ohp"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+                  makeProgramEx(squatId, 4, repMin, repMax, mainRest, { isCore: true }),
+                  makeProgramEx(benchId, 4, repMin, repMax, 150, { isCore: true }),
+                  makeProgramEx(rowId, 3, 6, 8, 120, { isCore: true }),
+                  makeProgramEx(ohpId, 3, 6, 8, 120, { isCore: true }),
                   makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" }),
                   makeProgramEx("triceps", 2, 10, 12, 90, { isCore: false, supersetGroup: "S1" })
                 ]
@@ -3763,13 +4263,13 @@
               {
                 id: "day_B",
                 shortName: "Pass B",
-                title: "Pass B – Helkropp (Marklyft & Drag)",
-                subtitle: "Höftdominant • Lutande press & vertikalt drag",
+                title: "Pass B – Marklyft & Överkropp",
+                subtitle: "Marklyft • Lutande press • Latsdrag",
                 exercises: [
-                  makeProgramEx(resolveId("deadlift"), 3, mainReps[0], mainReps[1], mainRest, { isCore: true }),
-                  makeProgramEx(resolveId("incline_db"), 3, accReps[0], accReps[1], 120, { isCore: true }),
-                  makeProgramEx(resolveId("lat_pulldown"), 3, accReps[0], accReps[1], 120, { isCore: true }),
-                  makeProgramEx(resolveId("hip_thrust"), 3, 8, 12, 90, { isCore: true }),
+                  makeProgramEx(dlId, 3, 4, 6, mainRest, { isCore: true }),
+                  makeProgramEx(incId, 3, 6, 8, 120, { isCore: true }),
+                  makeProgramEx(latId, 3, 6, 8, 120, { isCore: true }),
+                  makeProgramEx(hipId, 3, 8, 10, 90, { isCore: true }),
                   makeProgramEx("lateral_raise", 2, 12, 15, 45, { isCore: false, supersetGroup: "S2" }),
                   makeProgramEx("plank", 2, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0, supersetGroup: "S2" })
                 ]
@@ -3779,52 +4279,52 @@
         }
 
         if (wizardState.daysPerWeek === 3) {
-          if (wizardState.threeDaySplit === "ppl") {
+          if (wizardState.threeDaySplit === "fullbody3") {
             return {
-              name: `Push / Pull / Legs – ${goalLabel}`,
+              name: `${goalLabel} Helkropp × 3 (3 d/v)`,
               goal: wizardState.goal,
+              splitStyle: "fullbody3",
               daysPerWeek: 3,
-              splitStyle: "ppl",
               sessionMinutes: wizardState.sessionMinutes,
               spareLowerBack: wizardState.spareLowerBack,
               days: [
                 {
-                  id: "day_push",
-                  shortName: "Push",
-                  title: "Push – Bröst, Axlar & Triceps",
-                  subtitle: "Bänkpress • Militärpress • Lutande hantelpress",
+                  id: "day_fb_a",
+                  shortName: "Pass A",
+                  title: "Helkropp A – Knäböj & Bänk",
+                  subtitle: "Knäböj • Bänkpress • Rodd • Axlar",
                   exercises: [
-                    makeProgramEx(resolveId("bench"), mainSets, mainReps[0], mainReps[1], 150, { isCore: true }),
-                    makeProgramEx(resolveId("ohp"), 3, accReps[0], accReps[1], 120, { isCore: true }),
-                    makeProgramEx(resolveId("incline_db"), 3, accReps[0], accReps[1], 120, { isCore: true }),
-                    makeProgramEx("lateral_raise", 3, 12, 15, 60, { isCore: false }),
-                    makeProgramEx("triceps", 3, 10, 12, 75, { isCore: false })
+                    makeProgramEx(squatId, 3, repMin, repMax, mainRest, { isCore: true }),
+                    makeProgramEx(benchId, 3, repMin, repMax, 150, { isCore: true }),
+                    makeProgramEx(rowId, 3, 8, 10, 120, { isCore: true }),
+                    makeProgramEx("lateral_raise", 2, 12, 15, 60, { isCore: false, supersetGroup: "S1" }),
+                    makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" })
                   ]
                 },
                 {
-                  id: "day_pull",
-                  shortName: "Pull",
-                  title: "Pull – Rygg, Baksida axlar & Biceps",
-                  subtitle: "Marklyft • Latsdrag • Sittande kabelrodd",
+                  id: "day_fb_b",
+                  shortName: "Pass B",
+                  title: "Helkropp B – Marklyft & Axelpress",
+                  subtitle: "Marklyft • Axelpress • Latsdrag • Bål",
                   exercises: [
-                    makeProgramEx(resolveId("deadlift"), 3, mainReps[0], mainReps[1], mainRest, { isCore: true }),
-                    makeProgramEx(resolveId("lat_pulldown"), 3, accReps[0], accReps[1], 120, { isCore: true }),
-                    makeProgramEx(resolveId("seated_row"), 3, accReps[0], accReps[1], 120, { isCore: true }),
-                    makeProgramEx("face_pulls", 3, 12, 15, 60, { isCore: false }),
-                    makeProgramEx("biceps", 3, 10, 12, 75, { isCore: false })
+                    makeProgramEx(dlId, 3, 4, 6, mainRest, { isCore: true }),
+                    makeProgramEx(ohpId, 3, 6, 8, 120, { isCore: true }),
+                    makeProgramEx(latId, 3, 8, 10, 120, { isCore: true }),
+                    makeProgramEx(legExtId, 2, 10, 12, 90, { isCore: false, supersetGroup: "S2" }),
+                    makeProgramEx("plank", 2, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0, supersetGroup: "S2" })
                   ]
                 },
                 {
-                  id: "day_legs",
-                  shortName: "Legs",
-                  title: "Legs – Ben, Höft & Bål",
-                  subtitle: "Knäböj • Benpress • Lårcurl • Höftlyft",
+                  id: "day_fb_c",
+                  shortName: "Pass C",
+                  title: "Helkropp C – Lutande Press & Ben",
+                  subtitle: "Lutande hantelpress • Höftlyft • Rodd • Triceps",
                   exercises: [
-                    makeProgramEx(resolveId("squat"), mainSets, mainReps[0], mainReps[1], mainRest, { isCore: true }),
-                    makeProgramEx(resolveId("leg_press"), 3, 8, 12, 120, { isCore: true }),
-                    makeProgramEx("leg_curl", 3, 10, 12, 90, { isCore: true }),
-                    makeProgramEx(resolveId("hip_thrust"), 3, 8, 12, 90, { isCore: false }),
-                    makeProgramEx("plank", 3, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })
+                    makeProgramEx(incId, 3, 6, 10, 120, { isCore: true }),
+                    makeProgramEx(hipId, 3, 8, 10, 120, { isCore: true }),
+                    makeProgramEx(rowId, 3, 8, 10, 120, { isCore: true }),
+                    makeProgramEx(calfId, 2, 10, 15, 60, { isCore: false, supersetGroup: "S3" }),
+                    makeProgramEx("triceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S3" })
                   ]
                 }
               ]
@@ -3832,411 +4332,213 @@
           }
 
           return {
-            name: `3-dagars Helkropp – ${goalLabel}`,
+            name: `${goalLabel} Push/Pull/Legs (3 d/v)`,
             goal: wizardState.goal,
+            splitStyle: "ppl",
             daysPerWeek: 3,
-            splitStyle: "fullbody",
             sessionMinutes: wizardState.sessionMinutes,
             spareLowerBack: wizardState.spareLowerBack,
             days: [
               {
-                id: "day_1",
-                shortName: "Pass 1",
-                title: "Pass 1 – Helkropp A",
-                subtitle: "Knäböj • Bänkpress • Sittande kabelrodd",
+                id: "day_push",
+                shortName: "Push",
+                title: "Push – Bröst, Axlar & Triceps",
+                subtitle: "Bänkpress • Lutande press • Axelpress",
                 exercises: [
-                  makeProgramEx(resolveId("squat"), mainSets, mainReps[0], mainReps[1], mainRest, { isCore: true }),
-                  makeProgramEx(resolveId("bench"), mainSets, mainReps[0], mainReps[1], 150, { isCore: true }),
-                  makeProgramEx(resolveId("seated_row"), 3, accReps[0], accReps[1], 120, { isCore: true }),
-                  makeProgramEx("leg_curl", 3, 10, 12, 90, { isCore: false }),
-                  makeProgramEx("lateral_raise", 3, 12, 15, 60, { isCore: false })
+                  makeProgramEx(benchId, 4, repMin, repMax, mainRest, { isCore: true }),
+                  makeProgramEx(incId, 3, 8, 10, 120, { isCore: true }),
+                  makeProgramEx(ohpId, 3, 8, 10, 120, { isCore: true }),
+                  makeProgramEx("lateral_raise", 3, 12, 15, 45, { isCore: false, supersetGroup: "S1" }),
+                  makeProgramEx("triceps", 3, 10, 12, 75, { isCore: false, supersetGroup: "S1" })
                 ]
               },
               {
-                id: "day_2",
-                shortName: "Pass 2",
-                title: "Pass 2 – Helkropp B",
-                subtitle: "Marklyft • Axelpress • Latsdrag",
+                id: "day_pull",
+                shortName: "Pull",
+                title: "Pull – Rygg, Baksida & Biceps",
+                subtitle: "Marklyft • Latsdrag • Rodd",
                 exercises: [
-                  makeProgramEx(resolveId("deadlift"), 3, mainReps[0], mainReps[1], mainRest, { isCore: true }),
-                  makeProgramEx(resolveId("ohp"), 3, accReps[0], accReps[1], 120, { isCore: true }),
-                  makeProgramEx(resolveId("lat_pulldown"), 3, accReps[0], accReps[1], 120, { isCore: true }),
-                  makeProgramEx(resolveId("lunges"), 2, 10, 12, 90, { isCore: false }),
-                  makeProgramEx("plank", 3, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })
+                  makeProgramEx(dlId, 3, 4, 6, mainRest, { isCore: true }),
+                  makeProgramEx(latId, 3, 8, 10, 120, { isCore: true }),
+                  makeProgramEx(rowId, 3, 8, 10, 120, { isCore: true }),
+                  makeProgramEx("face_pulls", 2, 12, 15, 45, { isCore: false, supersetGroup: "S2" }),
+                  makeProgramEx("biceps", 3, 10, 12, 75, { isCore: false, supersetGroup: "S2" })
                 ]
               },
               {
-                id: "day_3",
-                shortName: "Pass 3",
-                title: "Pass 3 – Helkropp C",
-                subtitle: "Benpress • Lutande press • Hantelrodd • Armar",
+                id: "day_legs",
+                shortName: "Legs",
+                title: "Legs – Ben & Bål",
+                subtitle: "Knäböj • Höftlyft • Utfall • Bål",
                 exercises: [
-                  makeProgramEx(resolveId("leg_press"), 3, 8, 12, 120, { isCore: true }),
-                  makeProgramEx(resolveId("incline_db"), 3, 8, 12, 120, { isCore: true }),
-                  makeProgramEx(resolveId("db_row"), 3, 8, 12, 90, { isCore: true }),
-                  makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" }),
-                  makeProgramEx("triceps", 2, 10, 12, 90, { isCore: false, supersetGroup: "S1" })
+                  makeProgramEx(squatId, 4, repMin, repMax, mainRest, { isCore: true }),
+                  makeProgramEx(hipId, 3, 8, 10, 120, { isCore: true }),
+                  makeProgramEx(legExtId, 3, 10, 12, 90, { isCore: true }),
+                  makeProgramEx(calfId, 3, 10, 15, 60, { isCore: false, supersetGroup: "S3" }),
+                  makeProgramEx("plank", 3, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0, supersetGroup: "S3" })
                 ]
               }
             ]
           };
         }
 
-        const isEightEx = wizardState.fourDayExCount === 8;
-
-        const upperAExercises = [
-          makeProgramEx(resolveId("bench"), mainSets, mainReps[0], mainReps[1], 150, { isCore: true }),
-          makeProgramEx(resolveId("seated_row"), 4, accReps[0], accReps[1], 120, { isCore: true }),
-          makeProgramEx(resolveId("ohp"), 3, accReps[0], accReps[1], 120, { isCore: true }),
-          makeProgramEx(resolveId("lat_pulldown"), 3, accReps[0], accReps[1], 120, { isCore: true }),
+        const isFiveEx = wizardState.fourDayExCount === 5;
+        const upper1Ex = [
+          makeProgramEx(benchId, 4, repMin, repMax, mainRest, { isCore: true }),
+          makeProgramEx(rowId, 4, 6, 8, 120, { isCore: true }),
+          makeProgramEx(ohpId, 3, 8, 10, 120, { isCore: true }),
           makeProgramEx("biceps", 2, 10, 12, 60, { isCore: false, supersetGroup: "S1" }),
-          makeProgramEx("triceps", 2, 10, 12, 90, { isCore: false, supersetGroup: "S1" })
+          makeProgramEx("triceps", 2, 10, 12, 75, { isCore: false, supersetGroup: "S1" })
         ];
-        if (isEightEx) {
-          upperAExercises.push(
-            makeProgramEx("lateral_raise", 3, 12, 15, 60, { isCore: false }),
-            makeProgramEx("face_pulls", 2, 12, 15, 60, { isCore: false })
-          );
+        if (!isFiveEx) {
+          upper1Ex.splice(3, 0, makeProgramEx(latId, 3, 8, 10, 120, { isCore: true }));
         }
 
-        const lowerAExercises = [
-          makeProgramEx(resolveId("squat"), mainSets, mainReps[0], mainReps[1], mainRest, { isCore: true }),
-          makeProgramEx(resolveId("rdl"), 3, 8, 10, 120, { isCore: true }),
-          makeProgramEx(resolveId("leg_ext"), 3, 10, 12, 90, { isCore: true }),
-          makeProgramEx("leg_curl", 3, 10, 12, 90, { isCore: true }),
-          makeProgramEx("calf_raise", 3, 10, 15, 60, { isCore: false }),
-          makeProgramEx("plank", 3, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })
+        const lower1Ex = [
+          makeProgramEx(squatId, 4, repMin, repMax, mainRest, { isCore: true }),
+          makeProgramEx(rdlId, 3, 6, 8, 150, { isCore: true }),
+          makeProgramEx(legExtId, 3, 10, 12, 90, { isCore: true }),
+          makeProgramEx(calfId, 3, 10, 15, 60, { isCore: false, supersetGroup: "S2" }),
+          makeProgramEx("plank", 3, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0, supersetGroup: "S2" })
         ];
-        if (isEightEx) {
-          lowerAExercises.push(
-            makeProgramEx(resolveId("hip_thrust"), 3, 8, 12, 90, { isCore: false }),
-            makeProgramEx("hanging_knee", 2, 10, 15, 60, { isCore: false })
-          );
+        if (!isFiveEx) {
+          lower1Ex.splice(3, 0, makeProgramEx(hipId, 3, 8, 10, 90, { isCore: true }));
         }
 
-        const upperBExercises = [
-          makeProgramEx(resolveId("incline_db"), 4, accReps[0], accReps[1], 120, { isCore: true }),
-          makeProgramEx(resolveId("lat_pulldown"), 4, accReps[0], accReps[1], 120, { isCore: true }),
-          makeProgramEx(resolveId("db_row"), 3, accReps[0], accReps[1], 120, { isCore: true }),
-          makeProgramEx("lateral_raise", 3, 12, 15, 60, { isCore: true }),
-          makeProgramEx("face_pulls", 3, 12, 15, 60, { isCore: false }),
-          makeProgramEx("hammer_curl", 2, 10, 12, 75, { isCore: false })
+        const upper2Ex = [
+          makeProgramEx(incId, 4, 6, 10, 120, { isCore: true }),
+          makeProgramEx(latId, 4, 6, 10, 120, { isCore: true }),
+          makeProgramEx(rowId, 3, 8, 10, 120, { isCore: true }),
+          makeProgramEx("lateral_raise", 3, 12, 15, 45, { isCore: false, supersetGroup: "S3" }),
+          makeProgramEx("face_pulls", 3, 12, 15, 60, { isCore: false, supersetGroup: "S3" })
         ];
-        if (isEightEx) {
-          upperBExercises.push(
-            makeProgramEx("overhead_triceps", 2, 10, 12, 75, { isCore: false }),
-            makeProgramEx("dips", 2, 8, 12, 90, { isCore: false })
-          );
+        if (!isFiveEx) {
+          upper2Ex.push(makeProgramEx("hammer_curl", 2, 10, 12, 75, { isCore: false }));
         }
 
-        const lowerBExercises = [
-          makeProgramEx(resolveId("deadlift"), 3, mainReps[0], mainReps[1], mainRest, { isCore: true }),
-          makeProgramEx(resolveId("leg_press"), 3, 8, 12, 120, { isCore: true }),
-          makeProgramEx("leg_curl", 3, 10, 12, 90, { isCore: true }),
-          makeProgramEx(resolveId("lunges"), 3, 10, 12, 90, { isCore: true }),
-          makeProgramEx("calf_raise", 3, 10, 15, 60, { isCore: false }),
-          makeProgramEx("ab_wheel", 3, 8, 12, 60, { isCore: false })
+        const lower2Ex = [
+          makeProgramEx(dlId, 3, 4, 6, mainRest, { isCore: true }),
+          makeProgramEx(hipId, 3, 8, 10, 120, { isCore: true }),
+          makeProgramEx(squatId, 3, 8, 10, 120, { isCore: true }),
+          makeProgramEx(calfId, 3, 10, 15, 60, { isCore: false, supersetGroup: "S4" }),
+          makeProgramEx("plank", 3, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0, supersetGroup: "S4" })
         ];
-        if (isEightEx) {
-          lowerBExercises.push(
-            makeProgramEx(resolveId("leg_ext"), 2, 12, 15, 75, { isCore: false }),
-            makeProgramEx("plank", 2, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })
-          );
+        if (!isFiveEx) {
+          lower2Ex.splice(3, 0, makeProgramEx(legExtId, 3, 10, 12, 90, { isCore: true }));
         }
 
         return {
-          name: `Över/Under (${isEightEx ? "8" : "6"} övn/pass) – ${goalLabel}`,
+          name: `${goalLabel} Över/Under (4 d/v • ${isFiveEx ? 5 : 6} övn)`,
           goal: wizardState.goal,
           daysPerWeek: 4,
-          fourDayExCount: isEightEx ? 8 : 6,
           sessionMinutes: wizardState.sessionMinutes,
           spareLowerBack: wizardState.spareLowerBack,
           days: [
-            {
-              id: "day_upper_a",
-              shortName: "Över A",
-              title: "Överkropp A – Tung Press & Rodd",
-              subtitle: `Bänkpress • Sittande kabelrodd • Axelpress (${upperAExercises.length} övningar)`,
-              exercises: upperAExercises
-            },
-            {
-              id: "day_lower_a",
-              shortName: "Under A",
-              title: "Underkropp A – Knäböjsfokus",
-              subtitle: `Knäböj • Rumänska marklyft • Benspark & Lårcurl (${lowerAExercises.length} övningar)`,
-              exercises: lowerAExercises
-            },
-            {
-              id: "day_upper_b",
-              shortName: "Över B",
-              title: "Överkropp B – Lutande & Lats",
-              subtitle: `Lutande press • Latsdrag • Hantelrodd (${upperBExercises.length} övningar)`,
-              exercises: upperBExercises
-            },
-            {
-              id: "day_lower_b",
-              shortName: "Under B",
-              title: "Underkropp B – Marklyftsfokus",
-              subtitle: `Marklyft • Benpress • Utfall & Lårcurl (${lowerBExercises.length} övningar)`,
-              exercises: lowerBExercises
-            }
+            { id: "day_u1", shortName: "Över 1", title: "Överkropp 1 – Tung Press & Rodd", subtitle: "Bänkpress • Rodd • Axelpress", exercises: upper1Ex },
+            { id: "day_l1", shortName: "Under 1", title: "Underkropp 1 – Knäböj & Baksida", subtitle: "Knäböj • Rumänska marklyft • Bål", exercises: lower1Ex },
+            { id: "day_u2", shortName: "Över 2", title: "Överkropp 2 – Lutande Press & Rygg", subtitle: "Lutande press • Latsdrag • Axlar", exercises: upper2Ex },
+            { id: "day_l2", shortName: "Under 2", title: "Underkropp 2 – Marklyft & Höft", subtitle: "Marklyft • Höftlyft • Ben", exercises: lower2Ex }
           ]
         };
       }
 
-      function renderWizardStep() {
-        const s = wizardState.step;
-        document.getElementById("wizStepBadge").textContent = `Steg ${s} av 4`;
-        for (let i = 1; i <= 4; i++) {
-          document.getElementById(`wizBar${i}`).classList.toggle("active", i <= s);
+      document.getElementById("wizardBody").addEventListener("input", (e) => {
+        const progNameIn = e.target.closest("#customProgNameInput");
+        if (progNameIn) {
+          wizardState.customProgramName = progNameIn.value;
+          return;
         }
-
-        document.getElementById("wizBackBtn").style.visibility = s === 1 ? "hidden" : "visible";
-        document.getElementById("wizNextBtn").textContent = s === 4 ? "Skapa mitt schema ✓" : "Nästa steg →";
-
-        const body = document.getElementById("wizardBody");
-
-        if (s === 1) {
-          document.getElementById("wizardTitle").textContent = "1. Vad är ditt huvudmål?";
-          const goals = [
-            { id: "strength", title: "Maximal styrka", desc: "Tunga baslyft (4–6 reps), längre vila och tydlig viktprogression." },
-            { id: "hypertrophy", title: "Styrka & muskelvolym", desc: "Balanserat upplägg (6–10 reps) för både styrka och muskelbygge." },
-            { id: "beginner", title: "Komma igång / Allround", desc: "Trygg start (8–12 reps) med fokus på rutin, teknik och energi." },
-            { id: "hyrox", title: "HYROX & Konditionsstyrka", desc: "Löpning varvat med nyckelstationer skalat till 30, 45 eller 60 min." }
-          ];
-          body.innerHTML = goals
-            .map(
-              (g) => `
-              <button type="button" class="choice-card ${wizardState.goal === g.id ? "selected" : ""}" data-wiz-goal="${g.id}">
-                <div>
-                  <div style="font-weight: 800; font-size: 0.96rem;">${g.title}</div>
-                  <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">${g.desc}</div>
-                </div>
-                <span class="badge ${wizardState.goal === g.id ? "badge-emerald" : ""}">${wizardState.goal === g.id ? "Vald" : "Välj"}</span>
-              </button>
-            `
-            )
-            .join("") + renderAppPhilosophyHtml(false);
-        } else if (s === 2) {
-          if (wizardState.goal === "hyrox") {
-            document.getElementById("wizardTitle").textContent = "2. Hur långt HYROX-pass vill du köra?";
-            body.innerHTML = `
-              <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Välj passlängd (skalar antal varv &amp; tid)</div>
-              ${[
-                { m: 30, title: "30 minuter – Kompakt intensivpass", desc: "2 varv med löpning och 3 nyckelstationer i högt tempo." },
-                { m: 45, title: "45 minuter – Standard HYROX-pass", desc: "3 varv med löpning varvat med 4 utvalda stationer." },
-                { m: 60, title: "60 minuter – Full uthållighet", desc: "4 varv med längre löpintervaller och rejäl stationsträning." }
-              ]
-                .map(
-                  (opt) => `
-                  <button type="button" class="choice-card ${wizardState.hyroxMinutes === opt.m ? "selected" : ""}" data-wiz-hyrox-min="${opt.m}">
-                    <div>
-                      <div style="font-weight: 800; font-size: 0.92rem;">${opt.title}</div>
-                      <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px;">${opt.desc}</div>
-                    </div>
-                    <span class="badge ${wizardState.hyroxMinutes === opt.m ? "badge-emerald" : ""}">${opt.m} min</span>
-                  </button>
-                `
-                )
-                .join("")}
-            `;
-            return;
+        const dayNameIn = e.target.closest("[data-custom-day-name]");
+        if (dayNameIn) {
+          const idx = parseInt(dayNameIn.dataset.customDayName, 10);
+          if (wizardState.customDays[idx]) {
+            wizardState.customDays[idx].shortName = dayNameIn.value;
+            wizardState.customDays[idx].title = dayNameIn.value;
           }
-
-          document.getElementById("wizardTitle").textContent = "2. Hur ofta & hur länge tränar du?";
-          const previewEv =
-            wizardState.daysPerWeek === 1
-              ? EVIDENCE_NOTES["1"]
-              : wizardState.daysPerWeek === 2
-              ? EVIDENCE_NOTES["2"]
-              : wizardState.daysPerWeek === 3
-              ? wizardState.threeDaySplit === "ppl"
-                ? EVIDENCE_NOTES["3_ppl"]
-                : EVIDENCE_NOTES["3_full"]
-              : EVIDENCE_NOTES["4"];
-
-          const extraDayOptionsHtml =
-            wizardState.daysPerWeek === 3
-              ? `
-                <div style="font-size: 0.78rem; font-weight: 800; color: var(--amber-text); margin: 12px 0 6px 0; text-transform: uppercase;">Välj upplägg för 3 dagar</div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
-                  <button type="button" class="choice-card ${wizardState.threeDaySplit === "ppl" ? "selected" : ""}" data-wiz-split="ppl" style="flex-direction:column; align-items:flex-start; gap:3px; padding:10px 12px;">
-                    <div style="font-weight: 800; font-size: 0.86rem;">Push / Pull / Legs</div>
-                    <div style="font-size: 0.72rem; color: var(--text-secondary);">Klassisk gymfavorit • Press, Drag &amp; Ben</div>
-                  </button>
-                  <button type="button" class="choice-card ${wizardState.threeDaySplit === "fullbody" ? "selected" : ""}" data-wiz-split="fullbody" style="flex-direction:column; align-items:flex-start; gap:3px; padding:10px 12px;">
-                    <div style="font-weight: 800; font-size: 0.86rem;">Helkropp A/B/C</div>
-                    <div style="font-size: 0.72rem; color: var(--text-secondary);">Hela kroppen 3×/vecka • Hög frekvens</div>
-                  </button>
-                </div>
-              `
-              : wizardState.daysPerWeek === 4
-              ? `
-                <div style="font-size: 0.78rem; font-weight: 800; color: var(--amber-text); margin: 12px 0 6px 0; text-transform: uppercase;">Antal övningar per pass (Över/Under)</div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px;">
-                  <button type="button" class="choice-card ${wizardState.fourDayExCount === 6 ? "selected" : ""}" data-wiz-count="6" style="flex-direction:column; align-items:flex-start; gap:3px; padding:10px 12px;">
-                    <div style="font-weight: 800; font-size: 0.86rem;">6 övningar / pass</div>
-                    <div style="font-size: 0.72rem; color: var(--text-secondary);">Standard • Välbalanserat &amp; tidseffektivt</div>
-                  </button>
-                  <button type="button" class="choice-card ${wizardState.fourDayExCount === 8 ? "selected" : ""}" data-wiz-count="8" style="flex-direction:column; align-items:flex-start; gap:3px; padding:10px 12px;">
-                    <div style="font-weight: 800; font-size: 0.86rem;">8 övningar / pass</div>
-                    <div style="font-size: 0.72rem; color: var(--text-secondary);">Extra volym • Mer armar, axlar &amp; bål</div>
-                  </button>
-                </div>
-              `
-              : "";
-
-          body.innerHTML = `
-            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Antal pass per vecka</div>
-            ${[
-              { d: 1, title: "1 dag / vecka (Effektivt helkroppspass)", desc: "Ett komplett guldpass med tunga basövningar för hela kroppen." },
-              { d: 2, title: "2 dagar / vecka (Rekommenderat A/B-schema)", desc: "Helkropp A & B med maximal återhämtning och hög styrkeutdelning." },
-              { d: 3, title: "3 dagar / vecka (Push/Pull/Legs eller Helkropp)", desc: "Välj mellan klassisk PPL-split eller 3 helkroppspass." },
-              { d: 4, title: "4 dagar / vecka (Överkropp / Underkropp)", desc: "6 eller 8 övningar per pass för hög styrke- och muskelutdelning." }
-            ]
-              .map(
-                (opt) => `
-                <button type="button" class="choice-card ${wizardState.daysPerWeek === opt.d ? "selected" : ""}" data-wiz-days="${opt.d}">
-                  <div>
-                    <div style="font-weight: 800; font-size: 0.92rem;">${opt.title}</div>
-                    <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px;">${opt.desc}</div>
-                  </div>
-                  <span class="badge ${wizardState.daysPerWeek === opt.d ? "badge-emerald" : ""}">${opt.d} d/v</span>
-                </button>
-              `
-              )
-              .join("")}
-
-            ${extraDayOptionsHtml}
-            ${renderEvidenceBoxHtml(previewEv, false)}
-
-            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin: 12px 0 6px 0; text-transform: uppercase;">Tid per pass</div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              ${[45, 60]
-                .map(
-                  (m) => `
-                  <button type="button" class="choice-card ${wizardState.sessionMinutes === m ? "selected" : ""}" data-wiz-min="${m}" style="justify-content:center; text-align:center;">
-                    <div>
-                      <div style="font-weight: 800;">~${m} minuter</div>
-                      <div style="font-size: 0.72rem; color: var(--text-muted);">${m === 45 ? "Kompakt tempo" : "Standardpass"}</div>
-                    </div>
-                  </button>
-                `
-                )
-                .join("")}
-            </div>
-          `;
-        } else if (s === 3) {
-          document.getElementById("wizardTitle").textContent = "3. Utrustning & hänsyn";
-          if (wizardState.goal === "hyrox") {
-            body.innerHTML = `
-              <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Var kör ni passet?</div>
-              ${[
-                { id: "full", title: "Fullt HYROX- / konditionsgym", desc: "Inkluderar löpning, SkiErg, Sled Push/Pull, Wall Balls & Burpees." },
-                { id: "home", title: "Hemma / Utan SkiErg & släde", desc: "Byter automatiskt SkiErg, släde och Wall Balls mot hantlar/kroppsvikt som tränar samma muskler." }
-              ]
-                .map(
-                  (eq) => `
-                  <button type="button" class="choice-card ${wizardState.equipment === eq.id ? "selected" : ""}" data-wiz-eq="${eq.id}">
-                    <div>
-                      <div style="font-weight: 800; font-size: 0.9rem;">${eq.title}</div>
-                      <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px;">${eq.desc}</div>
-                    </div>
-                  </button>
-                `
-                )
-                .join("")}
-            `;
-            return;
-          }
-          body.innerHTML = `
-            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase;">Vilken utrustning har du tillgång till?</div>
-            ${[
-              { id: "full", title: "Fullt gym (Skivstång, hantlar & maskiner)", desc: "Inkluderar knäböj, marklyft och bänkpress." },
-              { id: "machines", title: "Maskiner & hantlar", desc: "Fokus på benpress, bröstpress och stabila maskinövningar." },
-              { id: "home", title: "Hemmagym (Hantlar & kroppsvikt)", desc: "Anpassat med goblet squat, hantelpress och enarmsrodd." }
-            ]
-              .map(
-                (eq) => `
-                <button type="button" class="choice-card ${wizardState.equipment === eq.id ? "selected" : ""}" data-wiz-eq="${eq.id}">
-                  <div>
-                    <div style="font-weight: 800; font-size: 0.9rem;">${eq.title}</div>
-                    <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px;">${eq.desc}</div>
-                  </div>
-                </button>
-              `
-              )
-              .join("")}
-
-            <div style="font-size: 0.78rem; font-weight: 800; color: var(--text-muted); margin: 12px 0 6px 0; text-transform: uppercase;">Extra hänsyn</div>
-            <button type="button" class="choice-card ${wizardState.spareLowerBack ? "selected" : ""}" id="wizToggleBackBtn">
-              <div>
-                <div style="font-weight: 800; font-size: 0.9rem;">Spara ländryggen i rodd &amp; komplettering</div>
-                <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px;">Väljer sittande kabelrodd istället för fri skivstångsrodd så att ländryggen är fräsch.</div>
-              </div>
-              <span class="badge ${wizardState.spareLowerBack ? "badge-emerald" : ""}">${wizardState.spareLowerBack ? "På" : "Av"}</span>
-            </button>
-          `;
-        } else if (s === 4) {
-          document.getElementById("wizardTitle").textContent = "4. Favoriter & övningsval";
-          const savedSwaps = { ...wizardState.customSwaps };
-          wizardState.customSwaps = {};
-          const baseProg = buildProgramFromWizard();
-          wizardState.customSwaps = savedSwaps;
-
-          const uniqueMain = [];
-          const seen = new Set();
-          baseProg.days.forEach((d) => {
-            d.exercises.forEach((ex) => {
-              if (!seen.has(ex.id) && ex.isCore) {
-                seen.add(ex.id);
-                uniqueMain.push(ex);
-              }
-            });
-          });
-
-          const listHtml = uniqueMain
-            .map((origEx) => {
-              const origLib = getLibExercise(origEx.id);
-              const altId = origLib && origLib.alternatives && origLib.alternatives[0] ? origLib.alternatives[0] : null;
-              const altLib = altId ? getLibExercise(altId) : null;
-              const isSwapped = Boolean(wizardState.customSwaps[origEx.id] && altLib);
-              const activeName = isSwapped ? altLib.name : origEx.name;
-
-              return `
-                <div class="lobby-ex-item" style="flex-direction: column; align-items: stretch; gap: 8px; margin-bottom: 10px; ${isSwapped ? "border-color: var(--emerald); background: rgba(16, 185, 129, 0.08);" : ""}">
-                  <div style="min-width:0;">
-                    <div style="display:flex; align-items:center; gap: 6px; flex-wrap:wrap;">
-                      <span style="font-weight: 800; font-size: 0.94rem; line-height: 1.3;">${activeName}</span>
-                      ${isSwapped ? '<span class="badge badge-emerald" style="padding:2px 6px; font-size:0.65rem;">Utbytt</span>' : ""}
-                    </div>
-                    <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 2px;">
-                      ${origEx.sets} × ${origEx.minReps}–${origEx.maxReps} ${origEx.unit}${isSwapped ? ` • Original: ${origEx.name}` : ""}
-                    </div>
-                  </div>
-                  ${
-                    altLib
-                      ? `<button type="button" class="mini-btn" data-wiz-toggle-orig="${origEx.id}" data-wiz-toggle-alt="${altLib.id}" style="width: 100%; justify-content: space-between; text-align: left; white-space: normal; line-height: 1.35; padding: 8px 10px; ${isSwapped ? "border-color: var(--amber); color: var(--amber-text);" : ""}">
-                          <span>${isSwapped ? `↺ Tillbaka till: ${origEx.name}` : `Byt till: ${altLib.name}`}</span>
-                          <span style="flex-shrink:0; margin-left: 8px;">&#8644;</span>
-                        </button>`
-                      : ""
-                  }
-                </div>
-              `;
-            })
-            .join("");
-
-          body.innerHTML = `
-            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 10px;">
-              Här är dina valda basövningar. Klicka på knappen för att byta ut en övning – klicka på samma knapp igen för att byta tillbaka:
-            </p>
-            ${listHtml}
-          `;
+          return;
         }
-      }
+        const searchIn = e.target.closest("#customPickerSearchInput");
+        if (searchIn) {
+          wizardState.customPickerSearch = searchIn.value;
+          renderWizardStep();
+        }
+      });
 
       document.getElementById("wizardBody").addEventListener("click", (e) => {
+        if (e.target.closest("#wizChooseGuidedBtn")) {
+          wizardState.mode = "guided";
+          wizardState.step = 1;
+          renderWizardStep();
+          return;
+        }
+        if (e.target.closest("#wizChooseCustomBtn")) {
+          wizardState.mode = "custom";
+          wizardState.customStep = 1;
+          syncCustomDaysArray(wizardState.customDayCount || 2);
+          renderWizardStep();
+          return;
+        }
+        const cCountBtn = e.target.closest("[data-custom-day-count]");
+        if (cCountBtn) {
+          syncCustomDaysArray(parseInt(cCountBtn.dataset.customDayCount, 10));
+          renderWizardStep();
+          return;
+        }
+        const cTabBtn = e.target.closest("[data-custom-tab]");
+        if (cTabBtn) {
+          wizardState.customActiveDayIdx = parseInt(cTabBtn.dataset.customTab, 10);
+          renderWizardStep();
+          return;
+        }
+        const cCatBtn = e.target.closest("[data-custom-cat]");
+        if (cCatBtn) {
+          wizardState.customPickerCat = cCatBtn.dataset.customCat;
+          renderWizardStep();
+          return;
+        }
+        const cAddLibBtn = e.target.closest("[data-custom-add-lib]");
+        if (cAddLibBtn) {
+          const libObj = getLibExercise(cAddLibBtn.dataset.customAddLib);
+          const activeDay = wizardState.customDays[wizardState.customActiveDayIdx];
+          if (libObj && activeDay) {
+            const isSec = libObj.unit === "sek";
+            const isHeavyCompound = ["squat", "deadlift", "bench", "front_squat", "trap_bar", "rdl", "ohp"].includes(libObj.id);
+            activeDay.exercises.push(
+              makeProgramEx(
+                libObj.id,
+                isHeavyCompound ? 4 : 3,
+                isSec ? 30 : isHeavyCompound ? 5 : 8,
+                isSec ? 45 : isHeavyCompound ? 8 : 12,
+                isSec ? 60 : isHeavyCompound ? 150 : 90,
+                { isCore: true }
+              )
+            );
+            renderWizardStep();
+          }
+          return;
+        }
+        const cExSetsBtn = e.target.closest("[data-custom-ex-sets]");
+        if (cExSetsBtn) {
+          const exIdx = parseInt(cExSetsBtn.dataset.customExSets, 10);
+          const activeDay = wizardState.customDays[wizardState.customActiveDayIdx];
+          if (activeDay && activeDay.exercises[exIdx]) {
+            const cur = activeDay.exercises[exIdx].sets;
+            activeDay.exercises[exIdx].sets = cur === 3 ? 4 : cur === 4 ? 2 : 3;
+            renderWizardStep();
+          }
+          return;
+        }
+        const cExDelBtn = e.target.closest("[data-custom-ex-del]");
+        if (cExDelBtn) {
+          const exIdx = parseInt(cExDelBtn.dataset.customExDel, 10);
+          const activeDay = wizardState.customDays[wizardState.customActiveDayIdx];
+          if (activeDay) {
+            activeDay.exercises.splice(exIdx, 1);
+            renderWizardStep();
+          }
+          return;
+        }
+
         const gBtn = e.target.closest("[data-wiz-goal]");
         if (gBtn) {
           wizardState.goal = gBtn.dataset.wizGoal;
@@ -4298,13 +4600,50 @@
       });
 
       document.getElementById("wizBackBtn").addEventListener("click", () => {
+        if (wizardState.mode === "custom") {
+          if (wizardState.customStep > 1) {
+            wizardState.customStep = 1;
+          } else {
+            wizardState.mode = "choose";
+          }
+          renderWizardStep();
+          return;
+        }
         if (wizardState.step > 1) {
           wizardState.step -= 1;
+          renderWizardStep();
+        } else {
+          wizardState.mode = "choose";
           renderWizardStep();
         }
       });
 
       document.getElementById("wizNextBtn").addEventListener("click", () => {
+        if (wizardState.mode === "custom") {
+          if (wizardState.customStep === 1) {
+            wizardState.customStep = 2;
+            wizardState.customActiveDayIdx = 0;
+            renderWizardStep();
+          } else {
+            const emptyIdx = wizardState.customDays.findIndex((d) => d.exercises.length === 0);
+            if (emptyIdx !== -1) {
+              wizardState.customActiveDayIdx = emptyIdx;
+              renderWizardStep();
+              showToast(`Lägg till minst en övning i "${wizardState.customDays[emptyIdx].shortName}" först.`);
+              return;
+            }
+            state.program = buildCustomProgramFromWizard();
+            state.onboardingDone = true;
+            state.selectedLobbyDayIdx = 0;
+            state.schemaEditDayIdx = 0;
+            saveState();
+            document.getElementById("wizardModal").classList.remove("open");
+            renderAll();
+            showToast("Ditt egna schema är sparat!");
+          }
+          return;
+        }
+
         if (wizardState.step < 4) {
           wizardState.step += 1;
           renderWizardStep();
@@ -4332,7 +4671,9 @@
       });
 
       document.getElementById("openWizardBtn").addEventListener("click", () => {
+        wizardState.mode = "choose";
         wizardState.step = 1;
+        wizardState.customStep = 1;
         wizardState.customSwaps = {};
         renderWizardStep();
         document.getElementById("wizardModal").classList.add("open");
@@ -4431,7 +4772,10 @@
         document.getElementById("schemaSummaryDesc").textContent = `${state.program.name} • ${state.program.daysPerWeek} pass/vecka`;
         const evAcc = document.getElementById("schemaEvidenceAccordion");
         if (evAcc) {
-          evAcc.innerHTML = renderEvidenceBoxHtml(getEvidenceForProgram(state.program), true);
+          evAcc.innerHTML =
+            state.program.goal === "custom"
+              ? renderAppPhilosophyHtml(false)
+              : renderEvidenceBoxHtml(getEvidenceForProgram(state.program), true);
         }
 
         const tabsWrap = document.getElementById("schemaDayTabs");
@@ -4452,6 +4796,11 @@
         });
 
         const currentDay = days[state.schemaEditDayIdx];
+        const titleEl = document.getElementById("schemaCurrentDayFullTitle");
+        if (titleEl) titleEl.textContent = currentDay.title || currentDay.shortName;
+        const delDayBtn = document.getElementById("schemaDeleteDayBtn");
+        if (delDayBtn) delDayBtn.style.display = days.length > 1 ? "inline-flex" : "none";
+
         const listEl = document.getElementById("schemaEditorList");
         listEl.innerHTML = "";
 
@@ -4539,6 +4888,68 @@
         document.getElementById("editExUnit").value = "reps";
         renderEditExLibraryPicker();
         document.getElementById("editExModal").classList.add("open");
+      });
+
+      document.getElementById("schemaAddDayBtn").addEventListener("click", () => {
+        if (state.program.days.length >= 7) {
+          showToast("Max 7 passdagar i samma schema.");
+          return;
+        }
+        const nextNum = state.program.days.length + 1;
+        state.program.days.push({
+          id: "day_custom_" + Date.now(),
+          shortName: `Pass ${nextNum}`,
+          title: `Pass ${nextNum}`,
+          subtitle: "Anpassat pass",
+          exercises: [makeProgramEx("squat", 3, 6, 8, 150, { isCore: true })]
+        });
+        state.program.daysPerWeek = state.program.days.length;
+        state.schemaEditDayIdx = state.program.days.length - 1;
+        saveState();
+        renderAll();
+        showToast(`Lade till "Pass ${nextNum}" i schemat!`);
+      });
+
+      document.getElementById("schemaRenameDayBtn").addEventListener("click", () => {
+        const day = state.program.days[state.schemaEditDayIdx];
+        if (!day) return;
+        document.getElementById("renameDayShortInput").value = day.shortName || "";
+        document.getElementById("renameDayTitleInput").value = day.title || day.shortName || "";
+        document.getElementById("renameDayModal").classList.add("open");
+      });
+
+      document.getElementById("saveRenameDayBtn").addEventListener("click", () => {
+        const day = state.program.days[state.schemaEditDayIdx];
+        if (!day) return;
+        const shortVal = document.getElementById("renameDayShortInput").value.trim();
+        const titleVal = document.getElementById("renameDayTitleInput").value.trim();
+        if (!shortVal) {
+          showToast("Ange ett kortnamn på passet.");
+          return;
+        }
+        day.shortName = shortVal;
+        day.title = titleVal || shortVal;
+        document.getElementById("renameDayModal").classList.remove("open");
+        saveState();
+        renderAll();
+        showToast("Passnamnet är uppdaterat!");
+      });
+
+      document.getElementById("schemaDeleteDayBtn").addEventListener("click", () => {
+        if (state.program.days.length <= 1) {
+          showToast("Schemat måste innehålla minst ett pass.");
+          return;
+        }
+        const day = state.program.days[state.schemaEditDayIdx];
+        showConfirm(`Ta bort "${day.shortName}"?`, "Passdagen och dess övningar tas bort från ditt schema.", () => {
+          state.program.days.splice(state.schemaEditDayIdx, 1);
+          state.program.daysPerWeek = state.program.days.length;
+          state.schemaEditDayIdx = Math.max(0, state.schemaEditDayIdx - 1);
+          state.selectedLobbyDayIdx = 0;
+          saveState();
+          renderAll();
+          showToast("Passdagen togs bort.");
+        });
       });
 
       document.getElementById("saveEditExBtn").addEventListener("click", () => {
@@ -5477,6 +5888,7 @@
         loadState();
         renderAll();
         if (!state.onboardingDone && state.history.length === 0 && !state.activeSession) {
+          wizardState.mode = "choose";
           wizardState.step = 1;
           renderWizardStep();
           const wizModal = document.getElementById("wizardModal");
