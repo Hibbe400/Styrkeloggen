@@ -2556,13 +2556,80 @@
       const timer = {
         remaining: 180,
         duration: 180,
+        endTimestamp: 0,
         running: false,
         finished: false,
         intervalId: null,
+        labelText: "",
         targetExIdx: null,
         targetSetIdx: null,
         selectedRir: ""
       };
+
+      const REST_NOTIFY_TAG = "styrkeloggen-rest-timer";
+
+      function formatClockTime(timestampMs) {
+        const dt = new Date(timestampMs);
+        const hh = String(dt.getHours()).padStart(2, "0");
+        const mm = String(dt.getMinutes()).padStart(2, "0");
+        const ss = String(dt.getSeconds()).padStart(2, "0");
+        return `${hh}:${mm}:${ss}`;
+      }
+
+      async function requestRestNotificationPermission() {
+        if (!("Notification" in window)) return false;
+        if (Notification.permission === "granted") return true;
+        if (Notification.permission === "denied") return false;
+        try {
+          const res = await Notification.requestPermission();
+          return res === "granted";
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function dispatchRestNotification(title, body, isFinished = false) {
+        if (!("Notification" in window) || Notification.permission !== "granted") return;
+        const iconSvg =
+          "data:image/svg+xml," +
+          encodeURIComponent(
+            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='#10b981'/><path d='M120 216h32v80h-32zm240 0h32v80h-32zM72 184h36v144H72zm332 0h36v144h-36zM152 240h208v32H152z' fill='#0f172a'/></svg>"
+          );
+        const options = {
+          body,
+          icon: iconSvg,
+          badge: iconSvg,
+          tag: REST_NOTIFY_TAG,
+          renotify: isFinished,
+          silent: !isFinished,
+          requireInteraction: isFinished,
+          vibrate: isFinished ? [220, 100, 220] : undefined
+        };
+
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.ready
+            .then((reg) => {
+              if (reg && typeof reg.showNotification === "function") {
+                return reg.showNotification(title, options);
+              }
+              new Notification(title, options);
+            })
+            .catch(() => {
+              try { new Notification(title, options); } catch (_) {}
+            });
+        } else {
+          try { new Notification(title, options); } catch (_) {}
+        }
+      }
+
+      function closeRestNotifications() {
+        if ("serviceWorker" in navigator) {
+          navigator.serviceWorker.ready
+            .then((reg) => reg.getNotifications({ tag: REST_NOTIFY_TAG }))
+            .then((list) => list.forEach((n) => n.close()))
+            .catch(() => {});
+        }
+      }
 
       function playTimerDoneChime() {
         try {
@@ -2601,7 +2668,8 @@
           statusText.textContent = "Vila klar – kör nästa set!";
           toggleBtn.textContent = "Start";
         } else if (timer.running) {
-          statusText.textContent = "Vila pågår...";
+          const readyAt = timer.endTimestamp ? ` • Klar kl. ${formatClockTime(timer.endTimestamp).slice(0, 5)}` : "";
+          statusText.textContent = `Vila pågår${readyAt}`;
           toggleBtn.textContent = "Pausa";
         } else {
           statusText.textContent = "Vilotimer";
@@ -2615,42 +2683,123 @@
         });
       }
 
+      function completeRestTimer() {
+        timer.remaining = 0;
+        timer.endTimestamp = 0;
+        timer.running = false;
+        timer.finished = true;
+        clearInterval(timer.intervalId);
+        renderTimerUI();
+        playTimerDoneChime();
+        dispatchRestNotification(
+          "Vila klar! Dags för nästa set",
+          timer.labelText || "Vilotiden är slut – kör nästa set!",
+          true
+        );
+      }
+
+      function syncRunningTimerFromClock() {
+        if (!timer.running || !timer.endTimestamp) return;
+        const leftSec = Math.ceil((timer.endTimestamp - Date.now()) / 1000);
+        if (leftSec > 0) {
+          timer.remaining = leftSec;
+          renderTimerUI();
+        } else {
+          completeRestTimer();
+        }
+      }
+
       function startRestTimer(seconds, labelText, exIdx = null, setIdx = null) {
         clearInterval(timer.intervalId);
-        timer.duration = seconds;
-        timer.remaining = seconds;
+        const safeSec = Math.max(1, Math.round(seconds));
+        timer.duration = safeSec;
+        timer.remaining = safeSec;
+        timer.endTimestamp = Date.now() + safeSec * 1000;
         timer.running = true;
         timer.finished = false;
         timer.targetExIdx = exIdx;
         timer.targetSetIdx = setIdx;
         timer.selectedRir = "";
         if (labelText) {
+          timer.labelText = labelText;
           document.getElementById("timerExerciseLabel").textContent = labelText;
         }
         renderTimerUI();
 
-        timer.intervalId = setInterval(() => {
-          if (timer.remaining > 1) {
-            timer.remaining -= 1;
-            renderTimerUI();
-          } else {
-            timer.remaining = 0;
-            timer.running = false;
-            timer.finished = true;
-            clearInterval(timer.intervalId);
-            renderTimerUI();
-            playTimerDoneChime();
+        requestRestNotificationPermission().then((granted) => {
+          if (granted && timer.running) {
+            const readyClock = formatClockTime(timer.endTimestamp);
+            dispatchRestNotification(
+              `Vila (${formatSeconds(safeSec)}) • Klar kl. ${readyClock}`,
+              timer.labelText || "Vilotimer igång",
+              false
+            );
           }
-        }, 1000);
+        });
+
+        timer.intervalId = setInterval(syncRunningTimerFromClock, 250);
       }
 
-      document.getElementById("timerMinusBtn").addEventListener("click", () => {
-        timer.remaining = Math.max(0, timer.remaining - 15);
-        if (timer.remaining === 0 && timer.running) {
-          timer.running = false;
-          timer.finished = true;
-          clearInterval(timer.intervalId);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          syncRunningTimerFromClock();
         }
+      });
+
+      document.getElementById("timerMinusBtn").addEventListener("click", () => {
+        if (timer.running && timer.endTimestamp) {
+          timer.endTimestamp = Math.max(Date.now(), timer.endTimestamp - 15000);
+          syncRunningTimerFromClock();
+          if (timer.running) {
+            dispatchRestNotification(
+              `Vila (${formatSeconds(timer.remaining)}) • Klar kl. ${formatClockTime(timer.endTimestamp)}`,
+              timer.labelText || "Vilotimer justerad",
+              false
+            );
+          }
+        } else {
+          timer.remaining = Math.max(0, timer.remaining - 15);
+          renderTimerUI();
+        }
+      });
+
+      document.getElementById("timerPlusBtn").addEventListener("click", () => {
+        timer.finished = false;
+        if (timer.running && timer.endTimestamp) {
+          timer.endTimestamp += 30000;
+          syncRunningTimerFromClock();
+          dispatchRestNotification(
+            `Vila (${formatSeconds(timer.remaining)}) • Klar kl. ${formatClockTime(timer.endTimestamp)}`,
+            timer.labelText || "Vilotimer förlängd",
+            false
+          );
+        } else {
+          timer.remaining += 30;
+          renderTimerUI();
+        }
+      });
+
+      document.getElementById("timerToggleBtn").addEventListener("click", () => {
+        if (timer.running) {
+          syncRunningTimerFromClock();
+          timer.running = false;
+          timer.endTimestamp = 0;
+          clearInterval(timer.intervalId);
+          closeRestNotifications();
+          renderTimerUI();
+        } else {
+          if (timer.remaining <= 0) timer.remaining = timer.duration || 120;
+          startRestTimer(timer.remaining, null, timer.targetExIdx, timer.targetSetIdx);
+        }
+      });
+
+      document.getElementById("timerSkipBtn").addEventListener("click", () => {
+        clearInterval(timer.intervalId);
+        timer.running = false;
+        timer.finished = false;
+        timer.endTimestamp = 0;
+        timer.remaining = timer.duration || 180;
+        closeRestNotifications();
         renderTimerUI();
       });
 
