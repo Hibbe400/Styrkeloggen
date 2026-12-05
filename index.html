@@ -1804,13 +1804,24 @@
     const ADMIN_EMAIL = "filip.sancho.eriksson@gmail.com";
     const appId = typeof __app_id !== "undefined" ? __app_id : "styrkeloggen-2-0";
 
-    let firebaseConfig = null;
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBoEN3iUAbzGZd0hJ-CqAQ16uzzB-1z7TM",
+      authDomain: "styrkeloggen-6214a.firebaseapp.com",
+      databaseURL: "https://styrkeloggen-6214a-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "styrkeloggen-6214a",
+      storageBucket: "styrkeloggen-6214a.firebasestorage.app",
+      messagingSenderId: "728677227307",
+      appId: "1:728677227307:web:52a16c63c504f43017436e",
+      measurementId: "G-ZTSQ2SKDE9"
+    };
+
+    let firebaseConfig = DEFAULT_FIREBASE_CONFIG;
     try {
       if (typeof __firebase_config !== "undefined" && __firebase_config) {
         firebaseConfig = JSON.parse(__firebase_config);
       }
     } catch (e) {
-      console.warn("Firebase-config kunde inte läsas:", e);
+      console.warn("Firebase-config kunde inte läsas, använder standardprojekt:", e);
     }
 
     let app = null;
@@ -1915,6 +1926,9 @@
         }
       } catch (err) {
         console.warn("Kunde inte spara till molnet:", err);
+        if (notifyUser && typeof window.showAppToast === "function") {
+          window.showAppToast("Molnsynk nekades – kontrollera Firestore-reglerna i projektet.");
+        }
       }
     }
 
