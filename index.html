@@ -2602,30 +2602,28 @@
           tag: REST_NOTIFY_TAG,
           renotify: isFinished,
           silent: !isFinished,
-          requireInteraction: isFinished,
-          vibrate: isFinished ? [220, 100, 220] : undefined
+          requireInteraction: isFinished
         };
 
-        if ("serviceWorker" in navigator) {
-          navigator.serviceWorker.ready
-            .then((reg) => {
-              if (reg && typeof reg.showNotification === "function") {
-                return reg.showNotification(title, options);
-              }
-              new Notification(title, options);
-            })
-            .catch(() => {
-              try { new Notification(title, options); } catch (_) {}
-            });
-        } else {
-          try { new Notification(title, options); } catch (_) {}
+        try {
+          new Notification(title, options);
+        } catch (_) {
+          if ("serviceWorker" in navigator) {
+            navigator.serviceWorker.getRegistration()
+              .then((reg) => {
+                if (reg && typeof reg.showNotification === "function") {
+                  return reg.showNotification(title, options);
+                }
+              })
+              .catch(() => {});
+          }
         }
       }
 
       function closeRestNotifications() {
         if ("serviceWorker" in navigator) {
-          navigator.serviceWorker.ready
-            .then((reg) => reg.getNotifications({ tag: REST_NOTIFY_TAG }))
+          navigator.serviceWorker.getRegistration()
+            .then((reg) => (reg ? reg.getNotifications({ tag: REST_NOTIFY_TAG }) : []))
             .then((list) => list.forEach((n) => n.close()))
             .catch(() => {});
         }
@@ -2664,15 +2662,21 @@
         dock.classList.toggle("running", timer.running);
         dock.classList.toggle("finished", timer.finished);
 
+        const canNotify = "Notification" in window;
+        const perm = canNotify ? Notification.permission : "unsupported";
+
         if (timer.finished) {
-          statusText.textContent = "Vila klar – kör nästa set!";
+          statusText.innerHTML = "Vila klar – kör nästa set!";
           toggleBtn.textContent = "Start";
         } else if (timer.running) {
           const readyAt = timer.endTimestamp ? ` • Klar kl. ${formatClockTime(timer.endTimestamp).slice(0, 5)}` : "";
-          statusText.textContent = `Vila pågår${readyAt}`;
+          statusText.innerHTML = `Vila pågår${readyAt}`;
           toggleBtn.textContent = "Pausa";
         } else {
-          statusText.textContent = "Vilotimer";
+          statusText.innerHTML =
+            canNotify && perm === "default"
+              ? `Vilotimer • <button type="button" id="enableRestNotifyInlineBtn" style="background:none; border:none; color:var(--emerald-text); font-weight:800; text-decoration:underline; cursor:pointer; font-size:0.68rem;">Tillåt notiser</button>`
+              : "Vilotimer";
           toggleBtn.textContent = "Start";
         }
 
@@ -2682,6 +2686,19 @@
           b.classList.toggle("selected", b.dataset.rir === timer.selectedRir);
         });
       }
+
+      document.getElementById("timerDock").addEventListener("click", async (e) => {
+        if (e.target.closest("#enableRestNotifyInlineBtn")) {
+          const ok = await requestRestNotificationPermission();
+          renderTimerUI();
+          if (ok) {
+            showToast("Notiser aktiverade för vilotimern!");
+            dispatchRestNotification("StyrkeLoggen notiser aktiva", "Du får en notis när vilan startar och när den är klar.", false);
+          } else {
+            showToast("Notiser blockerade i webbläsarens inställningar.");
+          }
+        }
+      });
 
       function completeRestTimer() {
         timer.remaining = 0;
@@ -2800,31 +2817,6 @@
         timer.endTimestamp = 0;
         timer.remaining = timer.duration || 180;
         closeRestNotifications();
-        renderTimerUI();
-      });
-
-      document.getElementById("timerPlusBtn").addEventListener("click", () => {
-        timer.remaining += 30;
-        timer.finished = false;
-        renderTimerUI();
-      });
-
-      document.getElementById("timerToggleBtn").addEventListener("click", () => {
-        if (timer.running) {
-          timer.running = false;
-          clearInterval(timer.intervalId);
-          renderTimerUI();
-        } else {
-          if (timer.remaining <= 0) timer.remaining = timer.duration || 120;
-          startRestTimer(timer.remaining, null, timer.targetExIdx, timer.targetSetIdx);
-        }
-      });
-
-      document.getElementById("timerSkipBtn").addEventListener("click", () => {
-        clearInterval(timer.intervalId);
-        timer.running = false;
-        timer.finished = false;
-        timer.remaining = timer.duration || 180;
         renderTimerUI();
       });
 
