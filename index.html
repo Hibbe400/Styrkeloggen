@@ -2,7 +2,7 @@
 <html lang="sv" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -13,7 +13,7 @@
   <!-- Inline SVG App-ikon & dynamiskt PWA-manifest för hemskärmen -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2310b981'/%3E%3Cpath d='M120 216h32v80h-32zm240 0h32v80h-32zM72 184h36v144H72zm332 0h36v144h-36zM152 240h208v32H152z' fill='%230f172a'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2310b981'/%3E%3Cpath d='M120 216h32v80h-32zm240 0h32v80h-32zM72 184h36v144H72zm332 0h36v144h-36zM152 240h208v32H152z' fill='%230f172a'/%3E%3C/svg%3E" />
-  <link id="pwaManifestLink" rel="manifest" href="" />
+  <link id="pwaManifestLink" rel="manifest" href="manifest.webmanifest" />
 
   <style>
     /* ==========================================================================
@@ -1083,6 +1083,7 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+  .text-input, .textarea-input, .select-box { font-size: 16px !important; }
   </style>
 </head>
 <body>
@@ -1307,7 +1308,7 @@
           </div>
 
           <div class="canvas-wrap">
-            <canvas id="progressChart"></canvas>
+            <canvas id="progressChart" role="img" aria-label="Diagram över styrkeutveckling"></canvas>
           </div>
           <p id="chartCaption" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 8px; text-align: center;">
             Visar tyngsta set per pass.
@@ -1804,24 +1805,13 @@
     const ADMIN_EMAIL = "filip.sancho.eriksson@gmail.com";
     const appId = typeof __app_id !== "undefined" ? __app_id : "styrkeloggen-2-0";
 
-    const DEFAULT_FIREBASE_CONFIG = {
-      apiKey: "AIzaSyBoEN3iUAbzGZd0hJ-CqAQ16uzzB-1z7TM",
-      authDomain: "styrkeloggen-6214a.firebaseapp.com",
-      databaseURL: "https://styrkeloggen-6214a-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "styrkeloggen-6214a",
-      storageBucket: "styrkeloggen-6214a.firebasestorage.app",
-      messagingSenderId: "728677227307",
-      appId: "1:728677227307:web:52a16c63c504f43017436e",
-      measurementId: "G-ZTSQ2SKDE9"
-    };
-
-    let firebaseConfig = DEFAULT_FIREBASE_CONFIG;
+    let firebaseConfig = null;
     try {
       if (typeof __firebase_config !== "undefined" && __firebase_config) {
         firebaseConfig = JSON.parse(__firebase_config);
       }
     } catch (e) {
-      console.warn("Firebase-config kunde inte läsas, använder standardprojekt:", e);
+      console.warn("Firebase-config kunde inte läsas:", e);
     }
 
     let app = null;
@@ -1900,6 +1890,7 @@
           (s.exercises || []).forEach((ex) => {
             if (ex.unit === "sek") return;
             (ex.sets || []).forEach((set) => {
+          if (set.isWarmup) return;
               totalVolumeKg += (Number(set.weight) || 0) * (Number(set.reps) || 0);
             });
           });
@@ -1926,9 +1917,6 @@
         }
       } catch (err) {
         console.warn("Kunde inte spara till molnet:", err);
-        if (notifyUser && typeof window.showAppToast === "function") {
-          window.showAppToast("Molnsynk nekades – kontrollera Firestore-reglerna i projektet.");
-        }
       }
     }
 
@@ -2141,6 +2129,67 @@
         return new Date(now.getTime() - tzOffset).toISOString().split("T")[0];
       }
 
+
+      function esc(v) {
+        return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+      function customIdFor(n) {
+        const s = String(n).trim().toLowerCase();
+        let h = 0;
+        for (const c of s) h = (h * 31 + c.codePointAt(0)) | 0;
+        return "custom_" + s.replace(/[^a-z0-9åäö]/g, "_").slice(0, 24) + "_" + (h >>> 0).toString(36);
+      }
+      function weightStep(ex, w) {
+        if (/hantel|hantlar|kettlebell|goblet|utfall|bulgar|sidolyft|flyes|curl|arnold|shrugs/i.test((ex && ex.name) || "")) return 2;
+        return (Number(w) || 0) < 30 ? 1 : 2.5;
+      }
+      const _num = (v, min, max, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d; };
+      const _str = (v, max) => String(v == null ? "" : v).slice(0, max);
+      function sanitizeProgram(p) {
+        if (!p || typeof p !== "object" || !Array.isArray(p.days) || p.days.length === 0 || p.days.length > 14) return null;
+        const days = p.days.filter((d) => d && typeof d === "object" && Array.isArray(d.exercises)).map((d, i) => ({
+          id: _str(d.id || "day_" + i, 60),
+          shortName: _str(d.shortName || "Pass " + (i + 1), 40),
+          title: _str(d.title || d.shortName || "Pass " + (i + 1), 120),
+          subtitle: _str(d.subtitle, 160),
+          exercises: d.exercises.slice(0, 40).filter((e) => e && typeof e === "object" && e.name).map((e) => {
+            const minReps = _num(e.minReps, 1, 600, 6);
+            return {
+              uid: _str(e.uid || "ex_" + Math.random().toString(36).slice(2, 9), 40),
+              id: _str(e.id || customIdFor(e.name), 80),
+              name: _str(e.name, 100),
+              sets: _num(e.sets, 1, 12, 3), minReps, maxReps: _num(e.maxReps, minReps, 600, minReps),
+              restSec: _num(e.restSec, 10, 900, 90),
+              unit: e.unit === "sek" ? "sek" : "reps",
+              defaultWeight: _num(e.defaultWeight, 0, 1000, 20),
+              isCore: e.isCore !== false,
+              supersetGroup: e.supersetGroup ? _str(e.supersetGroup, 10) : null,
+              tip: _str(e.tip, 400)
+            };
+          })
+        })).filter((d) => d.exercises.length > 0);
+        if (days.length === 0) return null;
+        return {
+          name: _str(p.name || "Mitt schema", 80), goal: _str(p.goal || "custom", 20), splitStyle: p.splitStyle ? _str(p.splitStyle, 20) : undefined,
+          daysPerWeek: _num(p.daysPerWeek, 1, 7, days.length), sessionMinutes: _num(p.sessionMinutes, 10, 240, 60),
+          spareLowerBack: p.spareLowerBack !== false, days
+        };
+      }
+      function sanitizeHistory(h) {
+        if (!Array.isArray(h)) return [];
+        return h.filter((s) => s && typeof s === "object" && /^\d{4}-\d{2}-\d{2}$/.test(s.date || "") && Array.isArray(s.exercises)).map((s) => ({
+          id: _str(s.id || "sess_" + s.date + "_" + Math.random().toString(36).slice(2, 7), 60),
+          date: s.date, dayId: _str(s.dayId, 60), dayTitle: _str(s.dayTitle, 120),
+          durationSec: _num(s.durationSec, 0, 86400, 0), comment: _str(s.comment, 400), _mod: Number(s._mod) || undefined,
+          exercises: s.exercises.filter((e) => e && typeof e === "object" && Array.isArray(e.sets)).map((e) => ({
+            id: _str(e.id || customIdFor(e.name || "x"), 80), name: _str(e.name, 100), unit: e.unit === "sek" ? "sek" : "reps",
+            sets: e.sets.filter((x) => x && typeof x === "object").map((x) => ({
+              weight: _num(x.weight, 0, 2000, 0), reps: _num(x.reps, 0, 2000, 0), isWarmup: Boolean(x.isWarmup), rir: _str(x.rir, 12)
+            }))
+          }))
+        }));
+      }
+
       function formatDateSv(iso) {
         if (!iso) return "";
         const [y, m, d] = iso.split("-").map(Number);
@@ -2157,7 +2206,7 @@
 
       function calc1RM(weight, reps) {
         const w = Number(weight) || 0;
-        const r = Number(reps) || 0;
+        const r = Math.min(Number(reps) || 0, 12);
         if (w <= 0 || r <= 0) return 0;
         if (r === 1) return Math.round(w * 10) / 10;
         return Math.round(w * (1 + r / 30) * 10) / 10;
@@ -2265,6 +2314,8 @@
 
       let state = {
         onboardingDone: false,
+        deletedIds: [],
+        programUpdatedAt: 0,
         program: getUserDefaultProgram(),
         selectedLobbyDayIdx: 0,
         sessionDurationMode: "full",
@@ -2285,7 +2336,7 @@
           arr.forEach((sess) => {
             if (!sess || typeof sess !== "object") return;
             const key = sess.id || `${sess.date}_${sess.dayTitle}_${sess.durationSec || 0}`;
-            map.set(key, sess);
+            const dead = state && Array.isArray(state.deletedIds) ? state.deletedIds : []; if (sess.id && dead.includes(sess.id)) return; const prev = map.get(key); if (!prev || (Number(sess._mod) || 0) >= (Number(prev._mod) || 0)) map.set(key, sess);
           });
         };
         addList(listA);
@@ -2294,7 +2345,7 @@
       }
 
       function saveSafetyBackup(hist) {
-        if (!Array.isArray(hist) || hist.length === 0) return;
+        if (!Array.isArray(hist)) return;
         try {
           const existingRaw = localStorage.getItem(SAFETY_HISTORY_KEY);
           const existing = existingRaw ? JSON.parse(existingRaw) : [];
@@ -2306,6 +2357,8 @@
       function getSerializableState() {
         return {
           onboardingDone: state.onboardingDone,
+          deletedIds: state.deletedIds,
+          programUpdatedAt: state.programUpdatedAt,
           program: state.program,
           selectedLobbyDayIdx: state.selectedLobbyDayIdx,
           sessionDurationMode: state.sessionDurationMode,
@@ -2318,12 +2371,13 @@
       window.applyCloudAppState = function (cloudData) {
         if (!cloudData || typeof cloudData !== "object") return;
         let changed = false;
-        if (cloudData.program && Array.isArray(cloudData.program.days) && cloudData.program.days.length > 0) {
-          state.program = cloudData.program;
-          changed = true;
+        if (Array.isArray(cloudData.deletedIds)) state.deletedIds = [...new Set([...(state.deletedIds || []), ...cloudData.deletedIds])];
+        const _cp = sanitizeProgram(cloudData.program);
+        if (_cp && (Number(cloudData.programUpdatedAt) || 0) >= (Number(state.programUpdatedAt) || 0)) {
+          state.program = _cp; state.programUpdatedAt = Number(cloudData.programUpdatedAt) || 0; state._progJson = JSON.stringify(_cp); changed = true;
         }
         if (Array.isArray(cloudData.history)) {
-          const merged = mergeWorkoutHistories(state.history, cloudData.history);
+          const merged = mergeWorkoutHistories(state.history, sanitizeHistory(cloudData.history));
           if (merged.length !== state.history.length || cloudData.history.length > 0) {
             state.history = merged;
             saveSafetyBackup(state.history);
@@ -2344,6 +2398,7 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...getSerializableState(), activeSession: state.activeSession }));
           } catch (_) {}
           if (typeof renderAll === "function") renderAll();
+          if (window.FirebaseSync) window.FirebaseSync.saveToCloud(getSerializableState(), false);
         }
       };
 
@@ -2359,16 +2414,17 @@
               state = { ...state, ...parsed };
             }
           }
-          if (!state.program || !Array.isArray(state.program.days) || state.program.days.length === 0) {
+          state.program = sanitizeProgram(state.program);
+          if (!state.program) {
             state.program = getUserDefaultProgram();
           }
-          if (!Array.isArray(state.history)) {
-            state.history = [];
-          }
+          state.deletedIds = Array.isArray(state.deletedIds) ? state.deletedIds : [];
+          state.history = sanitizeHistory(state.history);
           if (Array.isArray(safetyHist) && safetyHist.length > state.history.length) {
             state.history = mergeWorkoutHistories(state.history, safetyHist);
           }
           saveSafetyBackup(state.history);
+          state._progJson = JSON.stringify(state.program);
           if (state.selectedLobbyDayIdx >= state.program.days.length) {
             state.selectedLobbyDayIdx = 0;
           }
@@ -2379,6 +2435,8 @@
 
       function saveState() {
         try {
+          const _pj = JSON.stringify(state.program);
+          if (_pj !== state._progJson) { state._progJson = _pj; state.programUpdatedAt = Date.now(); }
           saveSafetyBackup(state.history);
           localStorage.setItem(
             STORAGE_KEY,
@@ -2387,9 +2445,8 @@
               activeSession: state.activeSession
             })
           );
-          if (window.FirebaseSync && typeof window.FirebaseSync.saveToCloud === "function") {
-            window.FirebaseSync.saveToCloud(getSerializableState(), false);
-          }
+          clearTimeout(window.__cloudT);
+          window.__cloudT = setTimeout(() => { if (window.FirebaseSync && typeof window.FirebaseSync.saveToCloud === "function") window.FirebaseSync.saveToCloud(getSerializableState(), false); }, 4000);
         } catch (err) {
           console.warn("Kunde inte spara lokalt:", err);
         }
@@ -2481,7 +2538,7 @@
         }
 
         const maxWeight = Math.max(...lastSets.map((s) => Number(s.weight) || 0));
-        const step = maxWeight < 30 ? 1 : 2.5;
+        const step = weightStep(progEx, maxWeight);
         const warmupThreshold = maxWeight * 0.85;
 
         const explicitWarmups = lastSets.filter((s) => s.isWarmup);
@@ -2514,7 +2571,7 @@
           goalText = `Bygg ut till ${desiredWorkCount} arbetsset @ ${nextWorkWeight} kg × ${nextWorkReps} (kortare uppvärmning sparar energi)`;
         } else {
           const hitTopCeiling =
-            topSets.length >= Math.min(2, targetWorkSets) &&
+            topSets.length >= Math.min(targetWorkSets, Math.max(2, targetWorkSets - 1)) &&
             topSets.every((s) => (Number(s.reps) || 0) >= maxR);
 
           if (hitTopCeiling) {
@@ -2556,84 +2613,34 @@
       const timer = {
         remaining: 180,
         duration: 180,
-        endTimestamp: 0,
         running: false,
         finished: false,
         intervalId: null,
-        labelText: "",
         targetExIdx: null,
         targetSetIdx: null,
         selectedRir: ""
       };
 
-      const REST_NOTIFY_TAG = "styrkeloggen-rest-timer";
-
-      function formatClockTime(timestampMs) {
-        const dt = new Date(timestampMs);
-        const hh = String(dt.getHours()).padStart(2, "0");
-        const mm = String(dt.getMinutes()).padStart(2, "0");
-        const ss = String(dt.getSeconds()).padStart(2, "0");
-        return `${hh}:${mm}:${ss}`;
+      function tickTimer() {
+        if (!timer.running) return;
+        const rem = Math.max(0, Math.ceil((timer.endAt - Date.now()) / 1000));
+        timer.remaining = rem;
+        if (rem <= 0) {
+          timer.running = false; timer.finished = true;
+          clearInterval(timer.intervalId);
+          renderTimerUI(); playTimerDoneChime();
+        } else renderTimerUI();
       }
-
-      async function requestRestNotificationPermission() {
-        if (!("Notification" in window)) return false;
-        if (Notification.permission === "granted") return true;
-        if (Notification.permission === "denied") return false;
-        try {
-          const res = await Notification.requestPermission();
-          return res === "granted";
-        } catch (_) {
-          return false;
-        }
-      }
-
-      function dispatchRestNotification(title, body, isFinished = false) {
-        if (!("Notification" in window) || Notification.permission !== "granted") return;
-        const iconSvg =
-          "data:image/svg+xml," +
-          encodeURIComponent(
-            "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='112' fill='#10b981'/><path d='M120 216h32v80h-32zm240 0h32v80h-32zM72 184h36v144H72zm332 0h36v144h-36zM152 240h208v32H152z' fill='#0f172a'/></svg>"
-          );
-        const options = {
-          body,
-          icon: iconSvg,
-          badge: iconSvg,
-          tag: REST_NOTIFY_TAG,
-          renotify: isFinished,
-          silent: !isFinished,
-          requireInteraction: isFinished
-        };
-
-        try {
-          new Notification(title, options);
-        } catch (_) {
-          if ("serviceWorker" in navigator) {
-            navigator.serviceWorker.getRegistration()
-              .then((reg) => {
-                if (reg && typeof reg.showNotification === "function") {
-                  return reg.showNotification(title, options);
-                }
-              })
-              .catch(() => {});
-          }
-        }
-      }
-
-      function closeRestNotifications() {
-        if ("serviceWorker" in navigator) {
-          navigator.serviceWorker.getRegistration()
-            .then((reg) => (reg ? reg.getNotifications({ tag: REST_NOTIFY_TAG }) : []))
-            .then((list) => list.forEach((n) => n.close()))
-            .catch(() => {});
-        }
-      }
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) tickTimer(); });
+      document.addEventListener("click", () => {
+        try { const A = window.AudioContext || window.webkitAudioContext; if (A) { window.__ac = window.__ac || new A(); if (window.__ac.state === "suspended") window.__ac.resume(); } } catch (_) {}
+      }, { once: true });
 
       function playTimerDoneChime() {
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return;
-          const ctx = new AudioCtx();
+          const ctx = (window.__ac = window.__ac || new AudioCtx()); if (ctx.state === "suspended") ctx.resume();
           const now = ctx.currentTime;
           [880, 1174.66].forEach((freq, idx) => {
             const osc = ctx.createOscillator();
@@ -2662,21 +2669,14 @@
         dock.classList.toggle("running", timer.running);
         dock.classList.toggle("finished", timer.finished);
 
-        const canNotify = "Notification" in window;
-        const perm = canNotify ? Notification.permission : "unsupported";
-
         if (timer.finished) {
-          statusText.innerHTML = "Vila klar – kör nästa set!";
+          statusText.textContent = "Vila klar – kör nästa set!";
           toggleBtn.textContent = "Start";
         } else if (timer.running) {
-          const readyAt = timer.endTimestamp ? ` • Klar kl. ${formatClockTime(timer.endTimestamp).slice(0, 5)}` : "";
-          statusText.innerHTML = `Vila pågår${readyAt}`;
+          statusText.textContent = "Vila pågår...";
           toggleBtn.textContent = "Pausa";
         } else {
-          statusText.innerHTML =
-            canNotify && perm === "default"
-              ? `Vilotimer • <button type="button" id="enableRestNotifyInlineBtn" style="background:none; border:none; color:var(--emerald-text); font-weight:800; text-decoration:underline; cursor:pointer; font-size:0.68rem;">Tillåt notiser</button>`
-              : "Vilotimer";
+          statusText.textContent = "Vilotimer";
           toggleBtn.textContent = "Start";
         }
 
@@ -2687,122 +2687,46 @@
         });
       }
 
-      document.getElementById("timerDock").addEventListener("click", async (e) => {
-        if (e.target.closest("#enableRestNotifyInlineBtn")) {
-          const ok = await requestRestNotificationPermission();
-          renderTimerUI();
-          if (ok) {
-            showToast("Notiser aktiverade för vilotimern!");
-            dispatchRestNotification("StyrkeLoggen notiser aktiva", "Du får en notis när vilan startar och när den är klar.", false);
-          } else {
-            showToast("Notiser blockerade i webbläsarens inställningar.");
-          }
-        }
-      });
-
-      function completeRestTimer() {
-        timer.remaining = 0;
-        timer.endTimestamp = 0;
-        timer.running = false;
-        timer.finished = true;
-        clearInterval(timer.intervalId);
-        renderTimerUI();
-        playTimerDoneChime();
-        dispatchRestNotification(
-          "Vila klar! Dags för nästa set",
-          timer.labelText || "Vilotiden är slut – kör nästa set!",
-          true
-        );
-      }
-
-      function syncRunningTimerFromClock() {
-        if (!timer.running || !timer.endTimestamp) return;
-        const leftSec = Math.ceil((timer.endTimestamp - Date.now()) / 1000);
-        if (leftSec > 0) {
-          timer.remaining = leftSec;
-          renderTimerUI();
-        } else {
-          completeRestTimer();
-        }
-      }
-
       function startRestTimer(seconds, labelText, exIdx = null, setIdx = null) {
         clearInterval(timer.intervalId);
-        const safeSec = Math.max(1, Math.round(seconds));
-        timer.duration = safeSec;
-        timer.remaining = safeSec;
-        timer.endTimestamp = Date.now() + safeSec * 1000;
+        timer.duration = seconds;
+        timer.remaining = seconds;
         timer.running = true;
         timer.finished = false;
         timer.targetExIdx = exIdx;
         timer.targetSetIdx = setIdx;
         timer.selectedRir = "";
         if (labelText) {
-          timer.labelText = labelText;
           document.getElementById("timerExerciseLabel").textContent = labelText;
         }
         renderTimerUI();
 
-        requestRestNotificationPermission().then((granted) => {
-          if (granted && timer.running) {
-            const readyClock = formatClockTime(timer.endTimestamp);
-            dispatchRestNotification(
-              `Vila (${formatSeconds(safeSec)}) • Klar kl. ${readyClock}`,
-              timer.labelText || "Vilotimer igång",
-              false
-            );
-          }
-        });
-
-        timer.intervalId = setInterval(syncRunningTimerFromClock, 250);
+        timer.endAt = Date.now() + seconds * 1000;
+      timer.intervalId = setInterval(tickTimer, 500);
       }
 
-      document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") {
-          syncRunningTimerFromClock();
-        }
-      });
-
       document.getElementById("timerMinusBtn").addEventListener("click", () => {
-        if (timer.running && timer.endTimestamp) {
-          timer.endTimestamp = Math.max(Date.now(), timer.endTimestamp - 15000);
-          syncRunningTimerFromClock();
-          if (timer.running) {
-            dispatchRestNotification(
-              `Vila (${formatSeconds(timer.remaining)}) • Klar kl. ${formatClockTime(timer.endTimestamp)}`,
-              timer.labelText || "Vilotimer justerad",
-              false
-            );
-          }
-        } else {
-          timer.remaining = Math.max(0, timer.remaining - 15);
-          renderTimerUI();
+        timer.remaining = Math.max(0, timer.remaining - 15);
+        if (timer.running) timer.endAt -= 15000;
+        if (timer.remaining === 0 && timer.running) {
+          timer.running = false;
+          timer.finished = true;
+          clearInterval(timer.intervalId);
         }
+        renderTimerUI();
       });
 
       document.getElementById("timerPlusBtn").addEventListener("click", () => {
+        timer.remaining += 30;
+        if (timer.running) timer.endAt += 30000;
         timer.finished = false;
-        if (timer.running && timer.endTimestamp) {
-          timer.endTimestamp += 30000;
-          syncRunningTimerFromClock();
-          dispatchRestNotification(
-            `Vila (${formatSeconds(timer.remaining)}) • Klar kl. ${formatClockTime(timer.endTimestamp)}`,
-            timer.labelText || "Vilotimer förlängd",
-            false
-          );
-        } else {
-          timer.remaining += 30;
-          renderTimerUI();
-        }
+        renderTimerUI();
       });
 
       document.getElementById("timerToggleBtn").addEventListener("click", () => {
         if (timer.running) {
-          syncRunningTimerFromClock();
           timer.running = false;
-          timer.endTimestamp = 0;
           clearInterval(timer.intervalId);
-          closeRestNotifications();
           renderTimerUI();
         } else {
           if (timer.remaining <= 0) timer.remaining = timer.duration || 120;
@@ -2814,9 +2738,7 @@
         clearInterval(timer.intervalId);
         timer.running = false;
         timer.finished = false;
-        timer.endTimestamp = 0;
         timer.remaining = timer.duration || 180;
-        closeRestNotifications();
         renderTimerUI();
       });
 
@@ -2934,7 +2856,7 @@
           btn.className = `day-pill ${idx === state.selectedLobbyDayIdx ? "active" : ""}`;
           btn.innerHTML = `
             ${idx === recIdx ? '<span class="day-pill-tag">Nästa på tur</span>' : '<span class="day-pill-tag" style="opacity:0;">&nbsp;</span>'}
-            <div style="font-weight: 800; font-size: 0.94rem; color: var(--text-primary);">${day.shortName}</div>
+            <div style="font-weight: 800; font-size: 0.94rem; color: var(--text-primary);">${esc(day.shortName)}</div>
             <div style="font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${day.exercises.length} övningar</div>
           `;
           btn.addEventListener("click", () => {
@@ -2986,7 +2908,7 @@
           row.innerHTML = `
             <div style="min-width: 0; flex: 1;">
               <div style="display:flex; align-items:center; gap: 6px; flex-wrap:wrap;">
-                <span style="font-weight: 800; font-size: 0.92rem;">${visibleIdx + 1}. ${ex.name}</span>
+                <span style="font-weight: 800; font-size: 0.92rem;">${visibleIdx + 1}. ${esc(ex.name)}</span>
                 ${ex.supersetGroup ? '<span class="badge badge-blue" style="padding:2px 7px; font-size:0.66rem;">Superset</span>' : ""}
               </div>
               <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">
@@ -3159,7 +3081,7 @@
           const chip = document.createElement("button");
           chip.type = "button";
           chip.className = `ex-nav-chip ${idx === sess.currentExIdx ? "current" : ""} ${allDone ? "done" : ""}`;
-          chip.innerHTML = `<span>${idx + 1}. ${ex.name}</span>${allDone ? "<span>&check;</span>" : ""}`;
+          chip.innerHTML = `<span>${idx + 1}. ${esc(ex.name)}</span>${allDone ? "<span>&check;</span>" : ""}`;
           chip.addEventListener("click", () => {
             sess.currentExIdx = idx;
             saveState();
@@ -3171,7 +3093,8 @@
         const idx = Math.min(sess.currentExIdx, sess.exercises.length - 1);
         sess.currentExIdx = idx;
         const ex = sess.exercises[idx];
-        const isSec = ex.unit === "sek";
+      const isSec = ex.unit === "sek";
+      const wstep = weightStep(ex, Math.max(0, ...ex.sets.map((s) => Number(s.weight) || 0)));
 
         const container = document.getElementById("activeFocusCardContainer");
         let setsHtml = "";
@@ -3186,9 +3109,9 @@
             <div class="set-row ${isWarmup ? "warmup" : ""} ${s.done ? "completed" : ""}">
               <div class="set-num" title="${isWarmup ? "Uppvärmningsset" : "Arbetsset"}">${setLabel}</div>
               <div class="stepper">
-                <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="-2.5">−</button>
+                <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="${-wstep}">−</button>
                 <input type="number" step="0.5" inputmode="decimal" class="step-input" data-act="w-in" data-s="${sIdx}" value="${s.weight}" aria-label="Vikt kg" />
-                <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="2.5">+</button>
+                <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="${wstep}">+</button>
               </div>
               <div class="stepper">
                 <button type="button" class="step-btn" data-act="r-step" data-s="${sIdx}" data-d="${isSec ? -5 : -1}">−</button>
@@ -3216,7 +3139,7 @@
                   ${ex.supersetGroup ? '<span class="badge badge-blue">Superset</span>' : ""}
                   ${warmupSetTotal > 0 ? `<span class="badge badge-blue">${warmupSetTotal} uppvärmning + ${workSetTotal} arbetsset</span>` : ""}
                 </div>
-                <h3 style="font-size: 1.25rem; font-weight: 900; margin-top: 6px;">${ex.name}</h3>
+                <h3 style="font-size: 1.25rem; font-weight: 900; margin-top: 6px;">${esc(ex.name)}</h3>
                 <div style="font-size: 0.82rem; color: var(--text-secondary);">Målspann: ${workSetTotal} arbetsset × ${ex.minReps}–${ex.maxReps} ${isSec ? "sek" : "reps"} • Vila ${formatSeconds(ex.restSec)}</div>
               </div>
               <button type="button" class="mini-btn" id="activeSwapExBtn" style="flex-shrink:0;">
@@ -3236,7 +3159,7 @@
                     <span>Teknikpåminnelse</span>
                     <span>Visa / Dölj &darr;</span>
                   </button>
-                  <div class="tip-content" id="activeTipBox">${ex.tip}</div>`
+                  <div class="tip-content" id="activeTipBox">${esc(ex.tip)}</div>`
                 : ""
             }
 
@@ -3261,7 +3184,7 @@
               <button type="button" class="btn-secondary" data-act="prev-ex" ${idx === 0 ? 'style="opacity:0.45;"' : ""}>&larr; Föregående</button>
               ${
                 hasNext
-                  ? `<button type="button" class="btn-secondary" data-act="next-ex" style="border-color: var(--emerald); color: var(--emerald-text);">Nästa: ${nextExName} &rarr;</button>`
+                  ? `<button type="button" class="btn-secondary" data-act="next-ex" style="border-color: var(--emerald); color: var(--emerald-text);">Nästa: ${esc(nextExName)} &rarr;</button>`
                   : `<button type="button" class="btn-secondary" data-act="finish-from-card" style="border-color: var(--emerald); color: var(--emerald-text);">Sista övningen klar &check;</button>`
               }
             </div>
@@ -3422,7 +3345,7 @@
           let todayBest1RM = 0;
           let todayBestSet = "";
           ex.sets.forEach((s) => {
-            totalVolume += s.weight * s.reps;
+            if (!s.isWarmup) totalVolume += s.weight * s.reps;
             const est = calc1RM(s.weight, s.reps);
             if (est > todayBest1RM) {
               todayBest1RM = est;
@@ -3431,7 +3354,7 @@
           });
 
           if (prevBest1RM > 0 && todayBest1RM > prevBest1RM) {
-            highlights.push(`Nytt estimerat rekord i ${ex.name}: ${todayBestSet} (~${todayBest1RM} kg 1RM)`);
+            highlights.push(`Nytt estimerat rekord i ${esc(ex.name)}: ${todayBestSet} (~${todayBest1RM} kg 1RM)`);
           }
         });
 
@@ -3620,7 +3543,7 @@
           showToast("Skriv in namnet på övningen först.");
           return;
         }
-        const customId = "custom_" + val.toLowerCase().replace(/[^a-z0-9åäö]/g, "_");
+        const customId = customIdFor(val);
         swapContext.chosenLibObj = {
           id: customId,
           name: val,
@@ -3668,7 +3591,8 @@
             sets: prog.suggestedSets.map((s) => ({
               weight: s.weight,
               reps: s.reps,
-              done: false,
+            isWarmup: Boolean(s.isWarmup),
+            done: false,
               rir: ""
             }))
           };
@@ -3947,7 +3871,7 @@
                 (d, idx) => `
                 <div style="display:flex; align-items:center; gap: 8px; margin-bottom: 8px;">
                   <span class="badge badge-emerald" style="flex-shrink:0;">Pass ${idx + 1}</span>
-                  <input type="text" class="text-input" style="height: 40px; font-weight: 700;" data-custom-day-name="${idx}" value="${d.shortName}" placeholder="T.ex. Överkropp / Ben / Push" />
+                  <input type="text" class="text-input" style="height: 40px; font-weight: 700;" data-custom-day-name="${idx}" value="${esc(d.shortName)}" placeholder="T.ex. Överkropp / Ben / Push" />
                 </div>
               `
               )
@@ -3956,7 +3880,7 @@
             body.innerHTML = `
               <div style="margin-bottom: 12px;">
                 <label style="display:block; font-size: 0.76rem; font-weight: 800; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase;">Schemats namn</label>
-                <input type="text" id="customProgNameInput" class="text-input" value="${wizardState.customProgramName}" placeholder="T.ex. Mitt eget upplägg" />
+                <input type="text" id="customProgNameInput" class="text-input" value="${esc(wizardState.customProgramName)}" placeholder="T.ex. Mitt eget upplägg" />
               </div>
 
               <div style="margin-bottom: 12px;">
@@ -3992,7 +3916,7 @@
             .map(
               (d, idx) => `
               <button type="button" class="day-pill ${idx === wizardState.customActiveDayIdx ? "active" : ""}" data-custom-tab="${idx}" style="min-width: 96px; padding: 8px 10px;">
-                <div style="font-weight: 800; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${d.shortName || `Pass ${idx + 1}`}</div>
+                <div style="font-weight: 800; font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(d.shortName) || `Pass ${idx + 1}`}</div>
                 <div style="font-size: 0.7rem; color: ${d.exercises.length > 0 ? "var(--emerald-text)" : "var(--amber-text)"};">${d.exercises.length} övn</div>
               </button>
             `
@@ -4002,7 +3926,7 @@
           const chosenHtml =
             activeDay.exercises.length === 0
               ? `<div style="font-size: 0.78rem; color: var(--text-muted); background: var(--bg-input); border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); padding: 10px; text-align: center; margin-bottom: 10px;">
-                  Inga övningar i <strong>${activeDay.shortName}</strong> ännu – välj ur muskelgrupperna nedan!
+                  Inga övningar i <strong>${esc(activeDay.shortName)}</strong> ännu – välj ur muskelgrupperna nedan!
                 </div>`
               : `<div style="margin-bottom: 10px;">
                   ${activeDay.exercises
@@ -4010,7 +3934,7 @@
                       (ex, exIdx) => `
                       <div style="display:flex; align-items:center; justify-content:space-between; gap: 6px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; margin-bottom: 5px;">
                         <div style="min-width:0;">
-                          <div style="font-size: 0.84rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${exIdx + 1}. ${ex.name}</div>
+                          <div style="font-size: 0.84rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${exIdx + 1}. ${esc(ex.name)}</div>
                           <div style="font-size: 0.7rem; color: var(--text-secondary);">${ex.sets} set × ${ex.minReps}–${ex.maxReps} ${ex.unit} • Vila ${formatSeconds(ex.restSec)}</div>
                         </div>
                         <div style="display:flex; gap: 4px; flex-shrink:0;">
@@ -4066,7 +3990,7 @@
             <div class="day-pills-scroll" style="margin-bottom: 8px;">${tabsHtml}</div>
             ${chosenHtml}
             <div style="font-size: 0.74rem; font-weight: 800; color: var(--text-muted); margin-bottom: 4px; text-transform: uppercase;">Lägg till från biblioteket (84 övningar)</div>
-            <input type="text" id="customPickerSearchInput" class="text-input" value="${wizardState.customPickerSearch}" placeholder="Sök övning..." style="height: 38px; font-size: 0.84rem; margin-bottom: 6px;" />
+            <input type="text" id="customPickerSearchInput" class="text-input" value="${esc(wizardState.customPickerSearch)}" placeholder="Sök övning..." style="height: 38px; font-size: 0.84rem; margin-bottom: 6px;" />
             <div style="display:flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px;">${catPillsHtml}</div>
             <div style="max-height: 185px; overflow-y: auto; background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px;">
               ${libListHtml || '<div style="font-size:0.78rem; color:var(--text-muted); padding:8px; text-align:center;">Ingen övning matchade sökningen.</div>'}
@@ -4274,13 +4198,13 @@
           const evNote = getEvidenceForProgram(previewProg);
           let html = `
             <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px 12px; margin-bottom: 10px;">
-              <div style="font-size: 0.76rem; color: var(--emerald-text); font-weight: 800;">${previewProg.name}</div>
+              <div style="font-size: 0.76rem; color: var(--emerald-text); font-weight: 800;">${esc(previewProg.name)}</div>
               <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">Tryck på "Byt" bredvid valfri övning om du föredrar ett alternativ.</div>
             </div>
           `;
 
           previewProg.days.forEach((d) => {
-            html += `<div style="font-size: 0.8rem; font-weight: 800; color: var(--amber-text); margin: 10px 0 6px 0;">${d.title}</div>`;
+            html += `<div style="font-size: 0.8rem; font-weight: 800; color: var(--amber-text); margin: 10px 0 6px 0;">${esc(d.title)}</div>`;
             d.exercises.forEach((ex) => {
               const lib = getLibExercise(ex.id);
               const altId = lib && lib.alternatives && lib.alternatives[0] ? lib.alternatives[0] : null;
@@ -4289,7 +4213,7 @@
 
               html += `
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding: 8px 10px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 6px;">
-                  <div style="font-size: 0.85rem; font-weight: 700;">${ex.name} <span style="color:var(--text-muted); font-weight:500;">(${ex.sets}×${ex.minReps}–${ex.maxReps})</span></div>
+                  <div style="font-size: 0.85rem; font-weight: 700;">${esc(ex.name)} <span style="color:var(--text-muted); font-weight:500;">(${ex.sets}×${ex.minReps}–${ex.maxReps})</span></div>
                   ${
                     altLib
                       ? `<button type="button" class="mini-btn" data-wiz-toggle-orig="${origKey || ex.id}" data-wiz-toggle-alt="${altLib.id}">Byt &rarr; ${altLib.name.split(" ")[0]}</button>`
@@ -4374,10 +4298,10 @@
         const rowId = resolveId(isHome ? "db_row" : wizardState.spareLowerBack ? "seated_row" : "barbell_row");
         const dlId = resolveId(isHome ? "rdl" : "deadlift");
         const incId = resolveId("incline_db");
-        const latId = resolveId(isHome ? "db_row" : "lat_pulldown");
+        const latId = resolveId(isHome ? "pullups" : "lat_pulldown");
         const ohpId = resolveId(isHome ? "db_shoulder_press" : "ohp");
-        const hipId = resolveId(isHome ? "lunges" : "hip_thrust");
-        const rdlId = resolveId(isHome ? "lunges" : "rdl");
+        const hipId = resolveId(isHome ? "bulgarian_split" : "hip_thrust");
+        const rdlId = resolveId("rdl");
         const legExtId = resolveId(isHome ? "lunges" : "leg_ext");
         const calfId = resolveId("calf_raise");
 
@@ -4633,6 +4557,8 @@
         if (searchIn) {
           wizardState.customPickerSearch = searchIn.value;
           renderWizardStep();
+          const _si = document.getElementById("customPickerSearchInput");
+          if (_si) { _si.focus(); const l = _si.value.length; _si.setSelectionRange(l, l); }
         }
       });
 
@@ -4957,7 +4883,7 @@
           btn.type = "button";
           btn.className = `day-pill ${idx === state.schemaEditDayIdx ? "active" : ""}`;
           btn.innerHTML = `
-            <div style="font-weight: 800; font-size: 0.9rem;">${d.shortName}</div>
+            <div style="font-weight: 800; font-size: 0.9rem;">${esc(d.shortName)}</div>
             <div style="font-size: 0.72rem; opacity: 0.8;">${d.exercises.length} övningar</div>
           `;
           btn.addEventListener("click", () => {
@@ -4981,7 +4907,7 @@
           row.className = `lobby-ex-item ${ex.supersetGroup ? "superset-linked" : ""}`;
           row.innerHTML = `
             <div style="min-width: 0; flex: 1;">
-              <div style="font-weight: 800; font-size: 0.92rem;">${exIdx + 1}. ${ex.name}</div>
+              <div style="font-weight: 800; font-size: 0.92rem;">${exIdx + 1}. ${esc(ex.name)}</div>
               <div style="font-size: 0.76rem; color: var(--text-secondary);">
                 ${ex.sets} set × ${ex.minReps}–${ex.maxReps} ${ex.unit} • Vila ${formatSeconds(ex.restSec)}
               </div>
@@ -5140,7 +5066,7 @@
         const day = state.program.days[editingExRef.dayIdx];
         const libMatch = EXERCISE_LIBRARY.find((e) => e.name.toLowerCase() === name.toLowerCase());
         if (editingExRef.exIdx === -1) {
-          const id = libMatch ? libMatch.id : "custom_" + name.toLowerCase().replace(/[^a-z0-9åäö]/g, "_");
+          const id = libMatch ? libMatch.id : customIdFor(name);
           day.exercises.push(makeProgramEx(id, sets, minReps, maxReps, restSec, { name, unit, isCore: true }));
         } else {
           const ex = day.exercises[editingExRef.exIdx];
@@ -5149,7 +5075,7 @@
             ex.defaultWeight = libMatch.defaultWeight;
             ex.tip = libMatch.tip || ex.tip;
           } else if (ex.name.toLowerCase() !== name.toLowerCase()) {
-            ex.id = "custom_" + name.toLowerCase().replace(/[^a-z0-9åäö]/g, "_");
+            /* byte av namn behåller id så historiken följer med */
           }
           ex.name = name;
           ex.sets = sets;
@@ -5201,7 +5127,7 @@
           if (!parsed || !Array.isArray(parsed.days) || parsed.days.length === 0) {
             throw new Error("Ogiltigt format");
           }
-          state.program = parsed;
+          const _cp = sanitizeProgram(parsed); if (!_cp) throw new Error("Ogiltigt format"); state.program = _cp;
           state.selectedLobbyDayIdx = 0;
           state.schemaEditDayIdx = 0;
           state.onboardingDone = true;
@@ -5310,7 +5236,7 @@
                         return (s.isWarmup ? `U:${s.weight}×${s.reps}` : `${s.weight} kg × ${s.reps}`) + rirTag;
                       })
                       .join(", ");
-                    return `<div style="font-size: 0.82rem; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05);"><strong>${ex.name}:</strong> <span style="color: var(--text-secondary);">${setsStr}</span></div>`;
+                    return `<div style="font-size: 0.82rem; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05);"><strong>${esc(ex.name)}:</strong> <span style="color: var(--text-secondary);">${setsStr}</span></div>`;
                   })
                   .join("");
                 const commentHtml = w.comment
@@ -5320,7 +5246,7 @@
                   <div class="card">
                     <div class="card-header-row">
                       <div>
-                        <div style="font-weight: 800; font-size: 0.96rem;">${w.dayTitle}</div>
+                        <div style="font-weight: 800; font-size: 0.96rem;">${esc(w.dayTitle)}</div>
                         <div style="font-size: 0.76rem; color: var(--emerald-text);">${formatDateSv(w.date)} • ${Math.round((w.durationSec || 0) / 60)} min</div>
                       </div>
                       <div style="display:flex; gap: 6px; flex-shrink: 0;">
@@ -5402,7 +5328,7 @@
             return `
               <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; margin-bottom: 10px;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap: 6px; margin-bottom: 6px;">
-                  <input type="text" class="text-input" style="height: 38px; font-weight: 800; font-size: 0.88rem;" data-es-name="${exIdx}" value="${ex.name}" />
+                  <input type="text" class="text-input" style="height: 38px; font-weight: 800; font-size: 0.88rem;" data-es-name="${exIdx}" value="${esc(ex.name)}" />
                   <button type="button" class="mini-btn danger" data-es-del-ex="${exIdx}" title="Ta bort övning">Ta bort</button>
                 </div>
                 <select class="select-box" style="height: 36px; font-size: 0.78rem; margin-bottom: 8px;" data-es-lib-select="${exIdx}">
@@ -5524,7 +5450,9 @@
         if (newTitle) editingSessionDraft.dayTitle = newTitle;
         editingSessionDraft.date = newDate;
 
-        state.history[idx] = editingSessionDraft;
+        editingSessionDraft._mod = Date.now();
+      state.history[idx] = editingSessionDraft;
+      state.history.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
         state.selectedCalDate = newDate;
         editingSessionDraft = null;
         document.getElementById("editSessionModal").classList.remove("open");
@@ -5547,7 +5475,8 @@
         if (!delBtn) return;
         const id = delBtn.dataset.delSession;
         showConfirm("Ta bort träningspass?", "Passet raderas permanent från din kalender och statistik.", () => {
-          state.history = state.history.filter((s) => s.id !== id);
+          state.deletedIds = [...new Set([...(state.deletedIds || []), id])];
+        state.history = state.history.filter((s) => s.id !== id);
           saveState();
           renderAll();
           showToast("Passet raderades.");
@@ -5627,7 +5556,7 @@
               return `
                 <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; margin-bottom: 8px;">
                   <div style="display:flex; align-items:center; justify-content:space-between; gap: 6px; margin-bottom: 6px;">
-                    <div style="font-weight: 800; font-size: 0.9rem;">${exIdx + 1}. ${ex.name}</div>
+                    <div style="font-weight: 800; font-size: 0.9rem;">${exIdx + 1}. ${esc(ex.name)}</div>
                     <button type="button" class="mini-btn danger" data-lp-del-ex="${exIdx}">Ta bort</button>
                   </div>
                   <div style="display:grid; grid-template-columns: 32px 1fr 1fr 86px 32px; gap: 5px; font-size: 0.68rem; font-weight: 800; color: var(--text-muted); text-align: center; margin-bottom: 4px;">
@@ -5737,7 +5666,7 @@
               weight: s.weight,
               reps: s.reps,
               isWarmup: false,
-              rir: "2+ kvar"
+              rir: ""
             }));
 
           logPastDraft.exercises.push({
@@ -5747,7 +5676,7 @@
             sets:
               defaultSets.length > 0
                 ? defaultSets
-                : [{ weight: libObj.defaultWeight || 20, reps: libObj.unit === "sek" ? 30 : 8, isWarmup: false, rir: "2+ kvar" }]
+                : [{ weight: libObj.defaultWeight || 20, reps: libObj.unit === "sek" ? 30 : 8, isWarmup: false, rir: "" }]
           });
           renderLogPastDraft();
           return;
@@ -5774,8 +5703,8 @@
         if (addSetBtn) {
           const exIdx = parseInt(addSetBtn.dataset.lpAddSet, 10);
           const sets = logPastDraft.exercises[exIdx].sets;
-          const last = sets[sets.length - 1] || { weight: 20, reps: 8, isWarmup: false, rir: "2+ kvar" };
-          sets.push({ weight: last.weight, reps: last.reps, isWarmup: false, rir: last.rir || "2+ kvar" });
+          const last = sets[sets.length - 1] || { weight: 20, reps: 8, isWarmup: false, rir: "" };
+          sets.push({ weight: last.weight, reps: last.reps, isWarmup: false, rir: last.rir || "" });
           renderLogPastDraft();
           return;
         }
@@ -5847,7 +5776,7 @@
           s.exercises.forEach((ex) => {
             if (ex.unit === "sek") return;
             ex.sets.forEach((set) => {
-              totalKg += (Number(set.weight) || 0) * (Number(set.reps) || 0);
+              if (!set.isWarmup) totalKg += (Number(set.weight) || 0) * (Number(set.reps) || 0);
             });
           });
         });
@@ -5934,7 +5863,7 @@
             (r) => `
             <div style="display:flex; align-items:center; justify-content:space-between; padding: 9px 0; border-bottom: 1px solid var(--border);">
               <div>
-                <div style="font-weight: 800; font-size: 0.9rem;">${r.name}</div>
+                <div style="font-weight: 800; font-size: 0.9rem;">${esc(r.name)}</div>
                 <div style="font-size: 0.74rem; color: var(--text-muted);">Bästa set: ${r.bestSetText} (~${r.best1RM} kg 1RM)</div>
               </div>
               <span class="badge badge-emerald">${r.maxWeight} kg</span>
@@ -5961,7 +5890,7 @@
         const exId = select.value;
         const exName = select.options[select.selectedIndex] ? select.options[select.selectedIndex].textContent : "";
 
-        const hist = getExerciseHistory(exId, exName).reverse();
+        const hist = getExerciseHistory(exId, exName).reverse().map((h) => { const w = h.sets.filter((s) => !s.isWarmup); return { ...h, sets: w.length ? w : h.sets }; });
         const points = hist.map((h) => {
           let val = 0;
           if (state.chartMetric === "weight") {
@@ -6132,12 +6061,12 @@
               (u) => `
               <div class="lobby-ex-item" style="flex-direction: column; align-items: stretch; gap: 4px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; gap: 8px;">
-                  <div style="font-weight: 800; font-size: 0.92rem;">${u.displayName || "Användare"}</div>
+                  <div style="font-weight: 800; font-size: 0.92rem;">${esc(u.displayName || "Användare")}</div>
                   <span class="badge badge-emerald">${u.workoutCount || 0} pass</span>
                 </div>
-                <div style="font-size: 0.76rem; color: var(--text-secondary);">${u.email || u.uid}</div>
+                <div style="font-size: 0.76rem; color: var(--text-secondary);">${esc(u.email || u.uid)}</div>
                 <div style="font-size: 0.74rem; color: var(--text-muted);">
-                  Schema: ${u.programName || "–"} • Senast: ${u.lastWorkoutDate ? formatDateSv(u.lastWorkoutDate) : "Inget pass"} • Volym: ${Math.round(u.totalVolumeKg || 0)} kg
+                  Schema: ${esc(u.programName || "–")} • Senast: ${u.lastWorkoutDate ? formatDateSv(u.lastWorkoutDate) : "Inget pass"} • Volym: ${Math.round(u.totalVolumeKg || 0)} kg
                 </div>
               </div>
             `
@@ -6179,6 +6108,10 @@
       });
 
       document.getElementById("loadDemoBtn").addEventListener("click", () => {
+        if (state.history.length > 0 && !window.__demoOk) {
+          showConfirm("Lägga till exempeldata?", "Demo-passen läggs till bland dina riktiga pass. Du kan ta bort dem i kalendern.", () => { window.__demoOk = true; document.getElementById("loadDemoBtn").click(); window.__demoOk = false; });
+          return;
+        }
         const makePastDate = (daysAgo) => {
           const d = new Date();
           d.setDate(d.getDate() - daysAgo);
@@ -6186,9 +6119,9 @@
           return new Date(d.getTime() - tz).toISOString().split("T")[0];
         };
 
-        state.history = [
-          {
-            id: "demo_1",
+        state.history = mergeWorkoutHistories(state.history, [
+        {
+          id: "demo_1",
             date: makePastDate(35),
             dayId: "day_A",
             dayTitle: "Pass A – Knäböj, Press & Rodd",
@@ -6247,18 +6180,19 @@
               { id: "lat_pulldown", name: "Latsdrag / Chins", unit: "reps", sets: [{ weight: 60, reps: 8 }, { weight: 60, reps: 8 }, { weight: 60, reps: 7 }] }
             ]
           }
-        ];
+      ]);
 
-        state.onboardingDone = true;
-        state.selectedLobbyDayIdx = getRecommendedNextDayIdx();
-        saveState();
-        document.getElementById("settingsModal").classList.remove("open");
+      state.onboardingDone = true;
+      state.selectedLobbyDayIdx = getRecommendedNextDayIdx();
+      saveState();
+      document.getElementById("settingsModal").classList.remove("open");
         renderAll();
         showToast("Exempeldata inladdad! Kika under Träna & Grafer.");
       });
 
       document.getElementById("clearHistoryBtn").addEventListener("click", () => {
         showConfirm("Rensa all historik?", "Alla loggade pass tas bort permanent. Ditt schema behålls.", () => {
+          state.deletedIds = [...new Set([...(state.deletedIds || []), ...state.history.map((s) => s.id).filter(Boolean)])];
           state.history = [];
           try { localStorage.removeItem(SAFETY_HISTORY_KEY); } catch (_) {}
           saveState();
@@ -6290,8 +6224,8 @@
         reader.onload = (ev) => {
           try {
             const parsed = JSON.parse(ev.target.result);
-            if (parsed.program && Array.isArray(parsed.program.days)) state.program = parsed.program;
-            if (Array.isArray(parsed.history)) state.history = parsed.history;
+            const _p = sanitizeProgram(parsed.program); if (_p) state.program = _p;
+            if (Array.isArray(parsed.history)) { const _imp = sanitizeHistory(parsed.history); state.deletedIds = (state.deletedIds || []).filter((i) => !_imp.some((s) => s.id === i)); state.history = mergeWorkoutHistories(state.history, _imp); }
             state.onboardingDone = true;
             saveState();
             document.getElementById("settingsModal").classList.remove("open");
@@ -6380,7 +6314,7 @@
           const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
           const manifestUrl = URL.createObjectURL(manifestBlob);
           const linkEl = document.getElementById("pwaManifestLink");
-          if (linkEl) linkEl.href = manifestUrl;
+          /* statisk manifest används */
         } catch (err) {
           console.warn("Manifest kunde inte initieras:", err);
         }
@@ -6413,9 +6347,7 @@
                 );
               });
             `;
-            const swBlob = new Blob([swCode], { type: "application/javascript" });
-            const swUrl = URL.createObjectURL(swBlob);
-            navigator.serviceWorker.register(swUrl).catch(() => {});
+            navigator.serviceWorker.register("./sw.js").catch(() => {});
           } catch (_) {}
         }
 
