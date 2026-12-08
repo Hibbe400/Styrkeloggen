@@ -2044,13 +2044,24 @@
     const ADMIN_EMAIL = "filip.sancho.eriksson@gmail.com";
     const appId = typeof __app_id !== "undefined" ? __app_id : "styrkeloggen-2-0";
 
-    let firebaseConfig = null;
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBoEN3iUAbzGZd0hJ-CqAQ16uzzB-1z7TM",
+      authDomain: "styrkeloggen-6214a.firebaseapp.com",
+      databaseURL: "https://styrkeloggen-6214a-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "styrkeloggen-6214a",
+      storageBucket: "styrkeloggen-6214a.firebasestorage.app",
+      messagingSenderId: "728677227307",
+      appId: "1:728677227307:web:52a16c63c504f43017436e",
+      measurementId: "G-ZTSQ2SKDE9"
+    };
+
+    let firebaseConfig = DEFAULT_FIREBASE_CONFIG;
     try {
       if (typeof __firebase_config !== "undefined" && __firebase_config) {
         firebaseConfig = JSON.parse(__firebase_config);
       }
     } catch (e) {
-      console.warn("Firebase-config kunde inte läsas:", e);
+      console.warn("Firebase-config kunde inte läsas, använder standardkonfiguration:", e);
     }
 
     let app = null;
@@ -2102,7 +2113,7 @@
           window.markWelcomePromptSeen();
         }
       } else {
-        setCloudBadge(firebaseConfig ? "Lokal lagring" : "Endast lokalt", false);
+        setCloudBadge(firebaseConfig ? "Redo för Google-inloggning" : "Ej konfigurerat (Lokal)", !firebaseConfig);
         signedOutBox.style.display = "block";
         signedInBox.style.display = "none";
         if (adminBtn) adminBtn.style.display = "none";
@@ -2333,7 +2344,7 @@
       signInWithGoogle: async () => {
         if (!auth) {
           if (typeof window.showAppToast === "function") {
-            window.showAppToast("Molnsynk är inte konfigurerat i denna miljö.");
+            window.showAppToast("Inloggningstjänsten laddas, försök igen om ett ögonblick.");
           }
           return;
         }
@@ -2350,7 +2361,7 @@
           } else {
             console.warn("Google-inloggning avbröts eller misslyckades:", err);
             if (typeof window.showAppToast === "function") {
-              window.showAppToast("Inloggningen kunde inte slutföras.");
+              window.showAppToast("Inloggningen kunde inte slutföras: " + (err.code || err.message || ""));
             }
           }
         }
