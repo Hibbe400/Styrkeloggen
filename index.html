@@ -2057,6 +2057,16 @@
     let auth = null;
     let db = null;
     let currentUser = null;
+    let isApplyingCloudState = false;
+    let lastCloudStatusText = "";
+
+    function setCloudBadge(text, isError = false) {
+      lastCloudStatusText = text;
+      const badge = document.getElementById("cloudSyncBadge");
+      if (!badge) return;
+      badge.textContent = text;
+      badge.className = isError ? "badge badge-amber" : "badge badge-emerald";
+    }
 
     function updateAccountUI(user) {
       const badge = document.getElementById("cloudSyncBadge");
@@ -2073,7 +2083,9 @@
       const isGoogleUser = user && !user.isAnonymous && Boolean(user.email);
 
       if (isGoogleUser) {
-        badge.textContent = "Synkad med Google ✓";
+        if (!lastCloudStatusText || lastCloudStatusText === "Ej inloggad" || lastCloudStatusText === "Lokal lagring") {
+          setCloudBadge("Synkad med Google ✓", false);
+        }
         signedOutBox.style.display = "none";
         signedInBox.style.display = "block";
         if (nameEl) nameEl.textContent = user.displayName || "Inloggad användare";
@@ -2090,7 +2102,7 @@
           window.markWelcomePromptSeen();
         }
       } else {
-        badge.textContent = firebaseConfig ? "Lokal lagring" : "Endast lokalt";
+        setCloudBadge(firebaseConfig ? "Lokal lagring" : "Endast lokalt", false);
         signedOutBox.style.display = "block";
         signedInBox.style.display = "none";
         if (adminBtn) adminBtn.style.display = "none";
@@ -2100,33 +2112,51 @@
 
     async function loadUserFromCloud(user) {
       if (!db || !user || user.isAnonymous) return;
+      setCloudBadge("Hämtar molndata...", false);
       try {
         const userDocRef = doc(db, "artifacts", appId, "users", user.uid, "appState", "main");
         const snap = await getDoc(userDocRef);
         if (snap.exists() && typeof window.applyCloudAppState === "function") {
-          window.applyCloudAppState(snap.data());
+          isApplyingCloudState = true;
+          try {
+            window.applyCloudAppState(snap.data());
+          } finally {
+            isApplyingCloudState = false;
+          }
+          // Skriv tillbaka sammanslagen historik (lokalt + moln) så inget går förlorat
+          if (typeof window.getSerializableAppState === "function") {
+            await saveUserToCloud(window.getSerializableAppState(), false);
+          }
+          setCloudBadge("Synkad med Google ✓", false);
         } else if (typeof window.getSerializableAppState === "function") {
           await saveUserToCloud(window.getSerializableAppState(), false);
         }
       } catch (err) {
         console.warn("Kunde inte hämta molndata:", err);
+        setCloudBadge("Synkfel – försök igen", true);
+        if (typeof window.showAppToast === "function") {
+          window.showAppToast("Kunde inte hämta molndata: " + (err.message || err.code || "okänt fel"));
+        }
       }
     }
 
     async function saveUserToCloud(payload, notifyUser = false) {
+      if (isApplyingCloudState) return;
       if (!db || !currentUser || currentUser.isAnonymous || !currentUser.email) return;
+      setCloudBadge("Synkar...", false);
       try {
+        const cleanPayload = JSON.parse(JSON.stringify(payload));
         const userDocRef = doc(db, "artifacts", appId, "users", currentUser.uid, "appState", "main");
         await setDoc(
           userDocRef,
           {
-            ...payload,
+            ...cleanPayload,
             updatedAt: new Date().toISOString()
           },
           { merge: true }
         );
 
-        const historyArr = Array.isArray(payload.history) ? payload.history : [];
+        const historyArr = Array.isArray(cleanPayload.history) ? cleanPayload.history : [];
         let totalVolumeKg = 0;
         let lastWorkoutDate = "";
         historyArr.forEach((s) => {
@@ -2140,27 +2170,37 @@
           });
         });
 
-        const publicStatsRef = doc(db, "artifacts", appId, "public", "data", "userStats", currentUser.uid);
-        await setDoc(
-          publicStatsRef,
-          {
-            uid: currentUser.uid,
-            email: currentUser.email,
-            displayName: currentUser.displayName || "Användare",
-            workoutCount: historyArr.length,
-            totalVolumeKg: Math.round(totalVolumeKg),
-            lastWorkoutDate,
-            programName: payload.program?.name || "",
-            lastActiveAt: new Date().toISOString()
-          },
-          { merge: true }
-        );
+        try {
+          const publicStatsRef = doc(db, "artifacts", appId, "public", "data", "userStats", currentUser.uid);
+          await setDoc(
+            publicStatsRef,
+            {
+              uid: currentUser.uid,
+              email: currentUser.email,
+              displayName: currentUser.displayName || "Användare",
+              workoutCount: historyArr.length,
+              totalVolumeKg: Math.round(totalVolumeKg),
+              lastWorkoutDate,
+              programName: cleanPayload.program?.name || "",
+              lastActiveAt: new Date().toISOString()
+            },
+            { merge: true }
+          );
+        } catch (statsErr) {
+          console.warn("Publik statistik kunde inte uppdateras:", statsErr);
+        }
 
+        const timeLabel = new Date().toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+        setCloudBadge(`Synkad ✓ (${timeLabel})`, false);
         if (notifyUser && typeof window.showAppToast === "function") {
           window.showAppToast("Synkat med molnet!");
         }
       } catch (err) {
         console.warn("Kunde inte spara till molnet:", err);
+        setCloudBadge("Synkfel – tryck Synka nu", true);
+        if (notifyUser && typeof window.showAppToast === "function") {
+          window.showAppToast("Molnsynk misslyckades: " + (err.message || err.code || "kontrollera uppkoppling"));
+        }
       }
     }
 
@@ -2272,6 +2312,18 @@
           : null,
       isAdmin: () => Boolean(currentUser && (currentUser.email || "").toLowerCase() === ADMIN_EMAIL),
       saveToCloud: saveUserToCloud,
+      syncNow: async () => {
+        if (!db || !currentUser || currentUser.isAnonymous) {
+          if (typeof window.showAppToast === "function") {
+            window.showAppToast("Logga in med Google först för att synka.");
+          }
+          return;
+        }
+        await loadUserFromCloud(currentUser);
+        if (typeof window.getSerializableAppState === "function") {
+          await saveUserToCloud(window.getSerializableAppState(), true);
+        }
+      },
       loadAdminUsers: fetchAdminUsersList,
       fetchPublicWorkouts: fetchPublicWorkoutsList,
       publishWorkout: publishWorkoutToCloud,
@@ -3018,6 +3070,61 @@
       }
 
       window.getSerializableAppState = getSerializableState;
+
+      window.applyCloudAppState = function (cloudData) {
+        if (!cloudData || typeof cloudData !== "object") return;
+        const localHist = Array.isArray(state.history) ? state.history : [];
+        const cloudHist = Array.isArray(cloudData.history) ? cloudData.history : [];
+        const mergedHistory = mergeWorkoutHistories(localHist, cloudHist);
+
+        if (cloudData.program && Array.isArray(cloudData.program.days) && cloudData.program.days.length > 0) {
+          state.program = cloudData.program;
+        }
+        if (typeof cloudData.onboardingDone === "boolean") {
+          state.onboardingDone = cloudData.onboardingDone;
+        }
+        if (typeof cloudData.welcomePromptSeen === "boolean") {
+          state.welcomePromptSeen = cloudData.welcomePromptSeen;
+        }
+        if (typeof cloudData.selectedLobbyDayIdx === "number") {
+          state.selectedLobbyDayIdx = Math.min(
+            Math.max(0, cloudData.selectedLobbyDayIdx),
+            Math.max(0, state.program.days.length - 1)
+          );
+        }
+        if (cloudData.sessionDurationMode) {
+          state.sessionDurationMode = cloudData.sessionDurationMode;
+        }
+        if (Array.isArray(cloudData.customWorkouts)) {
+          const cwMap = new Map();
+          [...(state.customWorkouts || []), ...cloudData.customWorkouts].forEach((w) => {
+            if (w && w.id) cwMap.set(w.id, w);
+          });
+          state.customWorkouts = Array.from(cwMap.values());
+        }
+        if (cloudData.workoutRatingsLocal && typeof cloudData.workoutRatingsLocal === "object") {
+          state.workoutRatingsLocal = {
+            ...(state.workoutRatingsLocal || {}),
+            ...cloudData.workoutRatingsLocal
+          };
+        }
+
+        state.history = mergedHistory;
+        saveSafetyBackup(state.history);
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              ...getSerializableState(),
+              activeSession: state.activeSession
+            })
+          );
+        } catch (_) {}
+
+        if (typeof renderAll === "function") {
+          renderAll();
+        }
+      };
 
       window.markWelcomePromptSeen = function () {
         if (!state.welcomePromptSeen) {
@@ -7331,8 +7438,16 @@
       });
 
       document.getElementById("manualCloudSyncBtn").addEventListener("click", () => {
-        if (window.FirebaseSync) {
+        if (window.FirebaseSync && typeof window.FirebaseSync.syncNow === "function") {
+          window.FirebaseSync.syncNow();
+        } else if (window.FirebaseSync) {
           window.FirebaseSync.saveToCloud(getSerializableState(), true);
+        }
+      });
+
+      document.getElementById("googleSignOutBtn").addEventListener("click", () => {
+        if (window.FirebaseSync && typeof window.FirebaseSync.signOutUser === "function") {
+          window.FirebaseSync.signOutUser();
         }
       });
 
