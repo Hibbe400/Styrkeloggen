@@ -2,7 +2,7 @@
 <html lang="sv" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -13,7 +13,7 @@
   <!-- Inline SVG App-ikon & dynamiskt PWA-manifest för hemskärmen -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2310b981'/%3E%3Cpath d='M120 216h32v80h-32zm240 0h32v80h-32zM72 184h36v144H72zm332 0h36v144h-36zM152 240h208v32H152z' fill='%230f172a'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2310b981'/%3E%3Cpath d='M120 216h32v80h-32zm240 0h32v80h-32zM72 184h36v144H72zm332 0h36v144h-36zM152 240h208v32H152z' fill='%230f172a'/%3E%3C/svg%3E" />
-  <link id="pwaManifestLink" rel="manifest" href="" />
+  <link id="pwaManifestLink" rel="manifest" href="manifest.webmanifest" />
 
   <style>
     /* ==========================================================================
@@ -1160,6 +1160,7 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+  .text-input, .textarea-input, .select-box { font-size: 16px !important; }
   </style>
 </head>
 <body>
@@ -1427,7 +1428,7 @@
           </div>
 
           <div class="canvas-wrap">
-            <canvas id="progressChart"></canvas>
+            <canvas id="progressChart" role="img" aria-label="Diagram över styrkeutveckling"></canvas>
           </div>
           <p id="chartCaption" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 8px; text-align: center;">
             Visar tyngsta set per pass.
@@ -2551,6 +2552,61 @@
         return new Date(now.getTime() - tzOffset).toISOString().split("T")[0];
       }
 
+
+      function esc(v) {
+        return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+      function customIdFor(n) {
+        const s = String(n).trim().toLowerCase();
+        let h = 0;
+        for (const c of s) h = (h * 31 + c.codePointAt(0)) | 0;
+        return "custom_" + s.replace(/[^a-z0-9åäö]/g, "_").slice(0, 24) + "_" + (h >>> 0).toString(36);
+      }
+      function weightStep(ex, w) {
+        if (/hantel|hantlar|kettlebell|goblet|utfall|bulgar|sidolyft|flyes|curl|arnold|shrugs/i.test((ex && ex.name) || "")) return 2;
+        return (Number(w) || 0) < 30 ? 1 : 2.5;
+      }
+      const _num = (v, min, max, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d; };
+      const _str = (v, max) => String(v == null ? "" : v).slice(0, max);
+      const _cl = (v, max) => _str(v, max).replace(/[<>"`]/g, "");
+      const _unit = (u) => (u === "sek" || u === "m" ? u : "reps");
+      function _sanEx(e) {
+        const minReps = _num(e.minReps, 0, 5000, 6);
+        return { ...e,
+          uid: _str(e.uid || "ex_" + Math.random().toString(36).slice(2, 9), 40),
+          id: _str(e.id || customIdFor(e.name), 80), name: _str(e.name, 100),
+          sets: _num(e.sets, 1, 12, 3), minReps, maxReps: _num(e.maxReps, minReps, 5000, minReps),
+          restSec: _num(e.restSec, 0, 900, 90), unit: _unit(e.unit),
+          defaultWeight: _num(e.defaultWeight, 0, 20000, 20), isCore: e.isCore !== false,
+          supersetGroup: e.supersetGroup ? _str(e.supersetGroup, 10) : null, tip: _str(e.tip, 400) };
+      }
+      function sanitizeProgram(p) {
+        if (!p || typeof p !== "object" || !Array.isArray(p.days) || p.days.length === 0 || p.days.length > 14) return null;
+        const days = p.days.filter((d) => d && typeof d === "object" && Array.isArray(d.exercises)).map((d, i) => ({ ...d,
+          id: _str(d.id || "day_" + i, 60), shortName: _str(d.shortName || "Pass " + (i + 1), 40),
+          title: _str(d.title || d.shortName || "Pass " + (i + 1), 120), subtitle: _str(d.subtitle, 160),
+          exercises: d.exercises.slice(0, 40).filter((e) => e && typeof e === "object" && e.name).map(_sanEx) }));
+        if (days.length === 0) return null;
+        return { ...p, name: _str(p.name || "Mitt schema", 80), daysPerWeek: _num(p.daysPerWeek, 1, 7, days.length), days };
+      }
+      function sanitizeHistory(h) {
+        if (!Array.isArray(h)) return [];
+        return h.filter((s) => s && typeof s === "object" && /^\d{4}-\d{2}-\d{2}$/.test(s.date || "") && Array.isArray(s.exercises)).map((s) => ({ ...s,
+          id: _str(s.id || "sess_" + s.date + "_" + Math.random().toString(36).slice(2, 7), 60),
+          dayId: _str(s.dayId, 60), dayTitle: _str(s.dayTitle, 120), durationSec: _num(s.durationSec, 0, 86400, 0), comment: _str(s.comment, 400),
+          exercises: s.exercises.filter((e) => e && typeof e === "object" && Array.isArray(e.sets)).map((e) => ({ ...e,
+            id: _str(e.id || customIdFor(e.name || "x"), 80), name: _str(e.name, 100), unit: _unit(e.unit),
+            sets: e.sets.filter((x) => x && typeof x === "object").map((x) => ({ ...x, weight: _num(x.weight, 0, 20000, 0), reps: _num(x.reps, 0, 5000, 0), isWarmup: Boolean(x.isWarmup), rir: _str(x.rir, 12) })) })) }));
+      }
+      function sanitizeWorkouts(list) {
+        if (!Array.isArray(list)) return [];
+        return list.slice(0, 300).filter((w) => w && typeof w === "object" && w.id && Array.isArray(w.exercises)).map((w) => ({ ...w,
+          id: String(w.id).replace(/[^A-Za-z0-9_\-]/g, "").slice(0, 80), title: _cl(w.title, 80), description: _cl(w.description, 400),
+          theme: _cl(w.theme, 30), authorName: _cl(w.authorName, 40), authorUid: _cl(w.authorUid, 64),
+          durationMin: _num(w.durationMin, 1, 600, 40), visibility: w.visibility === "public" ? "public" : "private",
+          exercises: w.exercises.slice(0, 30).filter((e) => e && typeof e === "object" && e.name).map((e) => { const x = _sanEx(e); x.name = _cl(x.name, 100); x.tip = _cl(x.tip, 400); return x; }) })).filter((w) => w.id);
+      }
+
       function formatDateSv(iso) {
         if (!iso) return "";
         const [y, m, d] = iso.split("-").map(Number);
@@ -3017,6 +3073,8 @@
 
       let state = {
         onboardingDone: false,
+        deletedIds: [],
+        programUpdatedAt: 0,
         welcomePromptSeen: false,
         program: getUserDefaultProgram(),
         selectedLobbyDayIdx: 0,
@@ -3049,7 +3107,7 @@
           arr.forEach((sess) => {
             if (!sess || typeof sess !== "object") return;
             const key = sess.id || `${sess.date}_${sess.dayTitle}_${sess.durationSec || 0}`;
-            map.set(key, sess);
+            const dead = state && Array.isArray(state.deletedIds) ? state.deletedIds : []; if (sess.id && dead.includes(sess.id)) return; const prev = map.get(key); if (!prev || (Number(sess._mod) || 0) >= (Number(prev._mod) || 0)) map.set(key, sess);
           });
         };
         addList(listA);
@@ -3070,6 +3128,8 @@
       function getSerializableState() {
         return {
           onboardingDone: state.onboardingDone,
+          deletedIds: state.deletedIds,
+          programUpdatedAt: state.programUpdatedAt,
           welcomePromptSeen: state.welcomePromptSeen,
           program: state.program,
           selectedLobbyDayIdx: state.selectedLobbyDayIdx,
@@ -3086,10 +3146,12 @@
         if (!cloudData || typeof cloudData !== "object") return;
         const localHist = Array.isArray(state.history) ? state.history : [];
         const cloudHist = Array.isArray(cloudData.history) ? cloudData.history : [];
-        const mergedHistory = mergeWorkoutHistories(localHist, cloudHist);
+        if (Array.isArray(cloudData.deletedIds)) state.deletedIds = [...new Set([...(state.deletedIds || []), ...cloudData.deletedIds])];
+        const mergedHistory = mergeWorkoutHistories(localHist, sanitizeHistory(cloudHist));
 
-        if (cloudData.program && Array.isArray(cloudData.program.days) && cloudData.program.days.length > 0) {
-          state.program = cloudData.program;
+        const _cp = sanitizeProgram(cloudData.program);
+        if (_cp && (Number(cloudData.programUpdatedAt) || 0) >= (Number(state.programUpdatedAt) || 0)) {
+          state.program = _cp; state.programUpdatedAt = Number(cloudData.programUpdatedAt) || 0; state._progJson = JSON.stringify(_cp);
         }
         if (typeof cloudData.onboardingDone === "boolean") {
           state.onboardingDone = cloudData.onboardingDone;
@@ -3108,7 +3170,7 @@
         }
         if (Array.isArray(cloudData.customWorkouts)) {
           const cwMap = new Map();
-          [...(state.customWorkouts || []), ...cloudData.customWorkouts].forEach((w) => {
+          [...(state.customWorkouts || []), ...sanitizeWorkouts(cloudData.customWorkouts)].forEach((w) => {
             if (w && w.id) cwMap.set(w.id, w);
           });
           state.customWorkouts = Array.from(cwMap.values());
@@ -3153,15 +3215,24 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === "object") {
-              state = { ...state, ...parsed };
+              const _p = sanitizeProgram(parsed.program);
+          if (!_p) throw new Error("Ogiltigt schema");
+          const _imp = sanitizeHistory(parsed.history);
+          state.program = _p;
+          state.deletedIds = (state.deletedIds || []).filter((i) => !_imp.some((s) => s.id === i));
+          state.history = mergeWorkoutHistories(state.history, _imp);
+          if (Array.isArray(parsed.customWorkouts)) state.customWorkouts = sanitizeWorkouts(parsed.customWorkouts);
+          if (parsed.workoutRatingsLocal && typeof parsed.workoutRatingsLocal === "object") state.workoutRatingsLocal = { ...(state.workoutRatingsLocal || {}), ...parsed.workoutRatingsLocal };
+          if (typeof parsed.onboardingDone === "boolean") state.onboardingDone = parsed.onboardingDone;
             }
           }
-          if (!state.program || !Array.isArray(state.program.days) || state.program.days.length === 0) {
+          state.program = sanitizeProgram(state.program);
+          if (!state.program) {
             state.program = getUserDefaultProgram();
           }
-          if (!Array.isArray(state.history)) {
-            state.history = [];
-          }
+          state.deletedIds = Array.isArray(state.deletedIds) ? state.deletedIds : [];
+          state.history = sanitizeHistory(state.history);
+          state.customWorkouts = sanitizeWorkouts(state.customWorkouts);
           if (!Array.isArray(state.customWorkouts)) {
             state.customWorkouts = [];
           }
@@ -3172,6 +3243,7 @@
             state.history = mergeWorkoutHistories(state.history, safetyHist);
           }
           saveSafetyBackup(state.history);
+          state._progJson = JSON.stringify(state.program);
           if (state.selectedLobbyDayIdx >= state.program.days.length) {
             state.selectedLobbyDayIdx = 0;
           }
@@ -3182,6 +3254,8 @@
 
       function saveState() {
         try {
+          const _pj = JSON.stringify(state.program);
+          if (_pj !== state._progJson) { state._progJson = _pj; state.programUpdatedAt = Date.now(); }
           saveSafetyBackup(state.history);
           localStorage.setItem(
             STORAGE_KEY,
@@ -3190,9 +3264,8 @@
               activeSession: state.activeSession
             })
           );
-          if (window.FirebaseSync && typeof window.FirebaseSync.saveToCloud === "function") {
-            window.FirebaseSync.saveToCloud(getSerializableState(), false);
-          }
+          clearTimeout(window.__cloudT);
+          window.__cloudT = setTimeout(() => { try { if (window.FirebaseSync && typeof window.FirebaseSync.saveToCloud === "function") window.FirebaseSync.saveToCloud(getSerializableState(), false); } catch (_) {} }, 4000);
         } catch (err) {
           console.warn("Kunde inte spara lokalt:", err);
         }
@@ -3326,7 +3399,7 @@
         }
 
         const maxWeight = Math.max(...lastSets.map((s) => Number(s.weight) || 0));
-        const step = maxWeight < 30 ? 1 : 2.5;
+        const step = weightStep(progEx, maxWeight);
         const warmupThreshold = maxWeight * 0.85;
 
         const explicitWarmups = lastSets.filter((s) => s.isWarmup);
@@ -3412,11 +3485,23 @@
         selectedRir: ""
       };
 
+      function tickTimer() {
+        if (!timer.running) return;
+        const rem = Math.max(0, Math.ceil((timer.endAt - Date.now()) / 1000));
+        timer.remaining = rem;
+        if (rem <= 0) { timer.running = false; timer.finished = true; clearInterval(timer.intervalId); renderTimerUI(); playTimerDoneChime(); }
+        else renderTimerUI();
+      }
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) tickTimer(); });
+      document.addEventListener("click", () => {
+        try { const A = window.AudioContext || window.webkitAudioContext; if (A) { window.__ac = window.__ac || new A(); if (window.__ac.state === "suspended") window.__ac.resume(); } } catch (_) {}
+      }, { once: true });
+
       function playTimerDoneChime() {
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return;
-          const ctx = new AudioCtx();
+          const ctx = (window.__ac = window.__ac || new AudioCtx()); if (ctx.state === "suspended") ctx.resume();
           const now = ctx.currentTime;
           [880, 1174.66].forEach((freq, idx) => {
             const osc = ctx.createOscillator();
@@ -3477,24 +3562,13 @@
         }
         renderTimerUI();
 
-        timer.intervalId = setInterval(() => {
-          if (!timer.running) return;
-          timer.remaining -= 1;
-          if (timer.remaining <= 0) {
-            timer.remaining = 0;
-            timer.running = false;
-            timer.finished = true;
-            clearInterval(timer.intervalId);
-            renderTimerUI();
-            playTimerDoneChime();
-          } else {
-            renderTimerUI();
-          }
-        }, 1000);
+        timer.endAt = Date.now() + seconds * 1000;
+      timer.intervalId = setInterval(tickTimer, 500);
       }
 
       document.getElementById("timerMinusBtn").addEventListener("click", () => {
         timer.remaining = Math.max(0, timer.remaining - 15);
+        if (timer.running) timer.endAt -= 15000;
         if (timer.remaining === 0 && timer.running) {
           timer.running = false;
           timer.finished = true;
@@ -3505,6 +3579,7 @@
 
       document.getElementById("timerPlusBtn").addEventListener("click", () => {
         timer.remaining += 30;
+        if (timer.running) timer.endAt += 30000;
         timer.finished = false;
         renderTimerUI();
       });
@@ -3654,7 +3729,7 @@
           btn.className = `day-pill ${idx === state.selectedLobbyDayIdx ? "active" : ""}`;
           btn.innerHTML = `
             ${idx === recIdx ? '<span class="day-pill-tag">Nästa på tur</span>' : '<span class="day-pill-tag" style="opacity:0;">&nbsp;</span>'}
-            <div style="font-weight: 800; font-size: 0.94rem; color: var(--text-primary);">${day.shortName}</div>
+            <div style="font-weight: 800; font-size: 0.94rem; color: var(--text-primary);">${esc(day.shortName)}</div>
             <div style="font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${day.exercises.length} övningar</div>
           `;
           btn.addEventListener("click", () => {
@@ -3706,7 +3781,7 @@
           row.innerHTML = `
             <div style="min-width: 0; flex: 1;">
               <div style="display:flex; align-items:center; gap: 6px; flex-wrap:wrap;">
-                <span style="font-weight: 800; font-size: 0.92rem;">${visibleIdx + 1}. ${ex.name}</span>
+                <span style="font-weight: 800; font-size: 0.92rem;">${visibleIdx + 1}. ${esc(ex.name)}</span>
                 ${ex.supersetGroup ? '<span class="badge badge-blue" style="padding:2px 7px; font-size:0.66rem;">Superset</span>' : ""}
               </div>
               <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">
@@ -3866,7 +3941,7 @@
           const chip = document.createElement("button");
           chip.type = "button";
           chip.className = `ex-nav-chip ${idx === sess.currentExIdx ? "current" : ""} ${allDone ? "done" : ""}`;
-          chip.innerHTML = `<span>${idx + 1}. ${ex.name}</span>${allDone ? "<span>&check;</span>" : ""}`;
+          chip.innerHTML = `<span>${idx + 1}. ${esc(ex.name)}</span>${allDone ? "<span>&check;</span>" : ""}`;
           chip.addEventListener("click", () => {
             sess.currentExIdx = idx;
             saveState();
@@ -3878,7 +3953,8 @@
         const idx = Math.min(sess.currentExIdx, sess.exercises.length - 1);
         sess.currentExIdx = idx;
         const ex = sess.exercises[idx];
-        const isSec = ex.unit === "sek";
+      const isSec = ex.unit === "sek";
+      const wstep = weightStep(ex, Math.max(0, ...ex.sets.map((s) => Number(s.weight) || 0)));
         const isMeters = ex.unit === "m";
         const isNoWeightMetric =
           isSec ||
@@ -3904,9 +3980,9 @@
                 isNoWeightMetric
                   ? ""
                   : `<div class="stepper">
-                      <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="-2.5">−</button>
+                      <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="${-wstep}">−</button>
                       <input type="number" step="0.5" inputmode="decimal" class="step-input" data-act="w-in" data-s="${sIdx}" value="${s.weight}" aria-label="Vikt kg" />
-                      <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="2.5">+</button>
+                      <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="${wstep}">+</button>
                     </div>`
               }
               <div class="stepper">
@@ -3937,7 +4013,7 @@
                   ${ex.supersetGroup ? '<span class="badge badge-blue">Superset</span>' : ""}
                   ${warmupSetTotal > 0 ? `<span class="badge badge-blue">${warmupSetTotal} uppvärmning + ${workSetTotal} arbetsset</span>` : ""}
                 </div>
-                <h3 style="font-size: 1.25rem; font-weight: 900; margin-top: 6px;">${ex.name}</h3>
+                <h3 style="font-size: 1.25rem; font-weight: 900; margin-top: 6px;">${esc(ex.name)}</h3>
                 <div style="font-size: 0.82rem; color: var(--text-secondary);">Målspann: ${workSetTotal} ${isMeters ? "varv" : "arbetsset"} × ${ex.minReps}–${ex.maxReps} ${unitText} • Vila ${formatSeconds(ex.restSec)}</div>
               </div>
               <button type="button" class="mini-btn" id="activeSwapExBtn" style="flex-shrink:0;">
@@ -3957,7 +4033,7 @@
                     <span>Teknikpåminnelse</span>
                     <span>Visa / Dölj &darr;</span>
                   </button>
-                  <div class="tip-content" id="activeTipBox">${ex.tip}</div>`
+                  <div class="tip-content" id="activeTipBox">${esc(ex.tip)}</div>`
                 : ""
             }
 
@@ -3982,7 +4058,7 @@
               <button type="button" class="btn-secondary" data-act="prev-ex" ${idx === 0 ? 'style="opacity:0.45;"' : ""}>&larr; Föregående</button>
               ${
                 hasNext
-                  ? `<button type="button" class="btn-secondary" data-act="next-ex" style="border-color: var(--emerald); color: var(--emerald-text);">Nästa: ${nextExName} &rarr;</button>`
+                  ? `<button type="button" class="btn-secondary" data-act="next-ex" style="border-color: var(--emerald); color: var(--emerald-text);">Nästa: ${esc(nextExName)} &rarr;</button>`
                   : `<button type="button" class="btn-secondary" data-act="finish-from-card" style="border-color: var(--emerald); color: var(--emerald-text);">Sista övningen klar &check;</button>`
               }
             </div>
@@ -4152,7 +4228,7 @@
           });
 
           if (prevBest1RM > 0 && todayBest1RM > prevBest1RM) {
-            highlights.push(`Nytt estimerat rekord i ${ex.name}: ${todayBestSet} (~${todayBest1RM} kg 1RM)`);
+            highlights.push(`Nytt estimerat rekord i ${esc(ex.name)}: ${todayBestSet} (~${todayBest1RM} kg 1RM)`);
           }
         });
 
@@ -4343,7 +4419,7 @@
           showToast("Skriv in namnet på övningen först.");
           return;
         }
-        const customId = "custom_" + val.toLowerCase().replace(/[^a-z0-9åäö]/g, "_");
+        const customId = customIdFor(val);
         swapContext.chosenLibObj = {
           id: customId,
           name: val,
@@ -4567,7 +4643,7 @@
         }
         return `
           <div style="background: var(--bg-input); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: var(--radius-md); padding: 12px; margin-top: 8px;">
-            <div style="font-size: 0.8rem; font-weight: 800; color: var(--emerald-text); margin-bottom: 5px;">${ev.title}</div>
+            <div style="font-size: 0.8rem; font-weight: 800; color: var(--emerald-text); margin-bottom: 5px;">${esc(ev.title)}</div>
             <p style="font-size: 0.76rem; color: var(--text-secondary); line-height: 1.5;">${ev.summary}</p>
             ${ev.whyThisSetup ? `<p style="font-size: 0.75rem; color: var(--text-primary); margin-top: 6px; line-height: 1.45; background: rgba(16, 185, 129, 0.08); padding: 7px 9px; border-radius: 8px;"><strong>Varför detta upplägg:</strong> ${ev.whyThisSetup}</p>` : ""}
             ${refsListHtml}
@@ -5153,7 +5229,7 @@
                 ${wizardState.customDays
                   .map(
                     (d, idx) => `
-                    <input type="text" class="text-input" data-custom-day-name="${idx}" value="${d.title}" placeholder="Namn på Pass ${["A", "B", "C", "D", "E", "F"][idx] || idx + 1}" />
+                    <input type="text" class="text-input" data-custom-day-name="${idx}" value="${esc(d.title)}" placeholder="Namn på Pass ${["A", "B", "C", "D", "E", "F"][idx] || idx + 1}" />
                   `
                   )
                   .join("")}
@@ -5200,7 +5276,7 @@
                           (ex, exIdx) => `
                           <div style="display:flex; align-items:center; justify-content:space-between; gap: 8px; padding: 7px 9px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 9px; margin-bottom: 5px;">
                             <div style="min-width:0; flex:1;">
-                              <div style="font-size: 0.86rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${exIdx + 1}. ${ex.name}</div>
+                              <div style="font-size: 0.86rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${exIdx + 1}. ${esc(ex.name)}</div>
                               <div style="font-size: 0.72rem; color: var(--text-secondary);">${ex.sets} × ${ex.minReps}–${ex.maxReps} ${ex.unit === "sek" ? "sek" : ex.unit === "m" ? "m" : "reps"}</div>
                             </div>
                             <div style="display:flex; gap: 4px; flex-shrink:0;">
@@ -5408,13 +5484,13 @@
               .map(
                 (day) => `
               <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 10px;">
-                <div style="font-weight: 800; font-size: 0.92rem; color: var(--emerald-text); margin-bottom: 6px;">${day.title}</div>
+                <div style="font-weight: 800; font-size: 0.92rem; color: var(--emerald-text); margin-bottom: 6px;">${esc(day.title)}</div>
                 ${day.exercises
                   .map(
                     (ex) => `
                     <div style="display:flex; align-items:center; justify-content:space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05);">
                       <div style="font-size: 0.84rem;">
-                        <strong>${ex.name}</strong> <span style="color: var(--text-muted);">(${ex.sets} × ${ex.minReps}–${ex.maxReps})</span>
+                        <strong>${esc(ex.name)}</strong> <span style="color: var(--text-muted);">(${ex.sets} × ${ex.minReps}–${ex.maxReps})</span>
                       </div>
                       <button type="button" class="mini-btn" data-wiz-cycle-ex="${ex.id}">Byt</button>
                     </div>
@@ -5735,7 +5811,7 @@
           btn.className = `day-pill ${idx === state.schemaEditDayIdx ? "active" : ""}`;
           btn.style.minWidth = "86px";
           btn.style.padding = "8px 10px";
-          btn.innerHTML = `<div style="font-weight:800; font-size:0.86rem;">${d.shortName}</div><div style="font-size:0.68rem;">${d.exercises.length} övn.</div>`;
+          btn.innerHTML = `<div style="font-weight:800; font-size:0.86rem;">${esc(d.shortName)}</div><div style="font-size:0.68rem;">${d.exercises.length} övn.</div>`;
           btn.addEventListener("click", () => {
             state.schemaEditDayIdx = idx;
             renderSchemaView();
@@ -5755,7 +5831,7 @@
             (ex, idx) => `
             <div class="lobby-ex-item">
               <div style="min-width: 0; flex: 1;">
-                <div style="font-weight: 800; font-size: 0.92rem;">${idx + 1}. ${ex.name}</div>
+                <div style="font-weight: 800; font-size: 0.92rem;">${idx + 1}. ${esc(ex.name)}</div>
                 <div style="font-size: 0.78rem; color: var(--text-secondary);">
                   ${ex.sets} set × ${ex.minReps}–${ex.maxReps} ${ex.unit === "sek" ? "sek" : ex.unit === "m" ? "m" : "reps"} • Vila ${ex.restSec}s
                 </div>
@@ -5905,7 +5981,7 @@
         const day = state.program.days[editingExTarget.dayIdx];
         const chosenLib = editingExTarget.chosenLibId ? getLibExercise(editingExTarget.chosenLibId) : null;
         if (editingExTarget.exIdx === -1) {
-          const libId = chosenLib ? chosenLib.id : "custom_" + name.toLowerCase().replace(/[^a-z0-9åäö]/g, "_");
+          const libId = chosenLib ? chosenLib.id : customIdFor(name);
           day.exercises.push(
             makeProgramEx(libId, sets, minReps, maxReps, restSec, {
               name,
@@ -5968,7 +6044,7 @@
           if (!parsed || !Array.isArray(parsed.days) || parsed.days.length === 0) {
             throw new Error("Ogiltig struktur");
           }
-          state.program = parsed;
+          const _cp = sanitizeProgram(parsed); if (!_cp) throw new Error("Ogiltigt format"); state.program = _cp;
           state.selectedLobbyDayIdx = 0;
           state.schemaEditDayIdx = 0;
           saveState();
@@ -6044,7 +6120,7 @@
             window.FirebaseSync.fetchPublicWorkouts(),
             window.FirebaseSync.fetchWorkoutRatings()
           ]);
-          workoutsBankState.communityWorkouts = Array.isArray(pubList) ? pubList : [];
+          workoutsBankState.communityWorkouts = Array.isArray(pubList) ? sanitizeWorkouts(pubList) : [];
           workoutsBankState.cloudRatingsByWorkout = ratingsMap || {};
         }
         renderWorkoutsBankView();
@@ -6126,12 +6202,12 @@
                 ? `<span class="badge badge-blue" style="padding: 2px 8px; font-size: 0.68rem;">Temapass</span>`
                 : w.isMine
                 ? `<span class="badge badge-emerald" style="padding: 2px 8px; font-size: 0.68rem;">${w.visibility === "public" ? "Mitt (Publikt)" : "Mitt (Privat)"}</span>`
-                : `<span class="badge badge-amber" style="padding: 2px 8px; font-size: 0.68rem;">Community • ${w.authorName || "Användare"}</span>`;
+                : `<span class="badge badge-amber" style="padding: 2px 8px; font-size: 0.68rem;">Community • ${esc(w.authorName || "Användare")}</span>`;
 
             const starsHtml = [1, 2, 3, 4, 5]
               .map((starNum) => {
                 const isFilled = rating.myRating > 0 ? starNum <= rating.myRating : starNum <= Math.round(rating.avg);
-                return `<button type="button" class="star-btn ${isFilled ? "filled" : ""}" data-wb-rate="${w.id}:${starNum}" aria-label="Betygsätt ${starNum} av 5 stjärnor">&#9733;</button>`;
+                return `<button type="button" class="star-btn ${isFilled ? "filled" : ""}" data-wb-rate="${esc(w.id)}:${starNum}" aria-label="Betygsätt ${starNum} av 5 stjärnor">&#9733;</button>`;
               })
               .join("");
 
@@ -6144,7 +6220,7 @@
               .map(
                 (ex, i) => `
                 <div style="display:flex; justify-content:space-between; font-size: 0.78rem; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-secondary);">
-                  <span>${i + 1}. ${ex.name}</span>
+                  <span>${i + 1}. ${esc(ex.name)}</span>
                   <span style="color: var(--text-muted);">${ex.sets} × ${ex.minReps}–${ex.maxReps} ${ex.unit === "sek" ? "sek" : ex.unit === "m" ? "m" : "reps"}</span>
                 </div>
               `
@@ -6157,19 +6233,19 @@
                   <div style="min-width: 0;">
                     <div style="display:flex; align-items:center; gap: 6px; flex-wrap:wrap; margin-bottom: 4px;">
                       ${sourceBadge}
-                      <span class="badge" style="background: var(--bg-surface-2); color: var(--text-secondary); border: 1px solid var(--border); padding: 2px 8px; font-size: 0.68rem;">${w.theme || "Helkropp"}</span>
+                      <span class="badge" style="background: var(--bg-surface-2); color: var(--text-secondary); border: 1px solid var(--border); padding: 2px 8px; font-size: 0.68rem;">${esc(w.theme || "Helkropp")}</span>
                       <span style="font-size: 0.72rem; color: var(--text-muted);">~${w.durationMin || 40} min</span>
                     </div>
-                    <div style="font-size: 0.98rem; font-weight: 900; color: var(--text-primary);">${w.title}</div>
+                    <div style="font-size: 0.98rem; font-weight: 900; color: var(--text-primary);">${esc(w.title)}</div>
                   </div>
                   ${
                     w.isMine
-                      ? `<button type="button" class="mini-btn danger" data-wb-del="${w.id}" aria-label="Ta bort eget pass">&times;</button>`
+                      ? `<button type="button" class="mini-btn danger" data-wb-del="${esc(w.id)}" aria-label="Ta bort eget pass">&times;</button>`
                       : ""
                   }
                 </div>
 
-                ${w.description ? `<p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 8px;">${w.description}</p>` : ""}
+                ${w.description ? `<p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 8px;">${esc(w.description)}</p>` : ""}
 
                 <details style="margin-bottom: 10px;">
                   <summary style="cursor: pointer; font-size: 0.76rem; font-weight: 700; color: var(--emerald-text); list-style: none;">
@@ -6186,7 +6262,7 @@
                     ${ratingText}
                   </div>
 
-                  <button type="button" class="btn-primary" style="width: auto; min-height: 38px; padding: 0 14px; font-size: 0.82rem; box-shadow: none;" data-wb-start="${w.id}">
+                  <button type="button" class="btn-primary" style="width: auto; min-height: 38px; padding: 0 14px; font-size: 0.82rem; box-shadow: none;" data-wb-start="${esc(w.id)}">
                     Starta pass &rarr;
                   </button>
                 </div>
@@ -6298,7 +6374,7 @@
               (ex, idx) => `
               <div style="display:flex; align-items:center; justify-content:space-between; gap: 6px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; margin-bottom: 5px;">
                 <div style="min-width:0; flex:1;">
-                  <div style="font-size: 0.84rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${idx + 1}. ${ex.name}</div>
+                  <div style="font-size: 0.84rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${idx + 1}. ${esc(ex.name)}</div>
                   <div style="font-size: 0.72rem; color: var(--text-secondary);">${ex.sets} set × ${ex.minReps}–${ex.maxReps} ${ex.unit === "sek" ? "sek" : ex.unit === "m" ? "m" : "reps"}</div>
                 </div>
                 <div style="display:flex; gap: 4px; flex-shrink:0;">
@@ -6580,7 +6656,7 @@
                     })
                     .join(", ");
                   return `<div style="padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.84rem;">
-                    <strong>${ex.name}:</strong> <span style="color: var(--text-secondary);">${setsStr}</span>
+                    <strong>${esc(ex.name)}:</strong> <span style="color: var(--text-secondary);">${setsStr}</span>
                   </div>`;
                 })
                 .join("");
@@ -6590,7 +6666,7 @@
                   <div class="card-header-row">
                     <div>
                       <span class="badge badge-emerald">${dateLabel} • ${mins} min</span>
-                      <h3 style="font-size: 1.05rem; font-weight: 900; margin-top: 6px;">${s.dayTitle}</h3>
+                      <h3 style="font-size: 1.05rem; font-weight: 900; margin-top: 6px;">${esc(s.dayTitle)}</h3>
                     </div>
                     <div style="display:flex; gap: 6px; flex-shrink:0;">
                       <button type="button" class="mini-btn" data-edit-session="${s.id}">Redigera</button>
@@ -6628,7 +6704,8 @@
         if (!delBtn) return;
         const id = delBtn.dataset.delSession;
         showConfirm("Ta bort loggat pass?", "Vill du ta bort detta pass från kalendern?", () => {
-          state.history = state.history.filter((s) => s.id !== id);
+          state.deletedIds = [...new Set([...(state.deletedIds || []), id])];
+        state.history = state.history.filter((s) => s.id !== id);
           saveState();
           renderCalendarView();
           renderTrainLobby();
@@ -6693,7 +6770,7 @@
             return `
               <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; margin-bottom: 10px;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap: 6px; margin-bottom: 6px;">
-                  <input type="text" class="text-input" style="height: 38px; font-weight: 800; font-size: 0.88rem;" data-es-name="${exIdx}" value="${ex.name}" />
+                  <input type="text" class="text-input" style="height: 38px; font-weight: 800; font-size: 0.88rem;" data-es-name="${exIdx}" value="${esc(ex.name)}" />
                   <button type="button" class="mini-btn danger" data-es-del-ex="${exIdx}" title="Ta bort övning">Ta bort</button>
                 </div>
                 <select class="select-box" style="height: 36px; font-size: 0.78rem; margin-bottom: 8px;" data-es-lib-select="${exIdx}">
@@ -6880,7 +6957,9 @@
 
         const idx = state.history.findIndex((s) => s.id === editingSessionDraft.id);
         if (idx !== -1) {
+          editingSessionDraft._mod = Date.now();
           state.history[idx] = editingSessionDraft;
+          state.history.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
           state.selectedCalDate = editingSessionDraft.date;
           saveState();
           document.getElementById("editSessionModal").classList.remove("open");
@@ -6951,7 +7030,7 @@
             return `
               <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 9px; margin-bottom: 8px;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap: 6px; margin-bottom: 6px;">
-                  <strong style="font-size: 0.86rem;">${exIdx + 1}. ${ex.name}</strong>
+                  <strong style="font-size: 0.86rem;">${exIdx + 1}. ${esc(ex.name)}</strong>
                   <button type="button" class="mini-btn danger" data-lp-del-ex="${exIdx}">Ta bort</button>
                 </div>
                 <div style="display:grid; grid-template-columns: 30px 1fr 1fr 82px 30px; gap: 5px; font-size: 0.66rem; font-weight: 800; color: var(--text-muted); text-align: center; margin-bottom: 4px;">
@@ -7386,7 +7465,7 @@
             (r) => `
             <div style="display:flex; align-items:center; justify-content:space-between; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
               <div>
-                <div style="font-weight: 800; font-size: 0.9rem;">${r.name}</div>
+                <div style="font-weight: 800; font-size: 0.9rem;">${esc(r.name)}</div>
                 <div style="font-size: 0.76rem; color: var(--text-secondary);">Bästa set: ${r.bestW} kg × ${r.bestReps}</div>
               </div>
               <span class="badge badge-emerald">~${r.best1RM} kg 1RM</span>
@@ -7517,13 +7596,13 @@
                 <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 11px 12px; margin-bottom: 8px;">
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                     <div style="min-width:0;">
-                      <div style="font-weight: 800; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${u.displayName || "Användare"}</div>
+                      <div style="font-weight: 800; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(u.displayName || "Användare")}</div>
                       <div style="font-size: 0.74rem; color: var(--emerald-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${u.email || ""}</div>
                     </div>
                     <span class="badge badge-emerald">${u.workoutCount || 0} pass</span>
                   </div>
                   <div style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 6px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px;">
-                    <span>Schema: ${u.programName || "–"}</span>
+                    <span>Schema: ${esc(u.programName || "–")}</span>
                     <span>Volym: ${volTon}</span>
                     <span>Senaste pass: ${u.lastWorkoutDate || "Inget"}</span>
                   </div>
@@ -7537,13 +7616,17 @@
       }
 
       document.getElementById("loadDemoBtn").addEventListener("click", () => {
+        if (state.history.length > 0 && !window.__demoOk) {
+          showConfirm("Lägga till exempeldata?", "Demo-passen läggs till bland dina riktiga pass. Du kan ta bort dem i kalendern.", () => { window.__demoOk = true; document.getElementById("loadDemoBtn").click(); window.__demoOk = false; });
+          return;
+        }
         const makePastISO = (daysAgo) => {
           const d = new Date(Date.now() - daysAgo * 86400000);
           const tz = d.getTimezoneOffset() * 60000;
           return new Date(d.getTime() - tz).toISOString().split("T")[0];
         };
 
-        state.history = [
+        state.history = mergeWorkoutHistories(state.history, [
           {
             id: "demo_1",
             date: makePastISO(24),
@@ -7596,13 +7679,13 @@
               { id: "lat_pulldown", name: "Latsdrag / Chins", unit: "reps", sets: [{ weight: 52.5, reps: 7 }, { weight: 52.5, reps: 7 }, { weight: 52.5, reps: 7 }] }
             ]
           }
-        ];
+      ]);
 
-        state.selectedLobbyDayIdx = 0;
-        saveState();
-        document.getElementById("settingsModal").classList.remove("open");
-        renderAll();
-        showToast("Exempeldata laddad! Se rekommenderad höjning på Pass A.");
+      state.selectedLobbyDayIdx = 0;
+      saveState();
+      document.getElementById("settingsModal").classList.remove("open");
+      renderAll();
+      showToast("Exempeldata laddad! Se rekommenderad höjning på Pass A.");
       });
 
       document.getElementById("exportJsonBtn").addEventListener("click", () => {
@@ -7626,7 +7709,15 @@
             if (!parsed || !parsed.program || !Array.isArray(parsed.history)) {
               throw new Error("Ogiltig backupfil");
             }
-            state = { ...state, ...parsed };
+            const _p = sanitizeProgram(parsed.program);
+          if (!_p) throw new Error("Ogiltigt schema");
+          const _imp = sanitizeHistory(parsed.history);
+          state.program = _p;
+          state.deletedIds = (state.deletedIds || []).filter((i) => !_imp.some((s) => s.id === i));
+          state.history = mergeWorkoutHistories(state.history, _imp);
+          if (Array.isArray(parsed.customWorkouts)) state.customWorkouts = sanitizeWorkouts(parsed.customWorkouts);
+          if (parsed.workoutRatingsLocal && typeof parsed.workoutRatingsLocal === "object") state.workoutRatingsLocal = { ...(state.workoutRatingsLocal || {}), ...parsed.workoutRatingsLocal };
+          if (typeof parsed.onboardingDone === "boolean") state.onboardingDone = parsed.onboardingDone;
             saveState();
             document.getElementById("settingsModal").classList.remove("open");
             renderAll();
@@ -7641,10 +7732,9 @@
 
       document.getElementById("clearHistoryBtn").addEventListener("click", () => {
         showConfirm("Rensa all historik?", "Är du säker på att du vill radera alla sparade träningspass?", () => {
+          state.deletedIds = [...new Set([...(state.deletedIds || []), ...state.history.map((s) => s.id).filter(Boolean)])];
           state.history = [];
-          try {
-            localStorage.removeItem(SAFETY_HISTORY_KEY);
-          } catch (_) {}
+          try { localStorage.removeItem(SAFETY_HISTORY_KEY); } catch (_) {}
           saveState();
           document.getElementById("settingsModal").classList.remove("open");
           renderAll();
@@ -7693,7 +7783,7 @@
           const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
           const manifestUrl = URL.createObjectURL(blob);
           const linkEl = document.getElementById("pwaManifestLink");
-          if (linkEl) linkEl.href = manifestUrl;
+          /* statisk manifest används */
         } catch (_) {}
 
         if ("serviceWorker" in navigator) {
@@ -7717,9 +7807,7 @@
                 );
               });
             `;
-            const swBlob = new Blob([swCode], { type: "application/javascript" });
-            const swUrl = URL.createObjectURL(swBlob);
-            navigator.serviceWorker.register(swUrl).catch(() => {});
+            navigator.serviceWorker.register("./sw.js").catch(() => {});
           } catch (_) {}
         }
 
