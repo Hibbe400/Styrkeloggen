@@ -2,7 +2,7 @@
 <html lang="sv" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -13,7 +13,7 @@
   <!-- Inline SVG App-ikon & dynamiskt PWA-manifest för hemskärmen -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2310b981'/%3E%3Cpath d='M120 216h32v80h-32zm240 0h32v80h-32zM72 184h36v144H72zm332 0h36v144h-36zM152 240h208v32H152z' fill='%230f172a'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%2310b981'/%3E%3Cpath d='M120 216h32v80h-32zm240 0h32v80h-32zM72 184h36v144H72zm332 0h36v144h-36zM152 240h208v32H152z' fill='%230f172a'/%3E%3C/svg%3E" />
-  <link id="pwaManifestLink" rel="manifest" href="manifest.webmanifest" />
+  <link id="pwaManifestLink" rel="manifest" href="" />
 
   <style>
     /* ==========================================================================
@@ -275,6 +275,38 @@
       transform: scale(0.98);
     }
 
+    /* Klassisk Google Sign-In-knapp */
+    .btn-google {
+      width: 100%;
+      min-height: 50px;
+      border-radius: var(--radius-md);
+      border: 1px solid #dadce0;
+      background-color: #ffffff;
+      color: #1f1f1f;
+      font-family: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      font-size: 0.96rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 0 16px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22), 0 1px 2px rgba(0, 0, 0, 0.16);
+      transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-google:hover {
+      background-color: #f8fafc;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28), 0 1px 3px rgba(0, 0, 0, 0.18);
+    }
+
+    .btn-google:active {
+      background-color: #f1f5f9;
+      transform: scale(0.985);
+    }
+
     .btn-secondary {
       width: 100%;
       min-height: 46px;
@@ -442,6 +474,50 @@
       border-left: 3px solid var(--blue);
     }
 
+    /* Superset-kontrollkort & toggle */
+    .superset-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+
+    .superset-banner.off {
+      background: var(--bg-input);
+      border-color: var(--border);
+    }
+
+    .ss-toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: var(--radius-full);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      background: var(--blue-dim);
+      color: var(--blue);
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .ss-toggle-pill.off {
+      background: var(--bg-surface-2);
+      border-color: var(--border-strong);
+      color: var(--text-muted);
+    }
+
+    .ss-toggle-pill:active {
+      transform: scale(0.95);
+    }
+
     /* ==========================================================================
        5. AKTIVT PASS – FOKUSVY (Gym-läge)
        ========================================================================== */
@@ -550,8 +626,8 @@
     /* Set-tabell */
     .sets-header {
       display: grid;
-      grid-template-columns: 32px 1fr 1fr 50px;
-      gap: 8px;
+      grid-template-columns: 32px 1fr 1fr 48px 28px;
+      gap: 6px;
       padding: 0 4px 6px 4px;
       font-size: 0.72rem;
       font-weight: 800;
@@ -562,13 +638,13 @@
     }
 
     .sets-header.single-metric {
-      grid-template-columns: 32px 1fr 50px;
+      grid-template-columns: 32px 1fr 48px 28px;
     }
 
     .set-row {
       display: grid;
-      grid-template-columns: 32px 1fr 1fr 50px;
-      gap: 8px;
+      grid-template-columns: 32px 1fr 1fr 48px 28px;
+      gap: 6px;
       align-items: center;
       padding: 6px 4px;
       border-radius: var(--radius-md);
@@ -579,7 +655,30 @@
     }
 
     .set-row.single-metric {
-      grid-template-columns: 32px 1fr 50px;
+      grid-template-columns: 32px 1fr 48px 28px;
+    }
+
+    .set-del-btn {
+      width: 28px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .set-del-btn:hover,
+    .set-del-btn:active {
+      background: var(--danger-dim);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
     }
 
     .set-row.completed {
@@ -1160,25 +1259,6 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
-  .text-input, .textarea-input, .select-box { font-size: 16px !important; }
-  
-    /* Google-knapp enligt Googles varumärkesriktlinjer (ljust tema) */
-    .btn-google {
-      display: inline-flex; align-items: center; justify-content: center; gap: 12px;
-      width: 100%; min-height: 44px; padding: 0 12px;
-      background: #ffffff; color: #1f1f1f; border: 1px solid #747775; border-radius: 4px;
-      font-family: Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 14px; font-weight: 500; letter-spacing: 0.25px;
-      cursor: pointer; position: relative; overflow: hidden;
-      transition: box-shadow 0.2s ease, background-color 0.2s ease;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .btn-google::after { content: ""; position: absolute; inset: 0; background: #303030; opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
-    .btn-google:hover { box-shadow: 0 1px 2px rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15); }
-    .btn-google:hover::after { opacity: 0.08; }
-    .btn-google:active::after, .btn-google:focus-visible::after { opacity: 0.12; }
-    .btn-google:focus-visible { outline: 2px solid #a8c7fa; outline-offset: 2px; }
-    .btn-google:disabled { background: #ffffff61; border-color: #1f1f1f1f; color: #1f1f1f61; cursor: default; }
-    .btn-google span { position: relative; }
   </style>
 </head>
 <body>
@@ -1270,6 +1350,9 @@
                 <button type="button" class="metric-tab" data-hyrox-lobby-min="60">60 min</button>
               </div>
             </div>
+
+            <!-- Superset-väljare i lobbyn (visas när passet har superset-övningar) -->
+            <div id="lobbySupersetControlBox" style="display:none;"></div>
 
             <!-- Förhandsgranskning + byt/ändra ordning före passet -->
             <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 8px;">
@@ -1446,7 +1529,7 @@
           </div>
 
           <div class="canvas-wrap">
-            <canvas id="progressChart" role="img" aria-label="Diagram över styrkeutveckling"></canvas>
+            <canvas id="progressChart"></canvas>
           </div>
           <p id="chartCaption" style="font-size: 0.76rem; color: var(--text-muted); margin-top: 8px; text-align: center;">
             Visar tyngsta set per pass.
@@ -1561,7 +1644,7 @@
        MODAL 2: SMART ÖVNINGSBYTE (Idag vs Permanent)
        ======================================================================== -->
   <div id="swapModal" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-sheet">
+    <div class="modal-sheet" style="position: relative;">
       <div class="card-header-row">
         <h2 class="section-title" id="swapModalTitle">Byt ut övning</h2>
         <button type="button" class="mini-btn" data-close-modal="swapModal">Stäng</button>
@@ -1579,7 +1662,7 @@
       <div style="display:flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px;" id="swapCategoryPills"></div>
       <div id="swapLibraryList" style="max-height: 210px; overflow-y: auto; margin-bottom: 12px;"></div>
 
-      <div style="border-top: 1px solid var(--border); padding-top: 10px; margin-bottom: 12px;">
+      <div style="border-top: 1px solid var(--border); padding-top: 10px;">
         <div style="font-size: 0.76rem; color: var(--text-muted); margin-bottom: 6px;">Eller skriv valfri egen övning:</div>
         <div style="display:flex; gap: 8px;">
           <input type="text" id="swapCustomNameInput" class="text-input" placeholder="T.ex. Maskinrodd..." />
@@ -1587,13 +1670,21 @@
         </div>
       </div>
 
-      <div id="swapConfirmPanel" style="display:none; background: var(--bg-input); border: 1px solid var(--emerald); border-radius: var(--radius-md); padding: 12px;">
-        <div style="font-size: 0.84rem; font-weight: 800; margin-bottom: 8px;">
-          Vald övning: <span id="swapChosenName" style="color: var(--emerald-text);"></span>
-        </div>
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-          <button type="button" class="btn-secondary" id="swapTodayOnlyBtn" style="min-height: 42px; font-size: 0.82rem;">Bara idag</button>
-          <button type="button" class="btn-primary" id="swapPermanentBtn" style="min-height: 42px; font-size: 0.82rem;">Byt permanent</button>
+      <!-- Direkt bekräftelsepanel som dyker upp direkt över modalen utan att du behöver scrolla -->
+      <div id="swapConfirmPanel" style="display:none; position: fixed; inset: 0; z-index: 80; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 16px;">
+        <div style="width: 100%; max-width: 400px; background: var(--bg-surface); border: 1px solid var(--emerald); border-radius: var(--radius-lg); padding: 18px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom: 6px;">
+            <span class="badge badge-emerald">Bekräfta övningsbyte</span>
+            <button type="button" class="mini-btn" id="swapCancelChoiceBtn">Ändra val</button>
+          </div>
+          <div style="font-size: 1.05rem; font-weight: 900; color: var(--text-primary); margin-bottom: 4px;" id="swapChosenName"></div>
+          <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 14px;">
+            Vill du bara byta övningen i dagens pass eller uppdatera ditt schema permanent?
+          </p>
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <button type="button" class="btn-secondary" id="swapTodayOnlyBtn" style="min-height: 46px; font-size: 0.86rem;">Bara idag</button>
+            <button type="button" class="btn-primary" id="swapPermanentBtn" style="min-height: 46px; font-size: 0.86rem;">Byt permanent</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1694,6 +1785,15 @@
           </select>
         </div>
       </div>
+      <div style="margin-bottom: 14px;">
+        <label style="display:block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 4px;">Superset-koppling (valfritt)</label>
+        <select id="editExSuperset" class="select-box" style="margin-bottom:0;">
+          <option value="">Ingen (fristående övning)</option>
+          <option value="S1">Superset S1 (par 1)</option>
+          <option value="S2">Superset S2 (par 2)</option>
+          <option value="S3">Superset S3 (par 3)</option>
+        </select>
+      </div>
       <button type="button" class="btn-primary" id="saveEditExBtn" style="min-height: 46px;">Spara övning</button>
     </div>
   </div>
@@ -1719,15 +1819,16 @@
           <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 10px;">
             Logga in med Google så sparas dina träningspass, ditt schema och dina personbästa automatiskt i molnet mellan mobil och dator.
           </p>
-          <button type="button" class="btn-google" id="googleSignInBtn">
-          <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true" style="display:block; flex-shrink:0;">
-            <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-            <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-            <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-            <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-          </svg>
-          <span>Logga in med Google</span>
-        </button>
+          <button type="button" class="btn-google" id="googleSignInBtn" style="min-height: 46px; font-size: 0.92rem;">
+            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
+              <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+              <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+              <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+              <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+              <path fill="none" d="M0 0h48v48H0z"/>
+            </svg>
+            <span>Logga in med Google</span>
+          </button>
         </div>
 
         <div id="accountSignedInBox" style="display:none;">
@@ -2013,12 +2114,13 @@
       </p>
 
       <div style="display:flex; flex-direction: column; gap: 10px; margin-bottom: 12px;">
-        <button type="button" class="btn-google" id="welcomeGoogleSignInBtn" style="min-height: 50px;">
-          <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true" style="display:block; flex-shrink:0;">
+        <button type="button" class="btn-google" id="welcomeGoogleSignInBtn">
+          <svg width="21" height="21" viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
             <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
             <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
             <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+            <path fill="none" d="M0 0h48v48H0z"/>
           </svg>
           <span>Logga in med Google</span>
         </button>
@@ -2153,7 +2255,6 @@
           } finally {
             isApplyingCloudState = false;
           }
-          // Skriv tillbaka sammanslagen historik (lokalt + moln) så inget går förlorat
           if (typeof window.getSerializableAppState === "function") {
             await saveUserToCloud(window.getSerializableAppState(), false);
           }
@@ -2568,61 +2669,6 @@
         const now = new Date();
         const tzOffset = now.getTimezoneOffset() * 60000;
         return new Date(now.getTime() - tzOffset).toISOString().split("T")[0];
-      }
-
-
-      function esc(v) {
-        return String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-      }
-      function customIdFor(n) {
-        const s = String(n).trim().toLowerCase();
-        let h = 0;
-        for (const c of s) h = (h * 31 + c.codePointAt(0)) | 0;
-        return "custom_" + s.replace(/[^a-z0-9åäö]/g, "_").slice(0, 24) + "_" + (h >>> 0).toString(36);
-      }
-      function weightStep(ex, w) {
-        if (/hantel|hantlar|kettlebell|goblet|utfall|bulgar|sidolyft|flyes|curl|arnold|shrugs/i.test((ex && ex.name) || "")) return 2;
-        return (Number(w) || 0) < 30 ? 1 : 2.5;
-      }
-      const _num = (v, min, max, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d; };
-      const _str = (v, max) => String(v == null ? "" : v).slice(0, max);
-      const _cl = (v, max) => _str(v, max).replace(/[<>"`]/g, "");
-      const _unit = (u) => (u === "sek" || u === "m" ? u : "reps");
-      function _sanEx(e) {
-        const minReps = _num(e.minReps, 0, 5000, 6);
-        return { ...e,
-          uid: _str(e.uid || "ex_" + Math.random().toString(36).slice(2, 9), 40),
-          id: _str(e.id || customIdFor(e.name), 80), name: _str(e.name, 100),
-          sets: _num(e.sets, 1, 12, 3), minReps, maxReps: _num(e.maxReps, minReps, 5000, minReps),
-          restSec: _num(e.restSec, 0, 900, 90), unit: _unit(e.unit),
-          defaultWeight: _num(e.defaultWeight, 0, 20000, 20), isCore: e.isCore !== false,
-          supersetGroup: e.supersetGroup ? _str(e.supersetGroup, 10) : null, tip: _str(e.tip, 400) };
-      }
-      function sanitizeProgram(p) {
-        if (!p || typeof p !== "object" || !Array.isArray(p.days) || p.days.length === 0 || p.days.length > 14) return null;
-        const days = p.days.filter((d) => d && typeof d === "object" && Array.isArray(d.exercises)).map((d, i) => ({ ...d,
-          id: _str(d.id || "day_" + i, 60), shortName: _str(d.shortName || "Pass " + (i + 1), 40),
-          title: _str(d.title || d.shortName || "Pass " + (i + 1), 120), subtitle: _str(d.subtitle, 160),
-          exercises: d.exercises.slice(0, 40).filter((e) => e && typeof e === "object" && e.name).map(_sanEx) }));
-        if (days.length === 0) return null;
-        return { ...p, name: _str(p.name || "Mitt schema", 80), daysPerWeek: _num(p.daysPerWeek, 1, 7, days.length), days };
-      }
-      function sanitizeHistory(h) {
-        if (!Array.isArray(h)) return [];
-        return h.filter((s) => s && typeof s === "object" && /^\d{4}-\d{2}-\d{2}$/.test(s.date || "") && Array.isArray(s.exercises)).map((s) => ({ ...s,
-          id: _str(s.id || "sess_" + s.date + "_" + Math.random().toString(36).slice(2, 7), 60),
-          dayId: _str(s.dayId, 60), dayTitle: _str(s.dayTitle, 120), durationSec: _num(s.durationSec, 0, 86400, 0), comment: _str(s.comment, 400),
-          exercises: s.exercises.filter((e) => e && typeof e === "object" && Array.isArray(e.sets)).map((e) => ({ ...e,
-            id: _str(e.id || customIdFor(e.name || "x"), 80), name: _str(e.name, 100), unit: _unit(e.unit),
-            sets: e.sets.filter((x) => x && typeof x === "object").map((x) => ({ ...x, weight: _num(x.weight, 0, 20000, 0), reps: _num(x.reps, 0, 5000, 0), isWarmup: Boolean(x.isWarmup), rir: _str(x.rir, 12) })) })) }));
-      }
-      function sanitizeWorkouts(list) {
-        if (!Array.isArray(list)) return [];
-        return list.slice(0, 300).filter((w) => w && typeof w === "object" && w.id && Array.isArray(w.exercises)).map((w) => ({ ...w,
-          id: String(w.id).replace(/[^A-Za-z0-9_\-]/g, "").slice(0, 80), title: _cl(w.title, 80), description: _cl(w.description, 400),
-          theme: _cl(w.theme, 30), authorName: _cl(w.authorName, 40), authorUid: _cl(w.authorUid, 64),
-          durationMin: _num(w.durationMin, 1, 600, 40), visibility: w.visibility === "public" ? "public" : "private",
-          exercises: w.exercises.slice(0, 30).filter((e) => e && typeof e === "object" && e.name).map((e) => { const x = _sanEx(e); x.name = _cl(x.name, 100); x.tip = _cl(x.tip, 400); return x; }) })).filter((w) => w.id);
       }
 
       function formatDateSv(iso) {
@@ -3091,12 +3137,11 @@
 
       let state = {
         onboardingDone: false,
-        deletedIds: [],
-        programUpdatedAt: 0,
         welcomePromptSeen: false,
         program: getUserDefaultProgram(),
         selectedLobbyDayIdx: 0,
         sessionDurationMode: "full",
+        supersetEnabled: true,
         schemaEditDayIdx: 0,
         activeSession: null,
         history: [],
@@ -3125,7 +3170,7 @@
           arr.forEach((sess) => {
             if (!sess || typeof sess !== "object") return;
             const key = sess.id || `${sess.date}_${sess.dayTitle}_${sess.durationSec || 0}`;
-            const dead = state && Array.isArray(state.deletedIds) ? state.deletedIds : []; if (sess.id && dead.includes(sess.id)) return; const prev = map.get(key); if (!prev || (Number(sess._mod) || 0) >= (Number(prev._mod) || 0)) map.set(key, sess);
+            map.set(key, sess);
           });
         };
         addList(listA);
@@ -3146,12 +3191,11 @@
       function getSerializableState() {
         return {
           onboardingDone: state.onboardingDone,
-          deletedIds: state.deletedIds,
-          programUpdatedAt: state.programUpdatedAt,
           welcomePromptSeen: state.welcomePromptSeen,
           program: state.program,
           selectedLobbyDayIdx: state.selectedLobbyDayIdx,
           sessionDurationMode: state.sessionDurationMode,
+          supersetEnabled: state.supersetEnabled !== false,
           history: state.history,
           customWorkouts: state.customWorkouts || [],
           workoutRatingsLocal: state.workoutRatingsLocal || {}
@@ -3164,12 +3208,10 @@
         if (!cloudData || typeof cloudData !== "object") return;
         const localHist = Array.isArray(state.history) ? state.history : [];
         const cloudHist = Array.isArray(cloudData.history) ? cloudData.history : [];
-        if (Array.isArray(cloudData.deletedIds)) state.deletedIds = [...new Set([...(state.deletedIds || []), ...cloudData.deletedIds])];
-        const mergedHistory = mergeWorkoutHistories(localHist, sanitizeHistory(cloudHist));
+        const mergedHistory = mergeWorkoutHistories(localHist, cloudHist);
 
-        const _cp = sanitizeProgram(cloudData.program);
-        if (_cp && (Number(cloudData.programUpdatedAt) || 0) >= (Number(state.programUpdatedAt) || 0)) {
-          state.program = _cp; state.programUpdatedAt = Number(cloudData.programUpdatedAt) || 0; state._progJson = JSON.stringify(_cp);
+        if (cloudData.program && Array.isArray(cloudData.program.days) && cloudData.program.days.length > 0) {
+          state.program = cloudData.program;
         }
         if (typeof cloudData.onboardingDone === "boolean") {
           state.onboardingDone = cloudData.onboardingDone;
@@ -3186,9 +3228,12 @@
         if (cloudData.sessionDurationMode) {
           state.sessionDurationMode = cloudData.sessionDurationMode;
         }
+        if (typeof cloudData.supersetEnabled === "boolean") {
+          state.supersetEnabled = cloudData.supersetEnabled;
+        }
         if (Array.isArray(cloudData.customWorkouts)) {
           const cwMap = new Map();
-          [...(state.customWorkouts || []), ...sanitizeWorkouts(cloudData.customWorkouts)].forEach((w) => {
+          [...(state.customWorkouts || []), ...cloudData.customWorkouts].forEach((w) => {
             if (w && w.id) cwMap.set(w.id, w);
           });
           state.customWorkouts = Array.from(cwMap.values());
@@ -3233,35 +3278,28 @@
           if (raw) {
             const parsed = JSON.parse(raw);
             if (parsed && typeof parsed === "object") {
-              const _p = sanitizeProgram(parsed.program);
-          if (!_p) throw new Error("Ogiltigt schema");
-          const _imp = sanitizeHistory(parsed.history);
-          state.program = _p;
-          state.deletedIds = (state.deletedIds || []).filter((i) => !_imp.some((s) => s.id === i));
-          state.history = mergeWorkoutHistories(state.history, _imp);
-          if (Array.isArray(parsed.customWorkouts)) state.customWorkouts = sanitizeWorkouts(parsed.customWorkouts);
-          if (parsed.workoutRatingsLocal && typeof parsed.workoutRatingsLocal === "object") state.workoutRatingsLocal = { ...(state.workoutRatingsLocal || {}), ...parsed.workoutRatingsLocal };
-          if (typeof parsed.onboardingDone === "boolean") state.onboardingDone = parsed.onboardingDone;
+              state = { ...state, ...parsed };
             }
           }
-          state.program = sanitizeProgram(state.program);
-          if (!state.program) {
+          if (!state.program || !Array.isArray(state.program.days) || state.program.days.length === 0) {
             state.program = getUserDefaultProgram();
           }
-          state.deletedIds = Array.isArray(state.deletedIds) ? state.deletedIds : [];
-          state.history = sanitizeHistory(state.history);
-          state.customWorkouts = sanitizeWorkouts(state.customWorkouts);
+          if (!Array.isArray(state.history)) {
+            state.history = [];
+          }
           if (!Array.isArray(state.customWorkouts)) {
             state.customWorkouts = [];
           }
           if (!state.workoutRatingsLocal || typeof state.workoutRatingsLocal !== "object") {
             state.workoutRatingsLocal = {};
           }
+          if (typeof state.supersetEnabled !== "boolean") {
+            state.supersetEnabled = true;
+          }
           if (Array.isArray(safetyHist) && safetyHist.length > state.history.length) {
             state.history = mergeWorkoutHistories(state.history, safetyHist);
           }
           saveSafetyBackup(state.history);
-          state._progJson = JSON.stringify(state.program);
           if (state.selectedLobbyDayIdx >= state.program.days.length) {
             state.selectedLobbyDayIdx = 0;
           }
@@ -3272,8 +3310,6 @@
 
       function saveState() {
         try {
-          const _pj = JSON.stringify(state.program);
-          if (_pj !== state._progJson) { state._progJson = _pj; state.programUpdatedAt = Date.now(); }
           saveSafetyBackup(state.history);
           localStorage.setItem(
             STORAGE_KEY,
@@ -3282,8 +3318,9 @@
               activeSession: state.activeSession
             })
           );
-          clearTimeout(window.__cloudT);
-          window.__cloudT = setTimeout(() => { try { if (window.FirebaseSync && typeof window.FirebaseSync.saveToCloud === "function") window.FirebaseSync.saveToCloud(getSerializableState(), false); } catch (_) {} }, 4000);
+          if (window.FirebaseSync && typeof window.FirebaseSync.saveToCloud === "function") {
+            window.FirebaseSync.saveToCloud(getSerializableState(), false);
+          }
         } catch (err) {
           console.warn("Kunde inte spara lokalt:", err);
         }
@@ -3417,7 +3454,7 @@
         }
 
         const maxWeight = Math.max(...lastSets.map((s) => Number(s.weight) || 0));
-        const step = weightStep(progEx, maxWeight);
+        const step = maxWeight < 30 ? 1 : 2.5;
         const warmupThreshold = maxWeight * 0.85;
 
         const explicitWarmups = lastSets.filter((s) => s.isWarmup);
@@ -3500,26 +3537,15 @@
         intervalId: null,
         targetExIdx: null,
         targetSetIdx: null,
-        selectedRir: ""
+        selectedRir: "",
+        returnToExIdx: null
       };
-
-      function tickTimer() {
-        if (!timer.running) return;
-        const rem = Math.max(0, Math.ceil((timer.endAt - Date.now()) / 1000));
-        timer.remaining = rem;
-        if (rem <= 0) { timer.running = false; timer.finished = true; clearInterval(timer.intervalId); renderTimerUI(); playTimerDoneChime(); }
-        else renderTimerUI();
-      }
-      document.addEventListener("visibilitychange", () => { if (!document.hidden) tickTimer(); });
-      document.addEventListener("click", () => {
-        try { const A = window.AudioContext || window.webkitAudioContext; if (A) { window.__ac = window.__ac || new A(); if (window.__ac.state === "suspended") window.__ac.resume(); } } catch (_) {}
-      }, { once: true });
 
       function playTimerDoneChime() {
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (!AudioCtx) return;
-          const ctx = (window.__ac = window.__ac || new AudioCtx()); if (ctx.state === "suspended") ctx.resume();
+          const ctx = new AudioCtx();
           const now = ctx.currentTime;
           [880, 1174.66].forEach((freq, idx) => {
             const osc = ctx.createOscillator();
@@ -3566,7 +3592,7 @@
         });
       }
 
-      function startRestTimer(seconds, labelText, exIdx = null, setIdx = null) {
+      function startRestTimer(seconds, labelText, exIdx = null, setIdx = null, returnToExIdx = null) {
         clearInterval(timer.intervalId);
         timer.duration = seconds;
         timer.remaining = seconds;
@@ -3575,18 +3601,48 @@
         timer.targetExIdx = exIdx;
         timer.targetSetIdx = setIdx;
         timer.selectedRir = "";
+        timer.returnToExIdx = returnToExIdx;
         if (labelText) {
           document.getElementById("timerExerciseLabel").textContent = labelText;
         }
         renderTimerUI();
 
-        timer.endAt = Date.now() + seconds * 1000;
-      timer.intervalId = setInterval(tickTimer, 500);
+        timer.intervalId = setInterval(() => {
+          if (!timer.running) return;
+          timer.remaining -= 1;
+          if (timer.remaining <= 0) {
+            timer.remaining = 0;
+            timer.running = false;
+            timer.finished = true;
+            clearInterval(timer.intervalId);
+            playTimerDoneChime();
+
+            // Om vi just avslutat ett superset-varv: hoppa automatiskt tillbaka till första övningen i supersetet
+            if (
+              timer.returnToExIdx !== null &&
+              state.activeSession &&
+              state.activeSession.exercises[timer.returnToExIdx]
+            ) {
+              const backIdx = timer.returnToExIdx;
+              timer.returnToExIdx = null;
+              const backEx = state.activeSession.exercises[backIdx];
+              const hasMoreSets = backEx.sets.some((st) => !st.done);
+              if (hasMoreSets) {
+                state.activeSession.currentExIdx = backIdx;
+                saveState();
+                renderActiveFocusSession();
+                showToast(`Vila klar! Tillbaka på ${backEx.name}`);
+              }
+            }
+            renderTimerUI();
+          } else {
+            renderTimerUI();
+          }
+        }, 1000);
       }
 
       document.getElementById("timerMinusBtn").addEventListener("click", () => {
         timer.remaining = Math.max(0, timer.remaining - 15);
-        if (timer.running) timer.endAt -= 15000;
         if (timer.remaining === 0 && timer.running) {
           timer.running = false;
           timer.finished = true;
@@ -3597,7 +3653,6 @@
 
       document.getElementById("timerPlusBtn").addEventListener("click", () => {
         timer.remaining += 30;
-        if (timer.running) timer.endAt += 30000;
         timer.finished = false;
         renderTimerUI();
       });
@@ -3609,7 +3664,7 @@
           renderTimerUI();
         } else {
           if (timer.remaining <= 0) timer.remaining = timer.duration || 120;
-          startRestTimer(timer.remaining, null, timer.targetExIdx, timer.targetSetIdx);
+          startRestTimer(timer.remaining, null, timer.targetExIdx, timer.targetSetIdx, timer.returnToExIdx);
         }
       });
 
@@ -3666,9 +3721,31 @@
       });
 
       /* ======================================================================
-         7. STARTLOBBY & VECKOPULS (Flik 1 – Före start)
+         7. STARTLOBBY, SUPERSET-LÄGE & VECKOPULS (Flik 1 – Före start)
          ====================================================================== */
       let elapsedInterval = null;
+
+      function getSupersetPartners(exercises, exIdx) {
+        const current = exercises[exIdx];
+        if (!current || !current.supersetGroup) return [];
+        const partners = [];
+        exercises.forEach((item, i) => {
+          if (i !== exIdx && item.supersetGroup === current.supersetGroup) {
+            partners.push({ ex: item, idx: i });
+          }
+        });
+        return partners;
+      }
+
+      function dayHasSupersets(exercises) {
+        const counts = {};
+        (exercises || []).forEach((ex) => {
+          if (ex && ex.supersetGroup) {
+            counts[ex.supersetGroup] = (counts[ex.supersetGroup] || 0) + 1;
+          }
+        });
+        return Object.values(counts).some((c) => c >= 2);
+      }
 
       function getWorkoutsThisWeek() {
         const now = new Date();
@@ -3747,7 +3824,7 @@
           btn.className = `day-pill ${idx === state.selectedLobbyDayIdx ? "active" : ""}`;
           btn.innerHTML = `
             ${idx === recIdx ? '<span class="day-pill-tag">Nästa på tur</span>' : '<span class="day-pill-tag" style="opacity:0;">&nbsp;</span>'}
-            <div style="font-weight: 800; font-size: 0.94rem; color: var(--text-primary);">${esc(day.shortName)}</div>
+            <div style="font-weight: 800; font-size: 0.94rem; color: var(--text-primary);">${day.shortName}</div>
             <div style="font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${day.exercises.length} övningar</div>
           `;
           btn.addEventListener("click", () => {
@@ -3787,6 +3864,36 @@
             ? day.exercises.filter((ex) => ex.isCore !== false)
             : day.exercises;
 
+        // Superset-kontrollkort i lobbyn
+        const ssControlBox = document.getElementById("lobbySupersetControlBox");
+        const hasSupersetsToday = dayHasSupersets(visibleExercises);
+        const ssActive = state.supersetEnabled !== false;
+
+        if (hasSupersetsToday && ssControlBox) {
+          ssControlBox.style.display = "block";
+          ssControlBox.innerHTML = `
+            <div class="superset-banner ${ssActive ? "" : "off"}">
+              <div style="min-width: 0;">
+                <div style="font-size: 0.82rem; font-weight: 800; color: ${ssActive ? "var(--blue)" : "var(--text-secondary)"};">
+                  Superset-växling: ${ssActive ? "Automatisk PÅ" : "AV (vanliga set)"}
+                </div>
+                <div style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 1px;">
+                  ${
+                    ssActive
+                      ? "Appen hoppar automatiskt mellan parövningarna och startar vilan efter helt varv."
+                      : "Kör en övning i taget med vila mellan varje set."
+                  }
+                </div>
+              </div>
+              <button type="button" id="lobbyToggleSupersetBtn" class="ss-toggle-pill ${ssActive ? "" : "off"}">
+                ${ssActive ? "Superset PÅ ✓" : "Superset AV"}
+              </button>
+            </div>
+          `;
+        } else if (ssControlBox) {
+          ssControlBox.style.display = "none";
+        }
+
         document.getElementById("lobbyExCount").textContent = `${visibleExercises.length} övningar`;
 
         const previewBox = document.getElementById("lobbyExercisePreview");
@@ -3794,13 +3901,20 @@
         visibleExercises.forEach((ex, visibleIdx) => {
           const realIdx = day.exercises.indexOf(ex);
           const prog = computeProgressionTarget(ex);
+          const isLinked = Boolean(ex.supersetGroup && ssActive);
           const row = document.createElement("div");
-          row.className = `lobby-ex-item ${ex.supersetGroup ? "superset-linked" : ""}`;
+          row.className = `lobby-ex-item ${isLinked ? "superset-linked" : ""}`;
           row.innerHTML = `
             <div style="min-width: 0; flex: 1;">
               <div style="display:flex; align-items:center; gap: 6px; flex-wrap:wrap;">
-                <span style="font-weight: 800; font-size: 0.92rem;">${visibleIdx + 1}. ${esc(ex.name)}</span>
-                ${ex.supersetGroup ? '<span class="badge badge-blue" style="padding:2px 7px; font-size:0.66rem;">Superset</span>' : ""}
+                <span style="font-weight: 800; font-size: 0.92rem;">${visibleIdx + 1}. ${ex.name}</span>
+                ${
+                  ex.supersetGroup
+                    ? `<span class="badge ${ssActive ? "badge-blue" : ""}" style="padding:2px 7px; font-size:0.66rem; ${
+                        ssActive ? "" : "background: var(--bg-surface-2); color: var(--text-muted); border: 1px solid var(--border);"
+                      }">Superset ${ssActive ? "" : "(av)"}</span>`
+                    : ""
+                }
               </div>
               <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">
                 ${ex.sets} × ${ex.minReps}–${ex.maxReps} ${ex.unit === "sek" ? "sek" : ex.unit === "m" ? "m" : "reps"} • ${prog.goalSummary}
@@ -3815,6 +3929,19 @@
           previewBox.appendChild(row);
         });
       }
+
+      document.getElementById("lobbySupersetControlBox").addEventListener("click", (e) => {
+        if (e.target.closest("#lobbyToggleSupersetBtn")) {
+          state.supersetEnabled = !(state.supersetEnabled !== false);
+          saveState();
+          renderTrainLobby();
+          showToast(
+            state.supersetEnabled
+              ? "Superset-läge PÅ: appen växlar automatiskt mellan partnerövningarna."
+              : "Superset-läge AV: du kör en övning i taget."
+          );
+        }
+      });
 
       document.getElementById("durFullBtn").addEventListener("click", () => {
         state.sessionDurationMode = "full";
@@ -3909,6 +4036,7 @@
           dayIdx,
           dayTitle,
           isStandaloneWorkout: Boolean(isStandalone),
+          supersetActive: state.supersetEnabled !== false,
           startTime: Date.now(),
           currentExIdx: 0,
           exercises: sessionExercises
@@ -3943,12 +4071,16 @@
       }
 
       /* ======================================================================
-         8. FOKUSVY UNDER PÅGÅENDE PASS
+         8. FOKUSVY UNDER PÅGÅENDE PASS (MED AUTOMATISKT SUPERSET-FLÖDE)
          ====================================================================== */
       function renderActiveFocusSession() {
         const sess = state.activeSession;
         if (!sess) return;
         startElapsedClock();
+
+        if (typeof sess.supersetActive !== "boolean") {
+          sess.supersetActive = state.supersetEnabled !== false;
+        }
 
         document.getElementById("activeSessionHeaderTitle").textContent = sess.dayTitle;
 
@@ -3959,7 +4091,7 @@
           const chip = document.createElement("button");
           chip.type = "button";
           chip.className = `ex-nav-chip ${idx === sess.currentExIdx ? "current" : ""} ${allDone ? "done" : ""}`;
-          chip.innerHTML = `<span>${idx + 1}. ${esc(ex.name)}</span>${allDone ? "<span>&check;</span>" : ""}`;
+          chip.innerHTML = `<span>${idx + 1}. ${ex.name}</span>${allDone ? "<span>&check;</span>" : ""}`;
           chip.addEventListener("click", () => {
             sess.currentExIdx = idx;
             saveState();
@@ -3971,12 +4103,16 @@
         const idx = Math.min(sess.currentExIdx, sess.exercises.length - 1);
         sess.currentExIdx = idx;
         const ex = sess.exercises[idx];
-      const isSec = ex.unit === "sek";
-      const wstep = weightStep(ex, Math.max(0, ...ex.sets.map((s) => Number(s.weight) || 0)));
+        const isSec = ex.unit === "sek";
         const isMeters = ex.unit === "m";
         const isNoWeightMetric =
           isSec ||
           (isMeters && (Number(ex.defaultWeight) || 0) === 0 && ex.sets.every((s) => (Number(s.weight) || 0) === 0));
+
+        const partners = getSupersetPartners(sess.exercises, idx);
+        const hasPartner = partners.length > 0;
+        const ssOn = Boolean(sess.supersetActive && hasPartner);
+        const partnerNames = partners.map((p) => p.ex.name).join(" & ");
 
         const container = document.getElementById("activeFocusCardContainer");
         let setsHtml = "";
@@ -3998,9 +4134,9 @@
                 isNoWeightMetric
                   ? ""
                   : `<div class="stepper">
-                      <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="${-wstep}">−</button>
+                      <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="-2.5">−</button>
                       <input type="number" step="0.5" inputmode="decimal" class="step-input" data-act="w-in" data-s="${sIdx}" value="${s.weight}" aria-label="Vikt kg" />
-                      <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="${wstep}">+</button>
+                      <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="2.5">+</button>
                     </div>`
               }
               <div class="stepper">
@@ -4011,6 +4147,7 @@
               <button type="button" class="check-btn ${s.done ? "checked" : ""}" data-act="toggle-done" data-s="${sIdx}" aria-label="Markera set klart">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
               </button>
+              <button type="button" class="set-del-btn" data-act="del-set" data-s="${sIdx}" title="Ta bort set" aria-label="Ta bort set" ${ex.sets.length <= 1 ? 'style="opacity:0.25; pointer-events:none;"' : ""}>&times;</button>
             </div>
           `;
         });
@@ -4021,6 +4158,28 @@
         const warmupSetTotal = ex.sets.filter((s) => s.isWarmup).length;
         const unitText = isSec ? "sek" : isMeters ? "m" : "reps";
 
+        const supersetBannerHtml = hasPartner
+          ? `
+            <div class="superset-banner ${ssOn ? "" : "off"}" style="margin-top: 10px; margin-bottom: 10px;">
+              <div style="min-width: 0;">
+                <div style="font-size: 0.8rem; font-weight: 800; color: ${ssOn ? "var(--blue)" : "var(--text-secondary)"};">
+                  ${ssOn ? `Superset PÅ med ${partnerNames}` : `Superset AV (paras med ${partnerNames})`}
+                </div>
+                <div style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 1px;">
+                  ${
+                    ssOn
+                      ? "Bocka av setet så hoppar appen automatiskt vidare utan vilopaus emellan."
+                      : "Upptaget på gymmet? Kör klart alla set här först och växla manuellt."
+                  }
+                </div>
+              </div>
+              <button type="button" class="ss-toggle-pill ${ssOn ? "" : "off"}" data-act="toggle-superset">
+                ${ssOn ? "Superset PÅ ✓" : "Superset AV"}
+              </button>
+            </div>
+          `
+          : "";
+
         container.innerHTML = `
           <div class="focus-card">
             <div style="display:flex; align-items:flex-start; justify-content:space-between; gap: 10px;">
@@ -4028,10 +4187,10 @@
                 <div style="display:flex; align-items:center; gap: 6px; flex-wrap:wrap;">
                   <span class="badge badge-amber">Övning ${idx + 1} av ${sess.exercises.length}</span>
                   ${sess.isStandaloneWorkout ? '<span class="badge badge-blue">Avsteg från schema</span>' : ""}
-                  ${ex.supersetGroup ? '<span class="badge badge-blue">Superset</span>' : ""}
+                  ${hasPartner ? `<span class="badge ${ssOn ? "badge-blue" : ""}" style="${ssOn ? "" : "background:var(--bg-surface-2); color:var(--text-muted); border:1px solid var(--border);"}">Superset ${ssOn ? "PÅ" : "AV"}</span>` : ""}
                   ${warmupSetTotal > 0 ? `<span class="badge badge-blue">${warmupSetTotal} uppvärmning + ${workSetTotal} arbetsset</span>` : ""}
                 </div>
-                <h3 style="font-size: 1.25rem; font-weight: 900; margin-top: 6px;">${esc(ex.name)}</h3>
+                <h3 style="font-size: 1.25rem; font-weight: 900; margin-top: 6px;">${ex.name}</h3>
                 <div style="font-size: 0.82rem; color: var(--text-secondary);">Målspann: ${workSetTotal} ${isMeters ? "varv" : "arbetsset"} × ${ex.minReps}–${ex.maxReps} ${unitText} • Vila ${formatSeconds(ex.restSec)}</div>
               </div>
               <button type="button" class="mini-btn" id="activeSwapExBtn" style="flex-shrink:0;">
@@ -4039,6 +4198,8 @@
                 <span>Byt övning</span>
               </button>
             </div>
+
+            ${supersetBannerHtml}
 
             <div class="progression-box ${ex.readyToIncrease ? "ready-up" : ""}">
               <div style="font-size: 0.78rem; color: var(--text-secondary);">${ex.lastSummary}</div>
@@ -4051,7 +4212,7 @@
                     <span>Teknikpåminnelse</span>
                     <span>Visa / Dölj &darr;</span>
                   </button>
-                  <div class="tip-content" id="activeTipBox">${esc(ex.tip)}</div>`
+                  <div class="tip-content" id="activeTipBox">${ex.tip}</div>`
                 : ""
             }
 
@@ -4060,6 +4221,7 @@
               ${isNoWeightMetric ? "" : "<div>Vikt (kg)</div>"}
               <div>${isSec ? "Sekunder" : isMeters ? "Distans (m)" : "Reps"}</div>
               <div>Klar</div>
+              <div></div>
             </div>
 
             <div>${setsHtml}</div>
@@ -4068,6 +4230,7 @@
               <div style="display:flex; gap: 6px; flex-wrap: wrap;">
                 <button type="button" class="mini-btn" data-act="add-set">+ ${isMeters ? "Varv" : "Arbetsset"}</button>
                 ${!isSec && !isMeters ? `<button type="button" class="mini-btn" data-act="add-warmup" style="border-color: rgba(56, 189, 248, 0.45); color: var(--blue);">+ Uppvärmning</button>` : ""}
+                ${ex.sets.length > 1 ? `<button type="button" class="mini-btn danger" data-act="remove-last-set">− Ta bort sista</button>` : ""}
               </div>
               <button type="button" class="mini-btn" data-act="manual-rest">Starta vila (${formatSeconds(ex.restSec)})</button>
             </div>
@@ -4076,7 +4239,7 @@
               <button type="button" class="btn-secondary" data-act="prev-ex" ${idx === 0 ? 'style="opacity:0.45;"' : ""}>&larr; Föregående</button>
               ${
                 hasNext
-                  ? `<button type="button" class="btn-secondary" data-act="next-ex" style="border-color: var(--emerald); color: var(--emerald-text);">Nästa: ${esc(nextExName)} &rarr;</button>`
+                  ? `<button type="button" class="btn-secondary" data-act="next-ex" style="border-color: var(--emerald); color: var(--emerald-text);">Nästa: ${nextExName} &rarr;</button>`
                   : `<button type="button" class="btn-secondary" data-act="finish-from-card" style="border-color: var(--emerald); color: var(--emerald-text);">Sista övningen klar &check;</button>`
               }
             </div>
@@ -4104,7 +4267,17 @@
         const act = btn.dataset.act;
         const sIdx = parseInt(btn.dataset.s, 10);
 
-        if (act === "w-step") {
+        if (act === "toggle-superset") {
+          sess.supersetActive = !sess.supersetActive;
+          state.supersetEnabled = sess.supersetActive;
+          saveState();
+          renderActiveFocusSession();
+          showToast(
+            sess.supersetActive
+              ? "Superset PÅ: automatiskt byte vid avbockat set"
+              : "Superset AV: kör färdigt varje övning separat"
+          );
+        } else if (act === "w-step") {
           const delta = parseFloat(btn.dataset.d);
           ex.sets[sIdx].weight = Math.max(0, Math.round((Number(ex.sets[sIdx].weight) + delta) * 10) / 10);
           saveState();
@@ -4117,12 +4290,60 @@
         } else if (act === "toggle-done") {
           const s = ex.sets[sIdx];
           s.done = !s.done;
+
+          // Kontrollera om övningen ingår i ett aktivt superset
+          const partners = getSupersetPartners(sess.exercises, idx);
+          const ssOn = Boolean(sess.supersetActive && partners.length > 0 && !s.isWarmup);
+
+          if (s.done && ssOn) {
+            // Hitta nästa partner i supersetet som fortfarande har ett oavbockat set för detta varv (eller något oavbockat set)
+            const nextPartner =
+              partners.find((p) => p.idx > idx && p.ex.sets[sIdx] && !p.ex.sets[sIdx].done) ||
+              partners.find((p) => p.idx > idx && p.ex.sets.some((st) => !st.done));
+
+            if (nextPartner) {
+              // Hoppa direkt till partner-övningen UTAN att starta vilan emellan!
+              sess.currentExIdx = nextPartner.idx;
+              timer.targetExIdx = idx;
+              timer.targetSetIdx = sIdx;
+              timer.selectedRir = "";
+              document.getElementById("timerExerciseLabel").textContent = `Superset: kör ${nextPartner.ex.name} direkt!`;
+              saveState();
+              renderActiveFocusSession();
+              renderTimerUI();
+              showToast(`Superset: vidare direkt till ${nextPartner.ex.name}!`);
+              return;
+            }
+
+            // Vi är på sista övningen i superset-varvet -> starta vilan och hoppa tillbaka till första övningen direkt!
+            const firstInGroup = partners.find((p) => p.idx < idx) || partners[0];
+            const firstHasMore = firstInGroup && firstInGroup.ex.sets.some((st) => !st.done);
+            if (firstHasMore) {
+              sess.currentExIdx = firstInGroup.idx;
+            }
+            saveState();
+            renderActiveFocusSession();
+            startRestTimer(
+              ex.restSec,
+              firstHasMore
+                ? `Superset-varv klart! Vila inför nästa set på ${firstInGroup.ex.name}`
+                : `Superset klart! Vila`,
+              idx,
+              sIdx,
+              null
+            );
+            if (firstHasMore) {
+              showToast(`Varv klart! Tillbaka på ${firstInGroup.ex.name} (vila startad)`);
+            }
+            return;
+          }
+
           saveState();
           renderActiveFocusSession();
           if (s.done) {
             const restSeconds = s.isWarmup ? Math.min(60, ex.restSec) : ex.restSec;
             const setTag = s.isWarmup ? "uppvärmning" : `set ${sIdx + 1}`;
-            startRestTimer(restSeconds, `Vila efter ${ex.name} (${setTag})`, idx, sIdx);
+            startRestTimer(restSeconds, `Vila efter ${ex.name} (${setTag})`, idx, sIdx, null);
           }
         } else if (act === "add-set") {
           const lastWork = [...ex.sets].reverse().find((item) => !item.isWarmup) || ex.sets[ex.sets.length - 1] || { weight: 20, reps: 8 };
@@ -4138,8 +4359,39 @@
           ex.sets.splice(insertAt, 0, { weight: warmW, reps: 5, isWarmup: true, done: false, rir: "" });
           saveState();
           renderActiveFocusSession();
+        } else if (act === "del-set") {
+          if (ex.sets.length <= 1) {
+            showToast("Varje övning måste ha minst ett set kvar.");
+            return;
+          }
+          ex.sets.splice(sIdx, 1);
+          if (timer.targetExIdx === idx && timer.targetSetIdx !== null) {
+            if (timer.targetSetIdx === sIdx) {
+              timer.targetSetIdx = null;
+            } else if (timer.targetSetIdx > sIdx) {
+              timer.targetSetIdx -= 1;
+            }
+            renderTimerUI();
+          }
+          saveState();
+          renderActiveFocusSession();
+          showToast("Set borttaget.");
+        } else if (act === "remove-last-set") {
+          if (ex.sets.length <= 1) {
+            showToast("Varje övning måste ha minst ett set kvar.");
+            return;
+          }
+          const removedIdx = ex.sets.length - 1;
+          ex.sets.pop();
+          if (timer.targetExIdx === idx && timer.targetSetIdx === removedIdx) {
+            timer.targetSetIdx = null;
+            renderTimerUI();
+          }
+          saveState();
+          renderActiveFocusSession();
+          showToast("Sista setet togs bort.");
         } else if (act === "manual-rest") {
-          startRestTimer(ex.restSec, `Vila – ${ex.name}`, idx, 0);
+          startRestTimer(ex.restSec, `Vila – ${ex.name}`, idx, 0, null);
         } else if (act === "prev-ex" && idx > 0) {
           sess.currentExIdx = idx - 1;
           saveState();
@@ -4246,7 +4498,7 @@
           });
 
           if (prevBest1RM > 0 && todayBest1RM > prevBest1RM) {
-            highlights.push(`Nytt estimerat rekord i ${esc(ex.name)}: ${todayBestSet} (~${todayBest1RM} kg 1RM)`);
+            highlights.push(`Nytt estimerat rekord i ${ex.name}: ${todayBestSet} (~${todayBest1RM} kg 1RM)`);
           }
         });
 
@@ -4267,6 +4519,7 @@
         clearInterval(elapsedInterval);
         timer.targetExIdx = null;
         timer.targetSetIdx = null;
+        timer.returnToExIdx = null;
         renderTimerUI();
 
         const nextIdx = getRecommendedNextDayIdx();
@@ -4426,9 +4679,13 @@
           if (libObj) {
             swapContext.chosenLibObj = libObj;
             document.getElementById("swapChosenName").textContent = libObj.name;
-            document.getElementById("swapConfirmPanel").style.display = "block";
+            document.getElementById("swapConfirmPanel").style.display = "flex";
           }
         }
+      });
+
+      document.getElementById("swapCancelChoiceBtn").addEventListener("click", () => {
+        document.getElementById("swapConfirmPanel").style.display = "none";
       });
 
       document.getElementById("swapCustomSelectBtn").addEventListener("click", () => {
@@ -4437,7 +4694,7 @@
           showToast("Skriv in namnet på övningen först.");
           return;
         }
-        const customId = customIdFor(val);
+        const customId = "custom_" + val.toLowerCase().replace(/[^a-z0-9åäö]/g, "_");
         swapContext.chosenLibObj = {
           id: customId,
           name: val,
@@ -4447,7 +4704,7 @@
           tip: ""
         };
         document.getElementById("swapChosenName").textContent = val;
-        document.getElementById("swapConfirmPanel").style.display = "block";
+        document.getElementById("swapConfirmPanel").style.display = "flex";
       });
 
       function executeExerciseSwap(permanent) {
@@ -4516,6 +4773,7 @@
           };
         }
 
+        document.getElementById("swapConfirmPanel").style.display = "none";
         document.getElementById("swapModal").classList.remove("open");
         saveState();
         renderTrainView();
@@ -4661,7 +4919,7 @@
         }
         return `
           <div style="background: var(--bg-input); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: var(--radius-md); padding: 12px; margin-top: 8px;">
-            <div style="font-size: 0.8rem; font-weight: 800; color: var(--emerald-text); margin-bottom: 5px;">${esc(ev.title)}</div>
+            <div style="font-size: 0.8rem; font-weight: 800; color: var(--emerald-text); margin-bottom: 5px;">${ev.title}</div>
             <p style="font-size: 0.76rem; color: var(--text-secondary); line-height: 1.5;">${ev.summary}</p>
             ${ev.whyThisSetup ? `<p style="font-size: 0.75rem; color: var(--text-primary); margin-top: 6px; line-height: 1.45; background: rgba(16, 185, 129, 0.08); padding: 7px 9px; border-radius: 8px;"><strong>Varför detta upplägg:</strong> ${ev.whyThisSetup}</p>` : ""}
             ${refsListHtml}
@@ -4817,7 +5075,6 @@
         for (let i = 0; i < count; i++) {
           const passLetter = ["A", "B", "C", "D"][i];
           if (mins === 60) {
-            // 60 min = Alla 8 officiella HYROX-stationer med löpning före varje station (1 set per del)
             const fullRaceFlow = [
               makeRunStep(1), station1Ski,
               makeRunStep(2), station2Push,
@@ -4836,7 +5093,6 @@
               exercises: fullRaceFlow
             });
           } else if (i % 2 === 0) {
-            // Pass A (30/45 min): Första halvan av tävlingen (SkiErg, Sled Push, Sled Pull, Burpees)
             days.push({
               id: `hyrox_day_${passLetter}`,
               shortName: `Pass ${passLetter}`,
@@ -4850,7 +5106,6 @@
               ]
             });
           } else {
-            // Pass B (30/45 min): Andra halvan av tävlingen (Rodd, Farmers Carry, Utfall, Wall Balls)
             days.push({
               id: `hyrox_day_${passLetter}`,
               shortName: `Pass ${passLetter}`,
@@ -5247,7 +5502,7 @@
                 ${wizardState.customDays
                   .map(
                     (d, idx) => `
-                    <input type="text" class="text-input" data-custom-day-name="${idx}" value="${esc(d.title)}" placeholder="Namn på Pass ${["A", "B", "C", "D", "E", "F"][idx] || idx + 1}" />
+                    <input type="text" class="text-input" data-custom-day-name="${idx}" value="${d.title}" placeholder="Namn på Pass ${["A", "B", "C", "D", "E", "F"][idx] || idx + 1}" />
                   `
                   )
                   .join("")}
@@ -5294,7 +5549,7 @@
                           (ex, exIdx) => `
                           <div style="display:flex; align-items:center; justify-content:space-between; gap: 8px; padding: 7px 9px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 9px; margin-bottom: 5px;">
                             <div style="min-width:0; flex:1;">
-                              <div style="font-size: 0.86rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${exIdx + 1}. ${esc(ex.name)}</div>
+                              <div style="font-size: 0.86rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${exIdx + 1}. ${ex.name}</div>
                               <div style="font-size: 0.72rem; color: var(--text-secondary);">${ex.sets} × ${ex.minReps}–${ex.maxReps} ${ex.unit === "sek" ? "sek" : ex.unit === "m" ? "m" : "reps"}</div>
                             </div>
                             <div style="display:flex; gap: 4px; flex-shrink:0;">
@@ -5476,6 +5731,20 @@
               </div>
               <span class="badge ${wizardState.equipment === "home_dumbbells" ? "badge-emerald" : ""}">${wizardState.equipment === "home_dumbbells" ? "Vald" : "Välj"}</span>
             </button>
+
+            ${
+              wizardState.goal !== "hyrox"
+                ? `<div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
+                    <button type="button" class="choice-card ${wizardState.spareLowerBack ? "selected" : ""}" id="wizSpareBackToggle">
+                      <div>
+                        <div style="font-weight: 800; font-size: 0.92rem;">Skonsammare för ländryggen</div>
+                        <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px;">Väljer rumänska marklyft och bröststödd rodd som standard.</div>
+                      </div>
+                      <span class="badge ${wizardState.spareLowerBack ? "badge-emerald" : ""}">${wizardState.spareLowerBack ? "På" : "Av"}</span>
+                    </button>
+                  </div>`
+                : ""
+            }
           `;
         } else if (s === 4) {
           const previewProg = buildProgramFromWizard();
@@ -5488,13 +5757,13 @@
               .map(
                 (day) => `
               <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 12px; margin-bottom: 10px;">
-                <div style="font-weight: 800; font-size: 0.92rem; color: var(--emerald-text); margin-bottom: 6px;">${esc(day.title)}</div>
+                <div style="font-weight: 800; font-size: 0.92rem; color: var(--emerald-text); margin-bottom: 6px;">${day.title}</div>
                 ${day.exercises
                   .map(
                     (ex) => `
                     <div style="display:flex; align-items:center; justify-content:space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05);">
                       <div style="font-size: 0.84rem;">
-                        <strong>${esc(ex.name)}</strong> <span style="color: var(--text-muted);">(${ex.sets} × ${ex.minReps}–${ex.maxReps})</span>
+                        <strong>${ex.name}</strong> <span style="color: var(--text-muted);">(${ex.sets} × ${ex.minReps}–${ex.maxReps})</span>
                       </div>
                       <button type="button" class="mini-btn" data-wiz-cycle-ex="${ex.id}">Byt</button>
                     </div>
@@ -5559,6 +5828,12 @@
         const eqBtn = e.target.closest("[data-wiz-eq]");
         if (eqBtn) {
           wizardState.equipment = eqBtn.dataset.wizEq;
+          wizardState.customSwaps = {};
+          renderWizardStep();
+          return;
+        }
+        if (e.target.closest("#wizSpareBackToggle")) {
+          wizardState.spareLowerBack = !wizardState.spareLowerBack;
           wizardState.customSwaps = {};
           renderWizardStep();
           return;
@@ -5809,7 +6084,7 @@
           btn.className = `day-pill ${idx === state.schemaEditDayIdx ? "active" : ""}`;
           btn.style.minWidth = "86px";
           btn.style.padding = "8px 10px";
-          btn.innerHTML = `<div style="font-weight:800; font-size:0.86rem;">${esc(d.shortName)}</div><div style="font-size:0.68rem;">${d.exercises.length} övn.</div>`;
+          btn.innerHTML = `<div style="font-weight:800; font-size:0.86rem;">${d.shortName}</div><div style="font-size:0.68rem;">${d.exercises.length} övn.</div>`;
           btn.addEventListener("click", () => {
             state.schemaEditDayIdx = idx;
             renderSchemaView();
@@ -5827,9 +6102,12 @@
         list.innerHTML = day.exercises
           .map(
             (ex, idx) => `
-            <div class="lobby-ex-item">
+            <div class="lobby-ex-item ${ex.supersetGroup ? "superset-linked" : ""}">
               <div style="min-width: 0; flex: 1;">
-                <div style="font-weight: 800; font-size: 0.92rem;">${idx + 1}. ${esc(ex.name)}</div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span style="font-weight: 800; font-size: 0.92rem;">${idx + 1}. ${ex.name}</span>
+                  ${ex.supersetGroup ? `<span class="badge badge-blue" style="padding:1px 6px; font-size:0.65rem;">Superset (${ex.supersetGroup})</span>` : ""}
+                </div>
                 <div style="font-size: 0.78rem; color: var(--text-secondary);">
                   ${ex.sets} set × ${ex.minReps}–${ex.maxReps} ${ex.unit === "sek" ? "sek" : ex.unit === "m" ? "m" : "reps"} • Vila ${ex.restSec}s
                 </div>
@@ -5933,6 +6211,7 @@
           document.getElementById("editExMaxReps").value = ex.maxReps;
           document.getElementById("editExRest").value = ex.restSec;
           document.getElementById("editExUnit").value = ex.unit || "reps";
+          document.getElementById("editExSuperset").value = ex.supersetGroup || "";
           document.getElementById("editExModal").classList.add("open");
         } else if (delBtn) {
           const idx = parseInt(delBtn.dataset.schDel, 10);
@@ -5960,6 +6239,7 @@
         document.getElementById("editExMaxReps").value = 12;
         document.getElementById("editExRest").value = 90;
         document.getElementById("editExUnit").value = "reps";
+        document.getElementById("editExSuperset").value = "";
         document.getElementById("editExModal").classList.add("open");
       });
 
@@ -5975,15 +6255,17 @@
         const maxReps = Math.max(minReps, parseInt(document.getElementById("editExMaxReps").value, 10) || minReps);
         const restSec = Math.max(15, parseInt(document.getElementById("editExRest").value, 10) || 90);
         const unit = document.getElementById("editExUnit").value;
+        const supersetGroup = document.getElementById("editExSuperset").value || null;
 
         const day = state.program.days[editingExTarget.dayIdx];
         const chosenLib = editingExTarget.chosenLibId ? getLibExercise(editingExTarget.chosenLibId) : null;
         if (editingExTarget.exIdx === -1) {
-          const libId = chosenLib ? chosenLib.id : customIdFor(name);
+          const libId = chosenLib ? chosenLib.id : "custom_" + name.toLowerCase().replace(/[^a-z0-9åäö]/g, "_");
           day.exercises.push(
             makeProgramEx(libId, sets, minReps, maxReps, restSec, {
               name,
               unit,
+              supersetGroup,
               defaultWeight: chosenLib ? chosenLib.defaultWeight : 20,
               tip: chosenLib ? chosenLib.tip : ""
             })
@@ -5999,6 +6281,7 @@
             maxReps,
             restSec,
             unit,
+            supersetGroup,
             defaultWeight: chosenLib ? chosenLib.defaultWeight : old.defaultWeight,
             tip: chosenLib ? chosenLib.tip : old.tip
           };
@@ -6042,7 +6325,7 @@
           if (!parsed || !Array.isArray(parsed.days) || parsed.days.length === 0) {
             throw new Error("Ogiltig struktur");
           }
-          const _cp = sanitizeProgram(parsed); if (!_cp) throw new Error("Ogiltigt format"); state.program = _cp;
+          state.program = parsed;
           state.selectedLobbyDayIdx = 0;
           state.schemaEditDayIdx = 0;
           saveState();
@@ -6118,7 +6401,7 @@
             window.FirebaseSync.fetchPublicWorkouts(),
             window.FirebaseSync.fetchWorkoutRatings()
           ]);
-          workoutsBankState.communityWorkouts = Array.isArray(pubList) ? sanitizeWorkouts(pubList) : [];
+          workoutsBankState.communityWorkouts = Array.isArray(pubList) ? pubList : [];
           workoutsBankState.cloudRatingsByWorkout = ratingsMap || {};
         }
         renderWorkoutsBankView();
@@ -6200,12 +6483,12 @@
                 ? `<span class="badge badge-blue" style="padding: 2px 8px; font-size: 0.68rem;">Temapass</span>`
                 : w.isMine
                 ? `<span class="badge badge-emerald" style="padding: 2px 8px; font-size: 0.68rem;">${w.visibility === "public" ? "Mitt (Publikt)" : "Mitt (Privat)"}</span>`
-                : `<span class="badge badge-amber" style="padding: 2px 8px; font-size: 0.68rem;">Community • ${esc(w.authorName || "Användare")}</span>`;
+                : `<span class="badge badge-amber" style="padding: 2px 8px; font-size: 0.68rem;">Community • ${w.authorName || "Användare"}</span>`;
 
             const starsHtml = [1, 2, 3, 4, 5]
               .map((starNum) => {
                 const isFilled = rating.myRating > 0 ? starNum <= rating.myRating : starNum <= Math.round(rating.avg);
-                return `<button type="button" class="star-btn ${isFilled ? "filled" : ""}" data-wb-rate="${esc(w.id)}:${starNum}" aria-label="Betygsätt ${starNum} av 5 stjärnor">&#9733;</button>`;
+                return `<button type="button" class="star-btn ${isFilled ? "filled" : ""}" data-wb-rate="${w.id}:${starNum}" aria-label="Betygsätt ${starNum} av 5 stjärnor">&#9733;</button>`;
               })
               .join("");
 
@@ -6218,7 +6501,7 @@
               .map(
                 (ex, i) => `
                 <div style="display:flex; justify-content:space-between; font-size: 0.78rem; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); color: var(--text-secondary);">
-                  <span>${i + 1}. ${esc(ex.name)}</span>
+                  <span>${i + 1}. ${ex.name}</span>
                   <span style="color: var(--text-muted);">${ex.sets} × ${ex.minReps}–${ex.maxReps} ${ex.unit === "sek" ? "sek" : ex.unit === "m" ? "m" : "reps"}</span>
                 </div>
               `
@@ -6231,19 +6514,19 @@
                   <div style="min-width: 0;">
                     <div style="display:flex; align-items:center; gap: 6px; flex-wrap:wrap; margin-bottom: 4px;">
                       ${sourceBadge}
-                      <span class="badge" style="background: var(--bg-surface-2); color: var(--text-secondary); border: 1px solid var(--border); padding: 2px 8px; font-size: 0.68rem;">${esc(w.theme || "Helkropp")}</span>
+                      <span class="badge" style="background: var(--bg-surface-2); color: var(--text-secondary); border: 1px solid var(--border); padding: 2px 8px; font-size: 0.68rem;">${w.theme || "Helkropp"}</span>
                       <span style="font-size: 0.72rem; color: var(--text-muted);">~${w.durationMin || 40} min</span>
                     </div>
-                    <div style="font-size: 0.98rem; font-weight: 900; color: var(--text-primary);">${esc(w.title)}</div>
+                    <div style="font-size: 0.98rem; font-weight: 900; color: var(--text-primary);">${w.title}</div>
                   </div>
                   ${
                     w.isMine
-                      ? `<button type="button" class="mini-btn danger" data-wb-del="${esc(w.id)}" aria-label="Ta bort eget pass">&times;</button>`
+                      ? `<button type="button" class="mini-btn danger" data-wb-del="${w.id}" aria-label="Ta bort eget pass">&times;</button>`
                       : ""
                   }
                 </div>
 
-                ${w.description ? `<p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 8px;">${esc(w.description)}</p>` : ""}
+                ${w.description ? `<p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 8px;">${w.description}</p>` : ""}
 
                 <details style="margin-bottom: 10px;">
                   <summary style="cursor: pointer; font-size: 0.76rem; font-weight: 700; color: var(--emerald-text); list-style: none;">
@@ -6260,7 +6543,7 @@
                     ${ratingText}
                   </div>
 
-                  <button type="button" class="btn-primary" style="width: auto; min-height: 38px; padding: 0 14px; font-size: 0.82rem; box-shadow: none;" data-wb-start="${esc(w.id)}">
+                  <button type="button" class="btn-primary" style="width: auto; min-height: 38px; padding: 0 14px; font-size: 0.82rem; box-shadow: none;" data-wb-start="${w.id}">
                     Starta pass &rarr;
                   </button>
                 </div>
@@ -6372,7 +6655,7 @@
               (ex, idx) => `
               <div style="display:flex; align-items:center; justify-content:space-between; gap: 6px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 9px; padding: 7px 10px; margin-bottom: 5px;">
                 <div style="min-width:0; flex:1;">
-                  <div style="font-size: 0.84rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${idx + 1}. ${esc(ex.name)}</div>
+                  <div style="font-size: 0.84rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${idx + 1}. ${ex.name}</div>
                   <div style="font-size: 0.72rem; color: var(--text-secondary);">${ex.sets} set × ${ex.minReps}–${ex.maxReps} ${ex.unit === "sek" ? "sek" : ex.unit === "m" ? "m" : "reps"}</div>
                 </div>
                 <div style="display:flex; gap: 4px; flex-shrink:0;">
@@ -6654,7 +6937,7 @@
                     })
                     .join(", ");
                   return `<div style="padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.84rem;">
-                    <strong>${esc(ex.name)}:</strong> <span style="color: var(--text-secondary);">${setsStr}</span>
+                    <strong>${ex.name}:</strong> <span style="color: var(--text-secondary);">${setsStr}</span>
                   </div>`;
                 })
                 .join("");
@@ -6664,7 +6947,7 @@
                   <div class="card-header-row">
                     <div>
                       <span class="badge badge-emerald">${dateLabel} • ${mins} min</span>
-                      <h3 style="font-size: 1.05rem; font-weight: 900; margin-top: 6px;">${esc(s.dayTitle)}</h3>
+                      <h3 style="font-size: 1.05rem; font-weight: 900; margin-top: 6px;">${s.dayTitle}</h3>
                     </div>
                     <div style="display:flex; gap: 6px; flex-shrink:0;">
                       <button type="button" class="mini-btn" data-edit-session="${s.id}">Redigera</button>
@@ -6702,8 +6985,7 @@
         if (!delBtn) return;
         const id = delBtn.dataset.delSession;
         showConfirm("Ta bort loggat pass?", "Vill du ta bort detta pass från kalendern?", () => {
-          state.deletedIds = [...new Set([...(state.deletedIds || []), id])];
-        state.history = state.history.filter((s) => s.id !== id);
+          state.history = state.history.filter((s) => s.id !== id);
           saveState();
           renderCalendarView();
           renderTrainLobby();
@@ -6768,7 +7050,7 @@
             return `
               <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 10px; margin-bottom: 10px;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap: 6px; margin-bottom: 6px;">
-                  <input type="text" class="text-input" style="height: 38px; font-weight: 800; font-size: 0.88rem;" data-es-name="${exIdx}" value="${esc(ex.name)}" />
+                  <input type="text" class="text-input" style="height: 38px; font-weight: 800; font-size: 0.88rem;" data-es-name="${exIdx}" value="${ex.name}" />
                   <button type="button" class="mini-btn danger" data-es-del-ex="${exIdx}" title="Ta bort övning">Ta bort</button>
                 </div>
                 <select class="select-box" style="height: 36px; font-size: 0.78rem; margin-bottom: 8px;" data-es-lib-select="${exIdx}">
@@ -6955,9 +7237,7 @@
 
         const idx = state.history.findIndex((s) => s.id === editingSessionDraft.id);
         if (idx !== -1) {
-          editingSessionDraft._mod = Date.now();
           state.history[idx] = editingSessionDraft;
-          state.history.sort((a, b) => (a.date || "").localeCompare(b.date || ""));
           state.selectedCalDate = editingSessionDraft.date;
           saveState();
           document.getElementById("editSessionModal").classList.remove("open");
@@ -7028,7 +7308,7 @@
             return `
               <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 9px; margin-bottom: 8px;">
                 <div style="display:flex; align-items:center; justify-content:space-between; gap: 6px; margin-bottom: 6px;">
-                  <strong style="font-size: 0.86rem;">${exIdx + 1}. ${esc(ex.name)}</strong>
+                  <strong style="font-size: 0.86rem;">${exIdx + 1}. ${ex.name}</strong>
                   <button type="button" class="mini-btn danger" data-lp-del-ex="${exIdx}">Ta bort</button>
                 </div>
                 <div style="display:grid; grid-template-columns: 30px 1fr 1fr 82px 30px; gap: 5px; font-size: 0.66rem; font-weight: 800; color: var(--text-muted); text-align: center; margin-bottom: 4px;">
@@ -7463,7 +7743,7 @@
             (r) => `
             <div style="display:flex; align-items:center; justify-content:space-between; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,0.06);">
               <div>
-                <div style="font-weight: 800; font-size: 0.9rem;">${esc(r.name)}</div>
+                <div style="font-weight: 800; font-size: 0.9rem;">${r.name}</div>
                 <div style="font-size: 0.76rem; color: var(--text-secondary);">Bästa set: ${r.bestW} kg × ${r.bestReps}</div>
               </div>
               <span class="badge badge-emerald">~${r.best1RM} kg 1RM</span>
@@ -7594,13 +7874,13 @@
                 <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 11px 12px; margin-bottom: 8px;">
                   <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                     <div style="min-width:0;">
-                      <div style="font-weight: 800; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(u.displayName || "Användare")}</div>
+                      <div style="font-weight: 800; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${u.displayName || "Användare"}</div>
                       <div style="font-size: 0.74rem; color: var(--emerald-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${u.email || ""}</div>
                     </div>
                     <span class="badge badge-emerald">${u.workoutCount || 0} pass</span>
                   </div>
                   <div style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 6px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px;">
-                    <span>Schema: ${esc(u.programName || "–")}</span>
+                    <span>Schema: ${u.programName || "–"}</span>
                     <span>Volym: ${volTon}</span>
                     <span>Senaste pass: ${u.lastWorkoutDate || "Inget"}</span>
                   </div>
@@ -7614,17 +7894,13 @@
       }
 
       document.getElementById("loadDemoBtn").addEventListener("click", () => {
-        if (state.history.length > 0 && !window.__demoOk) {
-          showConfirm("Lägga till exempeldata?", "Demo-passen läggs till bland dina riktiga pass. Du kan ta bort dem i kalendern.", () => { window.__demoOk = true; document.getElementById("loadDemoBtn").click(); window.__demoOk = false; });
-          return;
-        }
         const makePastISO = (daysAgo) => {
           const d = new Date(Date.now() - daysAgo * 86400000);
           const tz = d.getTimezoneOffset() * 60000;
           return new Date(d.getTime() - tz).toISOString().split("T")[0];
         };
 
-        state.history = mergeWorkoutHistories(state.history, [
+        state.history = [
           {
             id: "demo_1",
             date: makePastISO(24),
@@ -7677,13 +7953,13 @@
               { id: "lat_pulldown", name: "Latsdrag / Chins", unit: "reps", sets: [{ weight: 52.5, reps: 7 }, { weight: 52.5, reps: 7 }, { weight: 52.5, reps: 7 }] }
             ]
           }
-      ]);
+        ];
 
-      state.selectedLobbyDayIdx = 0;
-      saveState();
-      document.getElementById("settingsModal").classList.remove("open");
-      renderAll();
-      showToast("Exempeldata laddad! Se rekommenderad höjning på Pass A.");
+        state.selectedLobbyDayIdx = 0;
+        saveState();
+        document.getElementById("settingsModal").classList.remove("open");
+        renderAll();
+        showToast("Exempeldata laddad! Se rekommenderad höjning på Pass A.");
       });
 
       document.getElementById("exportJsonBtn").addEventListener("click", () => {
@@ -7707,15 +7983,7 @@
             if (!parsed || !parsed.program || !Array.isArray(parsed.history)) {
               throw new Error("Ogiltig backupfil");
             }
-            const _p = sanitizeProgram(parsed.program);
-          if (!_p) throw new Error("Ogiltigt schema");
-          const _imp = sanitizeHistory(parsed.history);
-          state.program = _p;
-          state.deletedIds = (state.deletedIds || []).filter((i) => !_imp.some((s) => s.id === i));
-          state.history = mergeWorkoutHistories(state.history, _imp);
-          if (Array.isArray(parsed.customWorkouts)) state.customWorkouts = sanitizeWorkouts(parsed.customWorkouts);
-          if (parsed.workoutRatingsLocal && typeof parsed.workoutRatingsLocal === "object") state.workoutRatingsLocal = { ...(state.workoutRatingsLocal || {}), ...parsed.workoutRatingsLocal };
-          if (typeof parsed.onboardingDone === "boolean") state.onboardingDone = parsed.onboardingDone;
+            state = { ...state, ...parsed };
             saveState();
             document.getElementById("settingsModal").classList.remove("open");
             renderAll();
@@ -7730,9 +7998,10 @@
 
       document.getElementById("clearHistoryBtn").addEventListener("click", () => {
         showConfirm("Rensa all historik?", "Är du säker på att du vill radera alla sparade träningspass?", () => {
-          state.deletedIds = [...new Set([...(state.deletedIds || []), ...state.history.map((s) => s.id).filter(Boolean)])];
           state.history = [];
-          try { localStorage.removeItem(SAFETY_HISTORY_KEY); } catch (_) {}
+          try {
+            localStorage.removeItem(SAFETY_HISTORY_KEY);
+          } catch (_) {}
           saveState();
           document.getElementById("settingsModal").classList.remove("open");
           renderAll();
@@ -7781,7 +8050,7 @@
           const blob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
           const manifestUrl = URL.createObjectURL(blob);
           const linkEl = document.getElementById("pwaManifestLink");
-          /* statisk manifest används */
+          if (linkEl) linkEl.href = manifestUrl;
         } catch (_) {}
 
         if ("serviceWorker" in navigator) {
@@ -7805,7 +8074,9 @@
                 );
               });
             `;
-            navigator.serviceWorker.register("./sw.js").catch(() => {});
+            const swBlob = new Blob([swCode], { type: "application/javascript" });
+            const swUrl = URL.createObjectURL(swBlob);
+            navigator.serviceWorker.register(swUrl).catch(() => {});
           } catch (_) {}
         }
 
