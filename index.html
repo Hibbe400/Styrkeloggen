@@ -2161,6 +2161,11 @@
       deleteDoc,
       collection
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import {
+      getAnalytics,
+      logEvent,
+      isSupported
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-analytics.js";
 
     const ADMIN_EMAIL = "filip.sancho.eriksson@gmail.com";
     const appId = typeof __app_id !== "undefined" ? __app_id : "styrkeloggen-2-0";
@@ -2188,9 +2193,20 @@
     let app = null;
     let auth = null;
     let db = null;
+    let analytics = null;
     let currentUser = null;
     let isApplyingCloudState = false;
     let lastCloudStatusText = "";
+
+    function trackAnalyticsEvent(eventName, params = {}) {
+      if (!analytics) return;
+      try {
+        logEvent(analytics, eventName, params);
+      } catch (err) {
+        console.warn("Analytics-händelse kunde inte loggas:", err);
+      }
+    }
+    window.trackAnalyticsEvent = trackAnalyticsEvent;
 
     function setCloudBadge(text, isError = false) {
       lastCloudStatusText = text;
@@ -2517,12 +2533,21 @@
           currentUser = user;
           updateAccountUI(user);
           if (user && !user.isAnonymous && user.email) {
+            trackAnalyticsEvent("login", { method: "Google" });
             await loadUserFromCloud(user);
           }
           if (typeof window.refreshWorkoutsBankData === "function") {
             window.refreshWorkoutsBankData();
           }
         });
+
+        isSupported()
+          .then((supported) => {
+            if (supported && app) {
+              analytics = getAnalytics(app);
+            }
+          })
+          .catch(() => {});
       } catch (initErr) {
         console.warn("Kunde inte initiera Firebase:", initErr);
         updateAccountUI(null);
@@ -4100,6 +4125,14 @@
         saveState();
         switchToTab("train");
         startElapsedClock();
+
+        if (typeof window.trackAnalyticsEvent === "function") {
+          window.trackAnalyticsEvent("workout_started", {
+            goal: (state.program && state.program.goal) || "custom",
+            is_standalone: Boolean(isStandalone),
+            exercise_count: sessionExercises.length
+          });
+        }
       }
 
       document.getElementById("startWorkoutBtn").addEventListener("click", () => {
@@ -4584,6 +4617,14 @@
         renderTrainView();
 
         const mins = Math.round(durationSec / 60);
+        if (typeof window.trackAnalyticsEvent === "function") {
+          window.trackAnalyticsEvent("workout_completed", {
+            duration_min: mins,
+            is_standalone: wasStandalone,
+            exercise_count: recorded.length
+          });
+        }
+
         document.getElementById("receiptSubtitle").textContent = `${newRecord.dayTitle} • ${formatDateSv(newRecord.date)}`;
         document.getElementById("receiptStatsGrid").innerHTML = `
           <div class="stat-card">
@@ -6019,6 +6060,13 @@
           state.selectedLobbyDayIdx = 0;
           state.schemaEditDayIdx = 0;
           saveState();
+          if (typeof window.trackAnalyticsEvent === "function") {
+            window.trackAnalyticsEvent("program_created", {
+              mode: wizardState.mode,
+              goal: state.program.goal,
+              days: state.program.daysPerWeek
+            });
+          }
           document.getElementById("wizardModal").classList.remove("open");
           renderAll();
           showToast(`Nytt schema aktiverat: ${state.program.name}`);
