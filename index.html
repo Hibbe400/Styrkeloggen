@@ -2609,7 +2609,7 @@
         { id: "lateral_raise", name: "Sidolyft med hantlar", cat: "Axlar", defaultWeight: 8, unit: "reps", alternatives: ["cable_lateral", "upright_row"], tip: "Lyft ut åt sidorna till axelhöjd med lillfingret lätt uppåt och sänk långsamt." },
         { id: "cable_lateral", name: "Sidolyft i kabel", cat: "Axlar", defaultWeight: 7.5, unit: "reps", alternatives: ["lateral_raise", "upright_row"], tip: "Ger jämnt motstånd i hela lyftet – dra kabeln utåt-uppåt i axelplanet." },
         { id: "reverse_pec_deck", name: "Omvänd Pec Deck (baksida axlar)", cat: "Axlar", defaultWeight: 25, unit: "reps", alternatives: ["rear_delt_fly", "face_pulls"], tip: "Pressa handtagen bakåt i en vid båge utan att dra ihop skulderbladen för mycket." },
-        { id: "rear_delt_fly", name: "Framåtlutande hantellyft (baksida axlar)", cat: "Axlar", defaultWeight: 7, unit: "reps", alternatives: ["reverse_pec_deck", "face_pulls"], tip: "Luta överkroppen framåt med rak rygg och lyft hantlarna rakt ut åt sidorna." },
+        { id: "rear_delt_fly", name: "Framåtlutande hantellyft (baksida axlar)", cat: "Axlar", defaultWeight: 8, unit: "reps", alternatives: ["reverse_pec_deck", "face_pulls"], tip: "Luta överkroppen framåt med rak rygg och lyft hantlarna rakt ut åt sidorna." },
         { id: "face_pulls", name: "Face pulls i kabel", cat: "Axlar", defaultWeight: 20, unit: "reps", alternatives: ["reverse_pec_deck", "rear_delt_fly"], tip: "Dra repet mot pannan med höga armbågar och rotera utåt i slutläget." },
         { id: "upright_row", name: "Upright row (drag till hakan)", cat: "Axlar", defaultWeight: 25, unit: "reps", alternatives: ["lateral_raise", "cable_lateral"], tip: "Håll ett brett grepp på stång eller kabel och led rörelsen med armbågarna upp till axelhöjd." },
         { id: "shrugs", name: "Shrugs med hantlar eller stång", cat: "Axlar", defaultWeight: 24, unit: "reps", alternatives: ["upright_row", "face_pulls"], tip: "Dra axlarna rakt upp mot öronen, pausa en sekund och sänk kontrollerat." },
@@ -2660,6 +2660,61 @@
 
       function getLibExercise(id) {
         return EXERCISE_LIBRARY.find((e) => e.id === id) || null;
+      }
+
+      const KB_OR_DB_IDS = new Set([
+        "sumo_squat",
+        "goblet_squat",
+        "bulgarian_split",
+        "lunges",
+        "step_ups",
+        "single_leg_rdl",
+        "db_row",
+        "gorilla_row",
+        "db_bench",
+        "floor_press",
+        "incline_db",
+        "db_flyes",
+        "kb_clean_press",
+        "kb_halo",
+        "db_shoulder_press",
+        "arnold_press",
+        "lateral_raise",
+        "rear_delt_fly",
+        "shrugs",
+        "biceps",
+        "hammer_curl",
+        "incline_curl",
+        "concentration_curl",
+        "triceps_overhead",
+        "triceps_kickback",
+        "turkish_getup",
+        "kb_pull_through",
+        "russian_twist",
+        "hyrox_home_ski",
+        "kb_snatch",
+        "hyrox_carry",
+        "hyrox_thrusters",
+        "db_man_makers"
+      ]);
+
+      function isKettlebellOrDumbbellExercise(ex) {
+        if (!ex) return false;
+        if (ex.id && KB_OR_DB_IDS.has(ex.id)) return true;
+        const text = `${ex.id || ""} ${ex.name || ""}`.toLowerCase();
+        return /kettlebell|\bkb\b|hantel|hantlar|\bdb\b|goblet|bulgarisk|utfall|arnold|hammercurl|koncentrationscurl|gorilla row|turkish|snatch|thrusters|man makers|devil press|farmers carry/.test(
+          text
+        );
+      }
+
+      function getWeightStepForExercise(ex, currentWeight = null) {
+        if (isKettlebellOrDumbbellExercise(ex)) {
+          return 2;
+        }
+        if (currentWeight !== null && Number(currentWeight) > 0 && Number(currentWeight) < 30) {
+          return 1;
+        }
+        return 2.5;
       }
 
       /* ======================================================================
@@ -3454,7 +3509,7 @@
         }
 
         const maxWeight = Math.max(...lastSets.map((s) => Number(s.weight) || 0));
-        const step = maxWeight < 30 ? 1 : 2.5;
+        const step = getWeightStepForExercise(progEx, maxWeight);
         const warmupThreshold = maxWeight * 0.85;
 
         const explicitWarmups = lastSets.filter((s) => s.isWarmup);
@@ -4118,6 +4173,7 @@
         let setsHtml = "";
         let warmupCounter = 0;
         let workCounter = 0;
+        const weightStep = getWeightStepForExercise(ex);
         ex.sets.forEach((s, sIdx) => {
           const isWarmup = Boolean(s.isWarmup);
           if (isWarmup) warmupCounter += 1;
@@ -4134,9 +4190,9 @@
                 isNoWeightMetric
                   ? ""
                   : `<div class="stepper">
-                      <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="-2.5">−</button>
+                      <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="-${weightStep}">−</button>
                       <input type="number" step="0.5" inputmode="decimal" class="step-input" data-act="w-in" data-s="${sIdx}" value="${s.weight}" aria-label="Vikt kg" />
-                      <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="2.5">+</button>
+                      <button type="button" class="step-btn" data-act="w-step" data-s="${sIdx}" data-d="${weightStep}">+</button>
                     </div>`
               }
               <div class="stepper">
@@ -4352,7 +4408,7 @@
           renderActiveFocusSession();
         } else if (act === "add-warmup") {
           const topW = Math.max(...ex.sets.map((item) => Number(item.weight) || 0), 20);
-          const step = topW < 30 ? 1 : 2.5;
+          const step = getWeightStepForExercise(ex, topW);
           const warmW = Math.max(step, Math.round((topW * 0.6) / step) * step);
           const firstWorkIdx = ex.sets.findIndex((item) => !item.isWarmup);
           const insertAt = firstWorkIdx === -1 ? ex.sets.length : firstWorkIdx;
@@ -4887,8 +4943,8 @@
             "Muskeltillväxt (hypertrofi) drivs av mekanisk spänning i kombination med en tillräcklig veckovolym av effektiva arbetsset (ca 8–16 set per muskelgrupp och vecka) utförda med 1–2 repetitioner i reserv (RIR). Repetitionsintervallet 6–12 reps ger hög stimulans per set med balanserad systemisk trötthet.",
           whyThisSetup: freqNote,
           references: [
-            "Schoenfeld, B. J., Ogborn, D., & Krieger, J. W. (2016). Effects of resistance training frequency on measures of muscle hypertrophy: A systematic review and meta-analysis. Sports Medicine, 46(11), 1689–1697.",
-            "Schoenfeld, B. J., Ogborn, D., & Krieger, J. W. (2017). Dose-response relationship between weekly resistance training volume and increases in muscle mass: A systematic review and meta-analysis. Journal of Sports Sciences, 35(11), 1073–1082.",
+            "Schoenfeld, B. J., Ogborn, D., & Krieger, J. W. (2016). Effects of resistance training frequency on measures of muscle hypertrophy. Sports Medicine, 46(11), 1689–1697.",
+            "Schoenfeld, B. J., Ogborn, D., & Krieger, J. W. (2017). Dose-response relationship between weekly resistance training volume and increases in muscle mass. Journal of Sports Sciences, 35(11), 1073–1082.",
             "Refalo, M. C., et al. (2023). Influence of resistance training proximity-to-failure on skeletal muscle hypertrophy: A systematic review with meta-analysis. Sports Medicine, 53(3), 649–665."
           ]
         };
@@ -4940,7 +4996,7 @@
               <div style="background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px;">
                 <div style="font-size: 0.78rem; font-weight: 800; color: var(--emerald-text); margin-bottom: 2px;">1. Dubbel progression (Repetitioner före vikt)</div>
                 <p style="font-size: 0.75rem; color: var(--text-secondary); line-height: 1.45;">
-                  Istället för att forcera tyngre vikter varje vecka bygger du först upp antalet repetitioner till toppen av ditt målspann med strikt teknik. När alla arbetsset sitter på toppnivån föreslår appen automatiskt en ökning med +1–2,5 kg (Plotkin et al., 2022).
+                  Istället för att forcera tyngre vikter varje vecka bygger du först upp antalet repetitioner till toppen av ditt målspann med strikt teknik. När alla arbetsset sitter på toppnivån föreslår appen automatiskt en ökning (+2 kg för kettlebell/hantlar och +2,5 kg för skivstång, Plotkin et al., 2022).
                 </p>
               </div>
 
