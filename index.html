@@ -1332,7 +1332,7 @@
               <div class="duration-toggle">
                 <button type="button" id="durFullBtn" class="dur-btn active">
                   <span>Fullt pass (~60 min)</span>
-                  <span style="font-size: 0.7rem; font-weight: 500; opacity: 0.85;">Alla övningar + superset</span>
+                  <span style="font-size: 0.7rem; font-weight: 500; opacity: 0.85;">Alla övningar i passet</span>
                 </button>
                 <button type="button" id="durShortBtn" class="dur-btn">
                   <span>Kort pass (~35 min)</span>
@@ -3697,7 +3697,6 @@
             clearInterval(timer.intervalId);
             playTimerDoneChime();
 
-            // Om vi just avslutat ett superset-varv: hoppa automatiskt tillbaka till första övningen i supersetet
             if (
               timer.returnToExIdx !== null &&
               state.activeSession &&
@@ -4380,18 +4379,15 @@
           const s = ex.sets[sIdx];
           s.done = !s.done;
 
-          // Kontrollera om övningen ingår i ett aktivt superset
           const partners = getSupersetPartners(sess.exercises, idx);
           const ssOn = Boolean(sess.supersetActive && partners.length > 0 && !s.isWarmup);
 
           if (s.done && ssOn) {
-            // Hitta nästa partner i supersetet som fortfarande har ett oavbockat set för detta varv (eller något oavbockat set)
             const nextPartner =
               partners.find((p) => p.idx > idx && p.ex.sets[sIdx] && !p.ex.sets[sIdx].done) ||
               partners.find((p) => p.idx > idx && p.ex.sets.some((st) => !st.done));
 
             if (nextPartner) {
-              // Hoppa direkt till partner-övningen UTAN att starta vilan emellan!
               sess.currentExIdx = nextPartner.idx;
               timer.targetExIdx = idx;
               timer.targetSetIdx = sIdx;
@@ -4404,7 +4400,6 @@
               return;
             }
 
-            // Vi är på sista övningen i superset-varvet -> starta vilan och hoppa tillbaka till första övningen direkt!
             const firstInGroup = partners.find((p) => p.idx < idx) || partners[0];
             const firstHasMore = firstInGroup && firstInGroup.ex.sets.some((st) => !st.done);
             if (firstHasMore) {
@@ -4928,6 +4923,22 @@
         const goal = (prog && prog.goal) || "hypertrophy";
         const daysPerWeek = (prog && prog.daysPerWeek) || 2;
 
+        if (goal === "fatloss") {
+          return {
+            title: "Träningsvetenskap & Motivering: Viktminskning, Muskelbevarande & Raka Set",
+            summary:
+              "Under ett kaloriunderskott är kroppens återhämtningskapacitet lägre och styrketräningens främsta uppgift är att bevara och forma muskelmassan. Traditionella raka set (utan supersets) med full vila mellan seten (60–120 sek) gör att du orkar lyfta tyngre vikter och upprätthålla högre mekanisk spänning i varje arbetsset jämfört med supersets.",
+            whyThisSetup:
+              "Genom att kombinera dubbel underkroppsfrekvens (säte och lår står för kroppens största energiförbrukning) med korta högintensiva konditions-finishers sist i passen maximeras både muskelbevarande stimulans och total kaloriförbrukning utan negativ interferenseffekt på dina styrkelyft.",
+            references: [
+              "Hector, A. J., & Phillips, S. M. (2018). Protein Recommendations for Weight Loss in Elite Athletes: A Focus on Body Composition and Performance. Int. J. Sport Nutr. Exerc. Metab., 28(2), 170–177.",
+              "Weakley, J. J. S., et al. (2017). The effects of traditional, superset, and tri-set resistance training structures on perceived intensity and physiological responses. Eur. J. Sport Sci., 17(8), 1030–1038.",
+              "Schoenfeld, B. J., Ogborn, D., & Krieger, J. W. (2016). Effects of resistance training frequency on measures of muscle hypertrophy. Sports Medicine, 46(11), 1689–1697.",
+              "Wilson, J. M., et al. (2012). Concurrent training: A meta-analysis examining interference of aerobic and resistance exercises. J. Strength Cond. Res., 26(8), 2293–2307."
+            ]
+          };
+        }
+
         if (goal === "hyrox") {
           return {
             title: "Träningsvetenskap & Motivering: Concurrent Training & HYROX",
@@ -5221,12 +5232,197 @@
         return days;
       }
 
+      /* ======================================================================
+         VIKTMINSKNING & FETTFÖRBRÄNNING (RAKA SET UTAN SUPERSETS + FINISHER)
+         ====================================================================== */
+      function buildFatLossProgram(daysPerWeek, isHome, spareBack, resolveId) {
+        const squatId = isHome ? "goblet_squat" : "squat";
+        const hipThrustId = isHome ? "hip_thrust" : "barbell_hip_thrust";
+        const rdlId = isHome ? "single_leg_rdl" : "rdl";
+        const legPressId = isHome ? "sumo_squat" : "leg_press";
+        const hamCurlId = isHome ? "hip_thrust" : "seated_leg_curl";
+        const hamCurlBId = isHome ? "single_leg_rdl" : "lying_leg_curl";
+        const latId = isHome ? "pullups" : "lat_pulldown_wide";
+        const rowId = isHome ? "gorilla_row" : spareBack ? "machine_row" : "seated_row";
+        const benchId = isHome ? "floor_press" : "incline_db";
+        const pressAId = isHome ? "pushups" : "db_bench";
+        const ohpId = isHome ? "kb_clean_press" : "db_shoulder_press";
+        const rearDeltId = isHome ? "rear_delt_fly" : "face_pulls";
+        const finisherAId = isHome ? "hyrox_home_ski" : "hyrox_rowing";
+        const finisherBId = isHome ? "hyrox_indoor_cardio" : "hyrox_skierg";
+
+        const finisherA = isHome
+          ? makeProgramEx(resolveId(finisherAId), 4, 20, 25, 30, { name: "Konditions-finisher: Kettlebell Swing (4 × 40s)", isCore: false })
+          : makeProgramEx(resolveId(finisherAId), 4, 250, 300, 30, { name: "Konditions-finisher: Roddmaskin-intervaller (8 min)", isCore: false });
+
+        const finisherB = isHome
+          ? makeProgramEx(resolveId(finisherBId), 5, 60, 60, 60, { name: "Konditions-finisher: Snabba knäuppdrag / Hopprep (10 min)", isCore: false })
+          : makeProgramEx(resolveId(finisherBId), 5, 250, 300, 60, { name: "Konditions-finisher: SkiErg-intervaller (10 min)", isCore: false });
+
+        const finisherC = makeProgramEx(resolveId("hyrox_carry"), 3, 40, 40, 60, {
+          name: "Metabolisk finisher: Farmers Carry (3 × 40 m)",
+          isCore: false
+        });
+
+        const passLowerA = {
+          id: "fl_lower_a",
+          shortName: "Underkropp A",
+          title: "Pass 1 – Underkropp A (Knäböj, Säte & Puls)",
+          subtitle: "Raka set • Framsida lår, säte, core & hög energiförbrukning",
+          exercises: [
+            makeProgramEx(resolveId(squatId), 3, 6, 8, 120, { isCore: true }),
+            makeProgramEx(resolveId(hipThrustId), 3, 8, 10, 90, { isCore: true }),
+            makeProgramEx(resolveId("bulgarian_split"), 3, 10, 12, 75, { isCore: true }),
+            makeProgramEx(resolveId(hamCurlId), 3, 10, 12, 60, { isCore: true }),
+            makeProgramEx(resolveId(isHome ? "step_ups" : "abductor_adductor"), 2, 12, 15, 60, { isCore: false }),
+            makeProgramEx(resolveId("plank"), 2, 45, 60, 45, { isCore: false, unit: "sek", defaultWeight: 0 }),
+            finisherA
+          ]
+        };
+
+        const passUpperA = {
+          id: "fl_upper_a",
+          shortName: "Överkropp",
+          title: "Pass 2 – Överkropp & Kondition (Hållning & Flås)",
+          subtitle: "Raka set • Rygg, axlar, armar & konditionsblock",
+          exercises: [
+            makeProgramEx(resolveId(latId), 3, 8, 10, 90, { isCore: true }),
+            makeProgramEx(resolveId(benchId), 3, 8, 10, 90, { isCore: true }),
+            makeProgramEx(resolveId(rowId), 3, 10, 12, 75, { isCore: true }),
+            makeProgramEx(resolveId(ohpId), 3, 10, 12, 75, { isCore: true }),
+            makeProgramEx(resolveId("lateral_raise"), 2, 12, 15, 60, { isCore: false }),
+            makeProgramEx(resolveId(rearDeltId), 2, 12, 15, 60, { isCore: false }),
+            finisherB
+          ]
+        };
+
+        const passLowerB = {
+          id: "fl_lower_b",
+          shortName: "Underkropp B",
+          title: "Pass 3 – Underkropp B (Höftfällning, Baksida & Säte)",
+          subtitle: "Raka set • Baksida lår, säte, ensidig styrka & bål",
+          exercises: [
+            makeProgramEx(resolveId(rdlId), 3, 6, 8, 120, { isCore: true }),
+            makeProgramEx(resolveId(legPressId), 3, 10, 12, 90, { isCore: true }),
+            makeProgramEx(resolveId("lunges"), 3, 10, 12, 75, { isCore: true }),
+            makeProgramEx(resolveId(hamCurlBId), 3, 10, 12, 60, { isCore: true }),
+            makeProgramEx(resolveId("calf_raise"), 2, 12, 15, 60, { isCore: false }),
+            makeProgramEx(resolveId("dead_bug"), 2, 10, 12, 45, { isCore: false, defaultWeight: 0 }),
+            finisherC
+          ]
+        };
+
+        const passUpperB = {
+          id: "fl_upper_b",
+          shortName: "Överkropp B",
+          title: "Pass 4 – Överkropp B (Press, Rygg & Bål)",
+          subtitle: "Raka set • Komplett överkroppsstyrka & konditions-finisher",
+          exercises: [
+            makeProgramEx(resolveId(pressAId), 3, 8, 10, 90, { isCore: true }),
+            makeProgramEx(resolveId(rowId), 3, 8, 10, 90, { isCore: true }),
+            makeProgramEx(resolveId(ohpId), 3, 10, 12, 75, { isCore: true }),
+            makeProgramEx(resolveId(latId), 3, 10, 12, 75, { isCore: true }),
+            makeProgramEx(resolveId("biceps"), 2, 12, 15, 60, { isCore: false }),
+            makeProgramEx(resolveId("triceps"), 2, 12, 15, 60, { isCore: false }),
+            finisherA
+          ]
+        };
+
+        if (daysPerWeek === 1) {
+          return {
+            name: "Viktminskning 1 d/v (Raka set & Puls)",
+            goal: "fatloss",
+            daysPerWeek: 1,
+            sessionMinutes: 60,
+            spareLowerBack: spareBack,
+            days: [
+              {
+                id: "fl_1x",
+                shortName: "Helkropp",
+                title: "Helkropp – Viktminskning & Muskelbevarande",
+                subtitle: "Raka set • Stora muskelgrupper & konditions-finisher",
+                exercises: [
+                  makeProgramEx(resolveId(squatId), 3, 6, 8, 120, { isCore: true }),
+                  makeProgramEx(resolveId(hipThrustId), 3, 8, 10, 90, { isCore: true }),
+                  makeProgramEx(resolveId(benchId), 3, 8, 10, 90, { isCore: true }),
+                  makeProgramEx(resolveId(rowId), 3, 10, 12, 75, { isCore: true }),
+                  makeProgramEx(resolveId(ohpId), 2, 10, 12, 75, { isCore: false }),
+                  finisherA
+                ]
+              }
+            ]
+          };
+        }
+
+        if (daysPerWeek === 2) {
+          return {
+            name: "Viktminskning 2 d/v (Raka set & Puls)",
+            goal: "fatloss",
+            daysPerWeek: 2,
+            sessionMinutes: 55,
+            spareLowerBack: spareBack,
+            days: [
+              {
+                id: "fl_2x_a",
+                shortName: "Pass A",
+                title: "Pass A – Underkropp & Överkropp Press",
+                subtitle: "Raka set • Knäböj, säte, bröst/axlar & kondition",
+                exercises: [
+                  makeProgramEx(resolveId(squatId), 3, 6, 8, 120, { isCore: true }),
+                  makeProgramEx(resolveId(hipThrustId), 3, 8, 10, 90, { isCore: true }),
+                  makeProgramEx(resolveId(benchId), 3, 8, 10, 90, { isCore: true }),
+                  makeProgramEx(resolveId(ohpId), 3, 10, 12, 75, { isCore: true }),
+                  makeProgramEx(resolveId("plank"), 2, 45, 60, 45, { isCore: false, unit: "sek", defaultWeight: 0 }),
+                  finisherA
+                ]
+              },
+              {
+                id: "fl_2x_b",
+                shortName: "Pass B",
+                title: "Pass B – Höftfällning, Rygg & Kondition",
+                subtitle: "Raka set • Rumänska marklyft, utfall, rygg & flås",
+                exercises: [
+                  makeProgramEx(resolveId(rdlId), 3, 6, 8, 120, { isCore: true }),
+                  makeProgramEx(resolveId("bulgarian_split"), 3, 10, 12, 75, { isCore: true }),
+                  makeProgramEx(resolveId(latId), 3, 8, 10, 90, { isCore: true }),
+                  makeProgramEx(resolveId(rowId), 3, 10, 12, 75, { isCore: true }),
+                  makeProgramEx(resolveId(rearDeltId), 2, 12, 15, 60, { isCore: false }),
+                  finisherB
+                ]
+              }
+            ]
+          };
+        }
+
+        if (daysPerWeek === 3) {
+          return {
+            name: "Viktminskning 3 d/v (2× Ben/Säte + 1× Överkropp)",
+            goal: "fatloss",
+            daysPerWeek: 3,
+            sessionMinutes: 55,
+            spareLowerBack: spareBack,
+            days: [passLowerA, passUpperA, passLowerB]
+          };
+        }
+
+        return {
+          name: "Viktminskning 4 d/v (2× Underkropp + 2× Överkropp)",
+          goal: "fatloss",
+          daysPerWeek: 4,
+          sessionMinutes: 55,
+          spareLowerBack: spareBack,
+          days: [passLowerA, passUpperA, passLowerB, passUpperB]
+        };
+      }
+
       function buildProgramFromWizard() {
         const isCustom = wizardState.mode === "custom";
         const isStrength = wizardState.goal === "strength";
         const isHyrox = wizardState.goal === "hyrox";
+        const isFatLoss = wizardState.goal === "fatloss";
         const isHome = wizardState.equipment === "home_dumbbells";
         const spareBack = wizardState.spareLowerBack;
+        const resolveId = (id) => wizardState.customSwaps[id] || id;
 
         if (isCustom) {
           initCustomBuilderDays(wizardState.customDaysCount);
@@ -5251,6 +5447,10 @@
             spareLowerBack: false,
             days: finalDays
           };
+        }
+
+        if (isFatLoss) {
+          return buildFatLossProgram(wizardState.daysPerWeek, isHome, spareBack, resolveId);
         }
 
         if (isHyrox) {
@@ -5282,7 +5482,6 @@
         const incPressId = isHome ? "pushups" : "incline_db";
         const legAccId = isHome ? "lunges" : "leg_press";
 
-        const resolveId = (id) => wizardState.customSwaps[id] || id;
         const goalLabel = isStrength ? "Maxstyrka" : "Muskelmassa";
 
         if (wizardState.daysPerWeek === 1) {
@@ -5714,6 +5913,7 @@
           subEl.textContent = "Detta styr repetitionsintervall, vilotider och övningsval.";
           bodyEl.innerHTML = [
             { id: "hypertrophy", title: "Bygga muskelmassa & form", desc: "6–12 reps, kontrollerad volym och smarta supersets." },
+            { id: "fatloss", title: "Viktminskning & fettförbränning", desc: "Raka set (utan supersets), ben- & sätesfokus och korta konditions-finishers." },
             { id: "strength", title: "Öka maxstyrkan", desc: "4–6 tunga reps i basövningarna och längre vila." },
             { id: "hyrox", title: "HYROX – Löpning & funktionell kraft", desc: "Välj 30, 45 eller 60 min: löpning + SkiErg, sleds, carries & wall balls." }
           ]
@@ -5732,11 +5932,36 @@
         } else if (s === 2) {
           titleEl.textContent = "Hur många pass i veckan hinner du?";
           subEl.textContent = "Ett realistiskt schema som du faktiskt hinner följa slår alltid ett perfekt schema på pappret.";
+          const isFatLoss = wizardState.goal === "fatloss";
           const dayOptions = [
-            { n: 1, title: "1 pass i veckan", desc: "Ett effektivt helkroppspass som underhåller och bygger styrka." },
-            { n: 2, title: "2 pass i veckan (Rekommenderat för tidseffektivitet)", desc: "Helkropp Pass A & Pass B – hela kroppen tränas 2 gånger i veckan." },
-            { n: 3, title: "3 pass i veckan", desc: "Välj mellan Push / Pull / Legs (PPL) eller Helkropp 3 gånger i veckan." },
-            { n: 4, title: "4 pass i veckan", desc: "Överkropp / Underkropp – varje muskelgrupp tränas 2 gånger/vecka." }
+            {
+              n: 1,
+              title: "1 pass i veckan",
+              desc: isFatLoss
+                ? "Ett komplett helkroppspass med raka set och konditions-finisher."
+                : "Ett effektivt helkroppspass som underhåller och bygger styrka."
+            },
+            {
+              n: 2,
+              title: isFatLoss ? "2 pass i veckan" : "2 pass i veckan (Rekommenderat för tidseffektivitet)",
+              desc: isFatLoss
+                ? "Två balanserade helkroppspass med underkroppsfokus och raka set."
+                : "Helkropp Pass A & Pass B – hela kroppen tränas 2 gånger i veckan."
+            },
+            {
+              n: 3,
+              title: isFatLoss ? "3 pass i veckan (Rekommenderat för viktminskning)" : "3 pass i veckan",
+              desc: isFatLoss
+                ? "2× Underkropp (ben & säte) + 1× Överkropp & kondition i raka set."
+                : "Välj mellan Push / Pull / Legs (PPL) eller Helkropp 3 gånger i veckan."
+            },
+            {
+              n: 4,
+              title: "4 pass i veckan",
+              desc: isFatLoss
+                ? "2× Underkropp + 2× Överkropp i raka set med konditions-finishers."
+                : "Överkropp / Underkropp – varje muskelgrupp tränas 2 gånger/vecka."
+            }
           ];
 
           let extraPickerHtml = "";
@@ -5768,7 +5993,7 @@
                 </div>
               </div>
             `;
-          } else if (wizardState.daysPerWeek === 3) {
+          } else if (wizardState.daysPerWeek === 3 && wizardState.goal !== "fatloss") {
             extraPickerHtml = `
               <div style="margin-top: 12px; padding: 12px; background: var(--bg-input); border: 1px solid var(--emerald); border-radius: var(--radius-md);">
                 <div style="font-size: 0.78rem; font-weight: 800; color: var(--emerald-text); margin-bottom: 8px; text-transform: uppercase;">
@@ -5897,6 +6122,9 @@
         const gBtn = e.target.closest("[data-wiz-goal]");
         if (gBtn) {
           wizardState.goal = gBtn.dataset.wizGoal;
+          if (wizardState.goal === "fatloss" && wizardState.daysPerWeek === 2) {
+            wizardState.daysPerWeek = 3;
+          }
           wizardState.customSwaps = {};
           renderWizardStep();
           return;
