@@ -480,6 +480,26 @@
       box-shadow: inset 3px 0 0 rgba(16, 185, 129, 0.85);
     }
 
+    .lobby-ex-item.progression-reps-ready {
+      border-color: rgba(59, 130, 246, 0.72);
+      background: rgba(59, 130, 246, 0.09);
+      box-shadow: inset 3px 0 0 rgba(59, 130, 246, 0.85);
+    }
+
+    .progression-reps-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.15);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.42);
+      font-size: 0.65rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+    }
+
     .progression-ready-badge {
       display: inline-flex;
       align-items: center;
@@ -609,6 +629,11 @@
     .progression-box.ready-up {
       border-color: rgba(16, 185, 129, 0.55);
       background: rgba(16, 185, 129, 0.08);
+    }
+
+    .progression-box.ready-reps-up {
+      border-color: rgba(59, 130, 246, 0.58);
+      background: rgba(59, 130, 246, 0.08);
     }
 
     .tip-toggle-btn {
@@ -3498,6 +3523,7 @@
               : `Mål idag: ${targetWorkSets} × ${minR} reps @ ${w} kg`,
             suggestedSets: suggested,
             readyToIncrease: false,
+            readyToIncreaseReps: false,
             hasWarmupRamp: false
           };
         }
@@ -3528,7 +3554,8 @@
             lastSummary: `Sist (${formatDateSv(latest.date)}): ${lastStr}`,
             goalSummary: `Mål idag: ${targetWorkSets} × ${nextSec} sek`,
             suggestedSets: Array.from({ length: targetWorkSets }, () => ({ weight: 0, reps: nextSec, isWarmup: false })),
-            readyToIncrease: nextSec > avgSec,
+            readyToIncrease: false,
+            readyToIncreaseReps: false,
             hasWarmupRamp: false
           };
         }
@@ -3549,6 +3576,7 @@
               isWarmup: false
             })),
             readyToIncrease: false,
+            readyToIncreaseReps: false,
             hasWarmupRamp: false
           };
         }
@@ -3574,6 +3602,7 @@
         let nextWorkWeight = maxWeight;
         let nextWorkReps = Math.max(minR, topAvgReps);
         let ready = false;
+        let readyReps = false;
         let goalText = "";
 
         if (daysSince > 14 && maxWeight > 0) {
@@ -3584,6 +3613,7 @@
           const desiredWorkCount = Math.min(targetWorkSets, Math.max(2, topSets.length + 1));
           nextWorkWeight = maxWeight;
           nextWorkReps = Math.min(maxR, Math.max(minR, topAvgReps + 1));
+          readyReps = nextWorkReps > topAvgReps;
           goalText = `Bygg ut till ${desiredWorkCount} arbetsset @ ${nextWorkWeight} kg × ${nextWorkReps} (kortare uppvärmning sparar energi)`;
         } else {
           const hitTopCeiling =
@@ -3598,6 +3628,7 @@
           } else {
             nextWorkWeight = maxWeight;
             nextWorkReps = Math.min(maxR, topAvgReps + 1);
+            readyReps = nextWorkReps > topAvgReps;
             goalText =
               nextWorkWeight === 0
                 ? `Bygg reps (kroppsvikt): ${targetWorkSets} × ${nextWorkReps} reps`
@@ -3622,6 +3653,7 @@
           goalSummary: warmupRamp.length > 0 ? `Smart uppvärmning + ${goalText}` : goalText,
           suggestedSets: [...warmupRamp, ...workList],
           readyToIncrease: ready,
+          readyToIncreaseReps: readyReps && !ready,
           hasWarmupRamp: warmupRamp.length > 0
         };
       }
@@ -4002,12 +4034,12 @@
           const prog = computeProgressionTarget(ex);
           const isLinked = Boolean(ex.supersetGroup && ssActive);
           const row = document.createElement("div");
-          row.className = `lobby-ex-item ${isLinked ? "superset-linked" : ""} ${prog.readyToIncrease ? "progression-ready" : ""}`;
+          row.className = `lobby-ex-item ${isLinked ? "superset-linked" : ""} ${prog.readyToIncrease ? "progression-ready" : prog.readyToIncreaseReps ? "progression-reps-ready" : ""}`;
           row.innerHTML = `
             <div style="min-width: 0; flex: 1;">
               <div style="display:flex; align-items:center; gap: 6px; flex-wrap:wrap;">
                 <span style="font-weight: 800; font-size: 0.92rem;">${visibleIdx + 1}. ${ex.name}</span>
-                ${prog.readyToIncrease ? '<span class="progression-ready-badge">✓ HÖJ VIKTEN NÄSTA GÅNG</span>' : ""}
+                ${prog.readyToIncrease ? '<span class="progression-ready-badge">✓ HÖJ VIKTEN NÄSTA GÅNG</span>' : prog.readyToIncreaseReps ? '<span class="progression-reps-badge">↑ ÖKA REPS NÄSTA GÅNG</span>' : ""}
                 ${
                   ex.supersetGroup
                     ? `<span class="badge ${ssActive ? "badge-blue" : ""}" style="padding:2px 7px; font-size:0.66rem; ${
@@ -4310,9 +4342,9 @@
 
             ${supersetBannerHtml}
 
-            <div class="progression-box ${ex.readyToIncrease ? "ready-up" : ""}">
+            <div class="progression-box ${ex.readyToIncrease ? "ready-up" : ex.readyToIncreaseReps ? "ready-reps-up" : ""}">
               <div style="font-size: 0.78rem; color: var(--text-secondary);">${ex.lastSummary}</div>
-              <div style="font-size: 0.88rem; font-weight: 800; color: ${ex.readyToIncrease ? "var(--emerald-text)" : "var(--amber-text)"};">${ex.goalSummary}</div>
+              <div style="font-size: 0.88rem; font-weight: 800; color: ${ex.readyToIncrease ? "var(--emerald-text)" : ex.readyToIncreaseReps ? "#60a5fa" : "var(--amber-text)"};">${ex.readyToIncrease ? "✓ " : ex.readyToIncreaseReps ? "↑ " : ""}${ex.goalSummary}</div>
             </div>
 
             ${
