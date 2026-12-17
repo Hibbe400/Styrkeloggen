@@ -474,6 +474,26 @@
       border-left: 3px solid var(--blue);
     }
 
+    .lobby-ex-item.progression-ready {
+      border-color: rgba(16, 185, 129, 0.72);
+      background: rgba(16, 185, 129, 0.09);
+      box-shadow: inset 3px 0 0 rgba(16, 185, 129, 0.85);
+    }
+
+    .progression-ready-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--emerald-text);
+      border: 1px solid rgba(16, 185, 129, 0.42);
+      font-size: 0.65rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+    }
+
     /* Superset-kontrollkort & toggle */
     .superset-banner {
       display: flex;
@@ -3982,11 +4002,12 @@
           const prog = computeProgressionTarget(ex);
           const isLinked = Boolean(ex.supersetGroup && ssActive);
           const row = document.createElement("div");
-          row.className = `lobby-ex-item ${isLinked ? "superset-linked" : ""}`;
+          row.className = `lobby-ex-item ${isLinked ? "superset-linked" : ""} ${prog.readyToIncrease ? "progression-ready" : ""}`;
           row.innerHTML = `
             <div style="min-width: 0; flex: 1;">
               <div style="display:flex; align-items:center; gap: 6px; flex-wrap:wrap;">
                 <span style="font-weight: 800; font-size: 0.92rem;">${visibleIdx + 1}. ${ex.name}</span>
+                ${prog.readyToIncrease ? '<span class="progression-ready-badge">✓ HÖJ VIKTEN NÄSTA GÅNG</span>' : ""}
                 ${
                   ex.supersetGroup
                     ? `<span class="badge ${ssActive ? "badge-blue" : ""}" style="padding:2px 7px; font-size:0.66rem; ${
