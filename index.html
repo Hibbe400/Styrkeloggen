@@ -2854,6 +2854,10 @@
       /* ======================================================================
          3. STANDARDSCHEMA & FÄRDIGA TEMAPASS (20 PASS FÖR PASSBANKEN)
          ====================================================================== */
+      function isCardioDistanceExercise(ex) {
+        return Boolean(ex && ex.unit === "m" && ["hyrox_run", "hyrox_rowing", "hyrox_skierg"].includes(ex.id));
+      }
+
       function makeProgramEx(libId, sets, minReps, maxReps, restSec, opts = {}) {
         const lib = getLibExercise(libId) || { name: libId, defaultWeight: 20, unit: "reps", tip: "" };
         return {
@@ -4049,7 +4053,7 @@
                 }
               </div>
               <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">
-                ${ex.sets} × ${ex.minReps}–${ex.maxReps} ${ex.unit === "sek" ? "sek" : ex.unit === "m" ? "m" : "reps"} • ${prog.goalSummary}
+                ${isCardioDistanceExercise(ex) ? `1 × ${ex.sets * ex.maxReps} m (valfritt tempo)` : `${ex.sets} × ${ex.minReps}–${ex.maxReps} ${ex.unit === "sek" ? "sek" : ex.unit === "m" ? "m" : "reps"} • ${prog.goalSummary}`}
               </div>
             </div>
             <div style="display:flex; align-items:center; gap: 4px; flex-shrink: 0;">
@@ -4139,6 +4143,8 @@
       function startSessionFromExercises(dayId, dayIdx, dayTitle, chosenExercises, isStandalone = false) {
         const sessionExercises = chosenExercises.map((ex) => {
           const prog = computeProgressionTarget(ex);
+          const cardioDistance = isCardioDistanceExercise(ex);
+          const totalCardioDistance = Math.max(1, Number(ex.sets || 1) * Number(ex.maxReps || ex.minReps || 1));
           return {
             uid: ex.uid || "ex_" + Math.random().toString(36).slice(2, 9),
             id: ex.id,
@@ -4152,14 +4158,17 @@
             lastSummary: prog.lastSummary,
             goalSummary: prog.goalSummary,
             readyToIncrease: prog.readyToIncrease,
-            hasWarmupRamp: prog.hasWarmupRamp,
-            sets: prog.suggestedSets.map((s) => ({
-              weight: s.weight,
-              reps: s.reps,
-              isWarmup: Boolean(s.isWarmup),
-              done: false,
-              rir: ""
-            }))
+            hasWarmupRamp: cardioDistance ? false : prog.hasWarmupRamp,
+            cardioPace: ex.cardioPace || "jamt",
+            sets: cardioDistance
+              ? [{ weight: 0, reps: totalCardioDistance, isWarmup: false, done: false, rir: "" }]
+              : prog.suggestedSets.map((s) => ({
+                  weight: s.weight,
+                  reps: s.reps,
+                  isWarmup: Boolean(s.isWarmup),
+                  done: false,
+                  rir: ""
+                }))
           };
         });
 
@@ -4332,7 +4341,7 @@
                   ${warmupSetTotal > 0 ? `<span class="badge badge-blue">${warmupSetTotal} uppvärmning + ${workSetTotal} arbetsset</span>` : ""}
                 </div>
                 <h3 style="font-size: 1.25rem; font-weight: 900; margin-top: 6px;">${ex.name}</h3>
-                <div style="font-size: 0.82rem; color: var(--text-secondary);">Målspann: ${workSetTotal} ${isMeters ? "varv" : "arbetsset"} × ${ex.minReps}–${ex.maxReps} ${unitText} • Vila ${formatSeconds(ex.restSec)}</div>
+                <div style="font-size: 0.82rem; color: var(--text-secondary);">${isCardioDistanceExercise(ex) ? `Total distans: ${ex.sets[0]?.reps || 0} m` : `Målspann: ${workSetTotal} ${isMeters ? "varv" : "arbetsset"} × ${ex.minReps}–${ex.maxReps} ${unitText} • Vila ${formatSeconds(ex.restSec)}`}</div>
               </div>
               <button type="button" class="mini-btn" id="activeSwapExBtn" style="flex-shrink:0;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
@@ -4341,6 +4350,17 @@
             </div>
 
             ${supersetBannerHtml}
+
+            ${isCardioDistanceExercise(ex) ? `
+              <div style="margin: 12px 0; padding: 11px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-input);">
+                <label for="cardioPaceSelect" style="display:block; font-size:0.76rem; font-weight:800; color:var(--text-secondary); margin-bottom:6px;">Välj tempo / intensitet</label>
+                <select id="cardioPaceSelect" class="select-box" style="margin:0;">
+                  <option value="lugnt" ${ex.cardioPace === "lugnt" ? "selected" : ""}>Lugnt – prattempo / återhämtning</option>
+                  <option value="jamt" ${!ex.cardioPace || ex.cardioPace === "jamt" ? "selected" : ""}>Jämnt – kontrollerat tempo</option>
+                  <option value="tempo" ${ex.cardioPace === "tempo" ? "selected" : ""}>Tempo – ansträngande men hållbart</option>
+                  <option value="hard" ${ex.cardioPace === "hard" ? "selected" : ""}>Hårt – hög intensitet</option>
+                </select>
+              </div>` : ""}
 
             <div class="progression-box ${ex.readyToIncrease ? "ready-up" : ex.readyToIncreaseReps ? "ready-reps-up" : ""}">
               <div style="font-size: 0.78rem; color: var(--text-secondary);">${ex.lastSummary}</div>
@@ -4358,7 +4378,7 @@
             }
 
             <div class="sets-header ${isNoWeightMetric ? "single-metric" : ""}">
-              <div>${isMeters ? "Varv" : "Set"}</div>
+              <div>${isCardioDistanceExercise(ex) ? "Distans" : isMeters ? "Varv" : "Set"}</div>
               ${isNoWeightMetric ? "" : "<div>Vikt (kg)</div>"}
               <div>${isSec ? "Sekunder" : isMeters ? "Distans (m)" : "Reps"}</div>
               <div>Klar</div>
@@ -4369,11 +4389,11 @@
 
             <div style="display:flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: 6px;">
               <div style="display:flex; gap: 6px; flex-wrap: wrap;">
-                <button type="button" class="mini-btn" data-act="add-set">+ ${isMeters ? "Varv" : "Arbetsset"}</button>
+                ${isCardioDistanceExercise(ex) ? "" : `<button type="button" class="mini-btn" data-act="add-set">+ ${isMeters ? "Varv" : "Arbetsset"}</button>`}
                 ${!isSec && !isMeters ? `<button type="button" class="mini-btn" data-act="add-warmup" style="border-color: rgba(56, 189, 248, 0.45); color: var(--blue);">+ Uppvärmning</button>` : ""}
                 ${ex.sets.length > 1 ? `<button type="button" class="mini-btn danger" data-act="remove-last-set">− Ta bort sista</button>` : ""}
               </div>
-              <button type="button" class="mini-btn" data-act="manual-rest">Starta vila (${formatSeconds(ex.restSec)})</button>
+              ${isCardioDistanceExercise(ex) ? "" : `<button type="button" class="mini-btn" data-act="manual-rest">Starta vila (${formatSeconds(ex.restSec)})</button>`}
             </div>
 
             <div class="focus-nav-footer">
@@ -4387,6 +4407,16 @@
           </div>
         `;
       }
+
+      document.getElementById("activeFocusCardContainer").addEventListener("change", (e) => {
+        if (e.target && e.target.id === "cardioPaceSelect") {
+          const sess = state.activeSession;
+          if (!sess) return;
+          const ex = sess.exercises[sess.currentExIdx];
+          ex.cardioPace = e.target.value;
+          saveState();
+        }
+      });
 
       document.getElementById("activeFocusCardContainer").addEventListener("click", (e) => {
         const sess = state.activeSession;
@@ -5011,9 +5041,9 @@
           return {
             title: "Träningsvetenskap & Motivering: Maxstyrka & Neural Adaption",
             summary:
-              "Maximal styrkeutveckling styrs främst av hög mekanisk spänning och centrala nervsystemets förmåga att rekrytera högtröskliga motorenheter (Hennemans storleksprincip). Därför prioriteras tunga flerledsövningar tidigt i passet i spannet 4–6 repetitioner (ca 80–88 % av 1RM) med 2,5–3 minuters setvila.",
+              "Maxstyrka med kompletterande muskelbyggande träning. De tyngsta basövningarna prioriteras i spannet 3–5 repetitioner för att utveckla förmågan att lyfta tungt. Kompletterande flerledsövningar ligger på 5–8 repetitioner och isolationsövningar på 8–12 repetitioner för att bygga en balanserad träningsvolym.",
             whyThisSetup:
-              "Längre setvila återställer kreatinfosfatlagren (ATP-PCr) till över 95 % mellan seten, vilket gör att du kan upprätthålla hög kraftutveckling och explosivitet i varje arbetsset utan att metabol utmattning sänker belastningen.",
+              "Längre setvila används i de tunga basövningarna (cirka 2,5–3 minuter) så att kraft och teknik kan bibehållas. Kompletterande övningar får något kortare vila, medan isolationsövningar tränas med kontrollerade repetitioner och fokus på muskelarbete.",
             references: [
               "Schoenfeld, B. J., et al. (2017). Strength and hypertrophy adaptations between low- vs. high-load resistance training: A systematic review and meta-analysis. Journal of Strength and Conditioning Research, 31(12), 3508–3523.",
               "Grgic, J., et al. (2018). Effects of rest interval duration in resistance training on measures of muscular strength: A systematic review. Sports Medicine, 48(1), 137–151.",
@@ -5522,10 +5552,13 @@
           };
         }
 
-        const repMain = isStrength ? [4, 6] : [6, 10];
-        const repAcc = isStrength ? [8, 12] : [10, 15];
+        // Repetitionsspann per mål: maxstyrka prioriterar tunga baslyft men
+        // behåller tillräcklig volym via kompletterande övningar och isolationsarbete.
+        const repMain = isStrength ? [3, 5] : [6, 10];
+        const repAcc = isStrength ? [5, 8] : [8, 12];
+        const repIso = isStrength ? [8, 12] : [10, 15];
         const restMain = isStrength ? 180 : 120;
-        const restAcc = isStrength ? 90 : 75;
+        const restAcc = isStrength ? 120 : 75;
 
         const squatId = isHome ? "goblet_squat" : "squat";
         const hingeId = isHome ? "rdl" : spareBack ? "rdl" : "deadlift";
@@ -5581,8 +5614,8 @@
                   makeProgramEx(resolveId(benchId), 4, repMain[0], repMain[1], restMain, { isCore: true }),
                   makeProgramEx(resolveId(rowId), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
                   makeProgramEx(resolveId("ohp"), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
-                  makeProgramEx(resolveId("biceps"), 2, 10, 15, 60, { isCore: false, supersetGroup: "S1" }),
-                  makeProgramEx(resolveId("triceps"), 2, 10, 15, 75, { isCore: false, supersetGroup: "S1" })
+                  makeProgramEx(resolveId("biceps"), 2, repIso[0], repIso[1], 60, { isCore: false, supersetGroup: "S1" }),
+                  makeProgramEx(resolveId("triceps"), 2, repIso[0], repIso[1], 75, { isCore: false, supersetGroup: "S1" })
                 ]
               },
               {
@@ -5594,8 +5627,8 @@
                   makeProgramEx(resolveId(hingeId), 3, repMain[0], repMain[1] + 2, restMain, { isCore: true }),
                   makeProgramEx(resolveId(incPressId), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
                   makeProgramEx(resolveId(vertPullId), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
-                  makeProgramEx(resolveId(legAccId), 3, 8, 12, restAcc, { isCore: true }),
-                  makeProgramEx(resolveId("lateral_raise"), 2, 12, 15, 45, { isCore: false, supersetGroup: "S2" }),
+                  makeProgramEx(resolveId(legAccId), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
+                  makeProgramEx(resolveId("lateral_raise"), 2, repIso[0], repIso[1], 45, { isCore: false, supersetGroup: "S2" }),
                   makeProgramEx(resolveId("plank"), 2, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0, supersetGroup: "S2" })
                 ]
               }
@@ -5622,7 +5655,7 @@
                     makeProgramEx(resolveId(squatId), 3, repMain[0], repMain[1], restMain, { isCore: true }),
                     makeProgramEx(resolveId(benchId), 3, repMain[0], repMain[1], restMain, { isCore: true }),
                     makeProgramEx(resolveId(rowId), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
-                    makeProgramEx(resolveId("lateral_raise"), 3, 12, 15, 60, { isCore: false }),
+                    makeProgramEx(resolveId("lateral_raise"), 3, repIso[0], repIso[1], 60, { isCore: false }),
                     makeProgramEx(resolveId("plank"), 2, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })
                   ]
                 },
@@ -5635,8 +5668,8 @@
                     makeProgramEx(resolveId(hingeId), 3, repMain[0], repMain[1] + 2, restMain, { isCore: true }),
                     makeProgramEx(resolveId("ohp"), 3, repMain[0] + 2, repMain[1] + 2, restMain, { isCore: true }),
                     makeProgramEx(resolveId(vertPullId), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
-                    makeProgramEx(resolveId(legAccId), 3, 8, 12, restAcc, { isCore: true }),
-                    makeProgramEx(resolveId("biceps"), 2, 10, 15, 60, { isCore: false })
+                    makeProgramEx(resolveId(legAccId), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
+                    makeProgramEx(resolveId("biceps"), 2, repIso[0], repIso[1], 60, { isCore: false })
                   ]
                 },
                 {
@@ -5646,10 +5679,10 @@
                   subtitle: "Kompletterande helkroppsvolym & armar",
                   exercises: [
                     makeProgramEx(resolveId(incPressId), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
-                    makeProgramEx(resolveId("bulgarian_split"), 3, 8, 12, restAcc, { isCore: true }),
+                    makeProgramEx(resolveId("bulgarian_split"), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
                     makeProgramEx(resolveId(rowId), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
-                    makeProgramEx(resolveId("hip_thrust"), 3, 10, 12, restAcc, { isCore: true }),
-                    makeProgramEx(resolveId("triceps"), 2, 10, 15, 60, { isCore: false })
+                    makeProgramEx(resolveId("hip_thrust"), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
+                    makeProgramEx(resolveId("triceps"), 2, repIso[0], repIso[1], 60, { isCore: false })
                   ]
                 }
               ]
@@ -5673,8 +5706,8 @@
                   makeProgramEx(resolveId(benchId), 4, repMain[0], repMain[1], restMain, { isCore: true }),
                   makeProgramEx(resolveId("ohp"), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
                   makeProgramEx(resolveId(incPressId), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
-                  makeProgramEx(resolveId("lateral_raise"), 3, 12, 15, 60, { isCore: false }),
-                  makeProgramEx(resolveId("triceps"), 3, 10, 15, 60, { isCore: false })
+                  makeProgramEx(resolveId("lateral_raise"), 3, repIso[0], repIso[1], 60, { isCore: false }),
+                  makeProgramEx(resolveId("triceps"), 3, repIso[0], repIso[1], 60, { isCore: false })
                 ]
               },
               {
@@ -5685,8 +5718,8 @@
                 exercises: [
                   makeProgramEx(resolveId(vertPullId), 4, repMain[0] + 2, repMain[1] + 2, restMain, { isCore: true }),
                   makeProgramEx(resolveId(rowId), 4, repAcc[0], repAcc[1], restAcc, { isCore: true }),
-                  makeProgramEx(resolveId("face_pulls"), 3, 12, 15, 60, { isCore: false }),
-                  makeProgramEx(resolveId("biceps"), 3, 10, 15, 60, { isCore: false })
+                  makeProgramEx(resolveId("face_pulls"), 3, repIso[0], repIso[1], 60, { isCore: false }),
+                  makeProgramEx(resolveId("biceps"), 3, repIso[0], repIso[1], 60, { isCore: false })
                 ]
               },
               {
@@ -5698,7 +5731,7 @@
                   makeProgramEx(resolveId(squatId), 4, repMain[0], repMain[1], restMain, { isCore: true }),
                   makeProgramEx(resolveId(hingeId), 3, repMain[0] + 2, repMain[1] + 2, restMain, { isCore: true }),
                   makeProgramEx(resolveId(legAccId), 3, 10, 12, restAcc, { isCore: true }),
-                  makeProgramEx(resolveId("calf_raise"), 3, 12, 15, 60, { isCore: false }),
+                  makeProgramEx(resolveId("calf_raise"), 3, repIso[0], repIso[1], 60, { isCore: false }),
                   makeProgramEx(resolveId("plank"), 2, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })
                 ]
               }
@@ -5722,8 +5755,8 @@
                 makeProgramEx(resolveId(benchId), 4, repMain[0], repMain[1], restMain, { isCore: true }),
                 makeProgramEx(resolveId(rowId), 4, repMain[0] + 2, repMain[1] + 2, restMain, { isCore: true }),
                 makeProgramEx(resolveId("ohp"), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
-                makeProgramEx(resolveId("biceps"), 2, 10, 15, 60, { isCore: false, supersetGroup: "S1" }),
-                makeProgramEx(resolveId("triceps"), 2, 10, 15, 75, { isCore: false, supersetGroup: "S1" })
+                makeProgramEx(resolveId("biceps"), 2, repIso[0], repIso[1], 60, { isCore: false, supersetGroup: "S1" }),
+                makeProgramEx(resolveId("triceps"), 2, repIso[0], repIso[1], 75, { isCore: false, supersetGroup: "S1" })
               ]
             },
             {
@@ -5733,9 +5766,9 @@
               subtitle: "Knäböj, lårcurl & vader",
               exercises: [
                 makeProgramEx(resolveId(squatId), 4, repMain[0], repMain[1], restMain, { isCore: true }),
-                makeProgramEx(resolveId("leg_curl"), 3, 10, 12, restAcc, { isCore: true }),
+                makeProgramEx(resolveId("leg_curl"), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
                 makeProgramEx(resolveId(legAccId), 3, 10, 12, restAcc, { isCore: true }),
-                makeProgramEx(resolveId("calf_raise"), 3, 12, 15, 60, { isCore: false })
+                makeProgramEx(resolveId("calf_raise"), 3, repIso[0], repIso[1], 60, { isCore: false })
               ]
             },
             {
@@ -5746,8 +5779,8 @@
               exercises: [
                 makeProgramEx(resolveId(incPressId), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
                 makeProgramEx(resolveId(vertPullId), 4, repAcc[0], repAcc[1], restAcc, { isCore: true }),
-                makeProgramEx(resolveId("lateral_raise"), 3, 12, 15, 60, { isCore: false }),
-                makeProgramEx(resolveId("face_pulls"), 3, 12, 15, 60, { isCore: false })
+                makeProgramEx(resolveId("lateral_raise"), 3, repIso[0], repIso[1], 60, { isCore: false }),
+                makeProgramEx(resolveId("face_pulls"), 3, repIso[0], repIso[1], 60, { isCore: false })
               ]
             },
             {
@@ -5757,8 +5790,8 @@
               subtitle: "Rumänska marklyft, höftlyft & bål",
               exercises: [
                 makeProgramEx(resolveId(hingeId), 4, repMain[0] + 2, repMain[1] + 2, restMain, { isCore: true }),
-                makeProgramEx(resolveId("hip_thrust"), 3, 8, 12, restAcc, { isCore: true }),
-                makeProgramEx(resolveId("leg_ext"), 3, 10, 15, restAcc, { isCore: false }),
+                makeProgramEx(resolveId("hip_thrust"), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
+                makeProgramEx(resolveId("leg_ext"), 3, repIso[0], repIso[1], restAcc, { isCore: false }),
                 makeProgramEx(resolveId("plank"), 2, 30, 45, 60, { isCore: false, unit: "sek", defaultWeight: 0 })
               ]
             }
