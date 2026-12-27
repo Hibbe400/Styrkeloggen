@@ -3603,6 +3603,36 @@
           topSets.reduce((acc, s) => acc + (Number(s.reps) || minR), 0) / Math.max(1, topSets.length)
         );
 
+        // Maxstyrka: jämför de tre bästa arbetsseten med föregående pass via uppskattat 1RM.
+        // Epley: vikt × (1 + reps / 30). Uppvärmningsset och lätta ramp-set exkluderas.
+        const isStrengthProgram = (state.program && state.program.goal === "strength") || progEx.goal === "strength";
+        const bestThreeEstimated1RM = (sets) => {
+          const nonWarmups = sets.filter((s) => !s.isWarmup);
+          if (!nonWarmups.length) return [];
+          const peakWeight = Math.max(...nonWarmups.map((s) => Number(s.weight) || 0));
+          const hasExplicitWarmups = sets.some((s) => s.isWarmup);
+          const work = hasExplicitWarmups
+            ? nonWarmups
+            : nonWarmups.filter((s) => peakWeight === 0 || (Number(s.weight) || 0) >= peakWeight * 0.85);
+          return work
+            .filter((s) => (Number(s.weight) || 0) > 0 && (Number(s.reps) || 0) > 0)
+            .map((s) => (Number(s.weight) || 0) * (1 + (Number(s.reps) || 0) / 30))
+            .sort((a, b) => b - a)
+            .slice(0, 3);
+        };
+        let strengthProgressionReady = false;
+        let strengthProgressionGain = 0;
+        if (isStrengthProgram && hist.length > 1) {
+          const currentBestThree = bestThreeEstimated1RM(lastSets);
+          const previousBestThree = bestThreeEstimated1RM(hist[1].sets || []);
+          if (currentBestThree.length === 3 && previousBestThree.length === 3) {
+            const currentAvg1RM = currentBestThree.reduce((a, b) => a + b, 0) / 3;
+            const previousAvg1RM = previousBestThree.reduce((a, b) => a + b, 0) / 3;
+            strengthProgressionGain = previousAvg1RM > 0 ? (currentAvg1RM / previousAvg1RM) - 1 : 0;
+            strengthProgressionReady = strengthProgressionGain >= 0.02;
+          }
+        }
+
         let nextWorkWeight = maxWeight;
         let nextWorkReps = Math.max(minR, topAvgReps);
         let ready = false;
@@ -3623,8 +3653,9 @@
           const hitTopCeiling =
             topSets.length >= Math.min(targetWorkSets, Math.max(2, targetWorkSets - 1)) &&
             topSets.every((s) => (Number(s.reps) || 0) >= maxR);
+          const shouldIncreaseStrengthWeight = isStrengthProgram && strengthProgressionReady;
 
-          if (hitTopCeiling) {
+          if (shouldIncreaseStrengthWeight || (!isStrengthProgram && hitTopCeiling)) {
             nextWorkWeight = Math.round((maxWeight + step) * 10) / 10;
             nextWorkReps = minR;
             ready = true;
@@ -4306,6 +4337,10 @@
         const nextExName = hasNext ? sess.exercises[idx + 1].name : "";
         const workSetTotal = ex.sets.filter((s) => !s.isWarmup).length || ex.sets.length;
         const warmupSetTotal = ex.sets.filter((s) => s.isWarmup).length;
+        const plannedWorkSets = ex.sets.filter((s) => !s.isWarmup);
+        const plannedWorkWeight = Math.max(0, ...plannedWorkSets.map((s) => Number(s.weight) || 0));
+        const warmupStep = getWeightStepForExercise(ex, plannedWorkWeight);
+        const warmupRampToAdd = plannedWorkWeight > 0 ? buildWarmupRamp(plannedWorkWeight, warmupStep) : [];
         const unitText = isSec ? "sek" : isMeters ? "m" : "reps";
 
         const supersetBannerHtml = hasPartner
@@ -4385,12 +4420,12 @@
               <div></div>
             </div>
 
+            ${warmupSetTotal === 0 && warmupRampToAdd.length > 0 ? `<div style="margin: 8px 0 6px;"><button type="button" class="mini-btn" data-act="add-warmup-ramp" style="border-color: rgba(56, 189, 248, 0.45); color: var(--blue);">+ Lägg till uppvärmning</button></div>` : ""}
             <div>${setsHtml}</div>
 
             <div style="display:flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: 6px;">
               <div style="display:flex; gap: 6px; flex-wrap: wrap;">
                 ${isCardioDistanceExercise(ex) ? "" : `<button type="button" class="mini-btn" data-act="add-set">+ ${isMeters ? "Varv" : "Arbetsset"}</button>`}
-                ${!isSec && !isMeters ? `<button type="button" class="mini-btn" data-act="add-warmup" style="border-color: rgba(56, 189, 248, 0.45); color: var(--blue);">+ Uppvärmning</button>` : ""}
                 ${ex.sets.length > 1 ? `<button type="button" class="mini-btn danger" data-act="remove-last-set">− Ta bort sista</button>` : ""}
               </div>
               ${isCardioDistanceExercise(ex) ? "" : `<button type="button" class="mini-btn" data-act="manual-rest">Starta vila (${formatSeconds(ex.restSec)})</button>`}
@@ -4517,13 +4552,19 @@
           ex.sets.push({ weight: lastWork.weight, reps: lastWork.reps, isWarmup: false, done: false, rir: "" });
           saveState();
           renderActiveFocusSession();
-        } else if (act === "add-warmup") {
-          const topW = Math.max(...ex.sets.map((item) => Number(item.weight) || 0), 20);
-          const step = getWeightStepForExercise(ex, topW);
-          const warmW = Math.max(step, Math.round((topW * 0.6) / step) * step);
+        } else if (act === "add-warmup-ramp") {
+          if (ex.sets.some((item) => item.isWarmup)) return;
+          const workSets = ex.sets.filter((item) => !item.isWarmup);
+          const targetWeight = Math.max(0, ...workSets.map((item) => Number(item.weight) || 0));
+          const step = getWeightStepForExercise(ex, targetWeight);
+          const ramp = targetWeight > 0 ? buildWarmupRamp(targetWeight, step) : [];
+          if (!ramp.length) {
+            showToast("Det finns ingen lämplig uppvärmningsstege för den här vikten.");
+            return;
+          }
           const firstWorkIdx = ex.sets.findIndex((item) => !item.isWarmup);
           const insertAt = firstWorkIdx === -1 ? ex.sets.length : firstWorkIdx;
-          ex.sets.splice(insertAt, 0, { weight: warmW, reps: 5, isWarmup: true, done: false, rir: "" });
+          ex.sets.splice(insertAt, 0, ...ramp.map((item) => ({ ...item, done: false, rir: "" })));
           saveState();
           renderActiveFocusSession();
         } else if (act === "del-set") {
@@ -5624,7 +5665,7 @@
                 title: "Pass B – Höftfällning, Lutande Press & Lats",
                 subtitle: "Baksida lår, säte + vertikal drag/press",
                 exercises: [
-                  makeProgramEx(resolveId(hingeId), 3, repMain[0], repMain[1], restMain, { isCore: true }),
+                  makeProgramEx(resolveId(hingeId), 3, repMain[0], repMain[1] + 2, restMain, { isCore: true }),
                   makeProgramEx(resolveId(incPressId), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
                   makeProgramEx(resolveId(vertPullId), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
                   makeProgramEx(resolveId(legAccId), 3, repAcc[0], repAcc[1], restAcc, { isCore: true }),
