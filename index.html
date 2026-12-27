@@ -3650,10 +3650,18 @@
           readyReps = nextWorkReps > topAvgReps;
           goalText = `Bygg ut till ${desiredWorkCount} arbetsset @ ${nextWorkWeight} kg × ${nextWorkReps} (kortare uppvärmning sparar energi)`;
         } else {
+          // Repetitionsbaserad reservregel även för Maxstyrka:
+          // de tre bästa arbetsseten på toppvikten måste nå övre repgränsen.
+          // Ett eventuellt fjärde set med färre reps ska inte blockera progressionen.
+          const topThreeSets = [...topSets]
+            .sort((a, b) => (Number(b.reps) || 0) - (Number(a.reps) || 0))
+            .slice(0, 3);
+          const requiredCeilingSets = Math.min(3, targetWorkSets);
           const hitTopCeiling =
-            topSets.length >= Math.min(targetWorkSets, Math.max(2, targetWorkSets - 1)) &&
-            topSets.every((s) => (Number(s.reps) || 0) >= maxR);
-          const shouldIncreaseStrengthWeight = isStrengthProgram && strengthProgressionReady;
+            topThreeSets.length >= requiredCeilingSets &&
+            topThreeSets.every((s) => (Number(s.reps) || 0) >= maxR);
+          const shouldIncreaseStrengthWeight =
+            isStrengthProgram && (strengthProgressionReady || hitTopCeiling);
 
           if (shouldIncreaseStrengthWeight || (!isStrengthProgram && hitTopCeiling)) {
             nextWorkWeight = Math.round((maxWeight + step) * 10) / 10;
