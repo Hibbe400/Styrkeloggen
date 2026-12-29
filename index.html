@@ -2682,6 +2682,7 @@
         { id: "leg_ext", name: "Benspark (maskin)", cat: "Ben", defaultWeight: 40, unit: "reps", alternatives: ["squat", "leg_press", "goblet_squat"], tip: "Pausa en halv sekund i toppläget och sänk kontrollerat." },
         { id: "hip_thrust", name: "Höftlyft / Lårcurl", cat: "Ben", defaultWeight: 50, unit: "reps", alternatives: ["barbell_hip_thrust", "leg_curl", "rdl"], tip: "Fokusera på att spänna sätet i toppläget utan att översträcka ländryggen." },
         { id: "barbell_hip_thrust", name: "Höftlyft med skivstång (Hip Thrust)", cat: "Ben", defaultWeight: 70, unit: "reps", alternatives: ["hip_thrust", "rdl", "seated_leg_curl"], tip: "Håll hakan lätt mot bröstet och pressa genom hälarna tills höften är helt utsträckt." },
+        { id: "glute_drive_machine", name: "Sätespress i maskin (Glute Drive)", cat: "Ben", defaultWeight: 40, unit: "reps", alternatives: ["leg_press", "seated_leg_curl"], tip: "Ställ in rygg- och höftdynan bekvämt. Pressa höften kontrollerat och undvik att översträcka ländryggen." },
         { id: "leg_curl", name: "Lårcurl (sittande/liggande)", cat: "Ben", defaultWeight: 35, unit: "reps", alternatives: ["seated_leg_curl", "lying_leg_curl", "rdl"], tip: "Håll höften stilla mot dynan och bromsa vikten tillbaka." },
         { id: "seated_leg_curl", name: "Sittande lårcurl", cat: "Ben", defaultWeight: 40, unit: "reps", alternatives: ["lying_leg_curl", "leg_curl", "rdl"], tip: "Lås lårkudden stadigt och dra hälarna så långt bak under sätet som möjligt." },
         { id: "lying_leg_curl", name: "Liggande lårcurl", cat: "Ben", defaultWeight: 30, unit: "reps", alternatives: ["seated_leg_curl", "leg_curl", "rdl"], tip: "Pressa höftbenen lätt ner i bänken så inte ländryggen tar över." },
@@ -2747,6 +2748,7 @@
         { id: "concentration_curl", name: "Koncentrationscurl", cat: "Armar", defaultWeight: 12, unit: "reps", alternatives: ["preacher_curl", "biceps"], tip: "Stöd armbågen mot insidan av låret och fokusera på en stark toppkontraktion." },
         { id: "cable_curl", name: "Bicepscurl i kabel", cat: "Armar", defaultWeight: 20, unit: "reps", alternatives: ["biceps", "barbell_curl", "preacher_curl"], tip: "Konstant spänning i hela rörelsen – kläm till i toppläget." },
         { id: "triceps", name: "Triceps pushdowns", cat: "Armar", defaultWeight: 25, unit: "reps", alternatives: ["triceps_overhead", "skullcrushers", "triceps_dips_machine"], tip: "Lås armbågarna intill kroppen och sträck ut armen helt i botten." },
+        { id: "cable_triceps_pushdown", name: "Tricepspress i kabel", cat: "Armar", defaultWeight: 15, unit: "reps", alternatives: ["triceps", "triceps_dips_machine", "triceps_overhead"], tip: "Stå stadigt nära kabelstationen, håll armbågarna intill kroppen och pressa handtaget lugnt nedåt." },
         { id: "triceps_overhead", name: "Triceps extension över huvud", cat: "Armar", defaultWeight: 18, unit: "reps", alternatives: ["triceps", "skullcrushers", "close_grip_bench"], tip: "Sträcker långa huvudet av triceps – håll armbågarna pekande uppåt." },
         { id: "skullcrushers", name: "Skullcrushers / French press", cat: "Armar", defaultWeight: 22, unit: "reps", alternatives: ["triceps_overhead", "triceps", "close_grip_bench"], tip: "Sänk EZ-stång eller hantlar kontrollerat mot pannan/bakom huvudet och pressa rakt upp." },
         { id: "triceps_dips_machine", name: "Triceps dips i maskin / bänk", cat: "Armar", defaultWeight: 45, unit: "reps", alternatives: ["dips", "triceps", "close_grip_bench"], tip: "Håll överkroppen upprätt och pressa handtagen rakt nedåt med triceps." },
@@ -2761,6 +2763,7 @@
         { id: "ab_wheel", name: "Ab wheel / Magrulle", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "hanging_knee", "cable_crunch"], tip: "Rulla framåt med spänd mage utan att tappa svanken." },
         { id: "hanging_knee", name: "Hängande knälyft", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["ab_wheel", "cable_crunch", "weighted_crunch"], tip: "Rulla upp bäckenet i toppen så magmusklerna verkligen drar ihop sig." },
         { id: "cable_crunch", name: "Cable crunch (magcrunch i kabel)", cat: "Bål", defaultWeight: 30, unit: "reps", alternatives: ["weighted_crunch", "ab_wheel", "hanging_knee"], tip: "Håll höften stilla och böj bröstryggen nedåt mot låren med magen." },
+        { id: "recumbent_bike", name: "Motionscykel med ryggstöd", cat: "Kondition", defaultWeight: 0, unit: "sek", alternatives: ["hyrox_rowing", "hyrox_skierg"], tip: "Ställ in sätet så knät fortfarande är lätt böjt när pedalen är längst bort. Börja med lugnt motstånd och jämnt tempo." },
         { id: "side_plank", name: "Sidoplankan (Side Plank)", cat: "Bål", defaultWeight: 0, unit: "sek", alternatives: ["plank", "pallof_press"], tip: "Lyft höften högt så kroppen bildar en rak linje och träna sneda magmusklerna." },
         { id: "dead_bug", name: "Dead bug / Bird dog", cat: "Bål", defaultWeight: 0, unit: "reps", alternatives: ["plank", "pallof_press"], tip: "Pressa ländryggen lätt mot golvet och sträck ut motsatt arm och ben långsamt." },
         { id: "weighted_crunch", name: "Sit-ups / Crunches med vikt", cat: "Bål", defaultWeight: 10, unit: "reps", alternatives: ["cable_crunch", "hanging_knee"], tip: "Lyft skulderbladen från golvet med kontroll utan att dra i nacken." },
@@ -5572,8 +5575,10 @@
           ? makeProgramEx(resolveId(finisherBId), 5, 60, 60, 60, { name: "Konditions-finisher: Snabba knäuppdrag / Hopprep (10 min)", isCore: false })
           : makeProgramEx(resolveId(finisherBId), 5, 250, 300, 60, { name: "Konditions-finisher: SkiErg-intervaller (10 min)", isCore: false });
 
-        const finisherC = makeProgramEx(resolveId("hyrox_carry"), 3, 40, 40, 60, {
-          name: "Metabolisk finisher: Farmers Carry (3 × 40 m)",
+        const finisherCId = resolveId("hyrox_carry");
+        const finisherC = makeProgramEx(finisherCId, 3, 40, 40, 60, {
+          name: finisherCId === "recumbent_bike" ? "Motionscykel – lugna intervaller" : "Metabolisk finisher: Farmers Carry (3 × 40 m)",
+          unit: finisherCId === "recumbent_bike" ? "sek" : "m",
           isCore: false
         });
 
@@ -5728,14 +5733,46 @@
         };
       }
 
+      const MACHINE_EXERCISE_MAP = {
+        // Ben/säte: välj sittande eller ryggstödda maskiner framför fria,
+        // balanskrävande lyft.
+        squat: "leg_press", front_squat: "leg_press", goblet_squat: "leg_press", hack_squat: "leg_press", sumo_squat: "leg_press", jump_squats: "leg_press",
+        bulgarian_split: "leg_ext", lunges: "leg_press", step_ups: "leg_ext",
+        deadlift: "glute_drive_machine", trap_bar: "glute_drive_machine", back_ext: "glute_drive_machine",
+        rdl: "seated_leg_curl", single_leg_rdl: "seated_leg_curl", leg_curl: "seated_leg_curl", lying_leg_curl: "seated_leg_curl",
+        hip_thrust: "glute_drive_machine", barbell_hip_thrust: "glute_drive_machine", calf_raise: "seated_calf_raise",
+        // Bröst/axlar/rygg: sittande pressar, bröststött rodd och kabeldrag.
+        bench: "chest_press_machine", db_bench: "chest_press_machine", floor_press: "chest_press_machine", pushups: "chest_press_machine", close_grip_bench: "chest_press_machine",
+        incline_db: "incline_chest_machine", incline_bench: "incline_chest_machine", db_flyes: "pec_deck",
+        ohp: "machine_shoulder_press", db_shoulder_press: "machine_shoulder_press", kb_clean_press: "machine_shoulder_press", arnold_press: "machine_shoulder_press", pike_pushups: "machine_shoulder_press",
+        lateral_raise: "cable_lateral", kb_halo: "cable_lateral", upright_row: "cable_lateral", rear_delt_fly: "reverse_pec_deck",
+        db_row: "machine_row", barbell_row: "machine_row", tbar_row: "machine_row", gorilla_row: "machine_row", shrugs: "machine_row",
+        pullups: "lat_pulldown_close", straight_arm_pulldown: "lat_pulldown_close",
+        dips: "triceps_dips_machine",
+        // Armar/bål: kabelövningar med enkel inställning.
+        biceps: "cable_curl", barbell_curl: "cable_curl", hammer_curl: "cable_curl", preacher_curl: "cable_curl", incline_curl: "cable_curl", concentration_curl: "cable_curl",
+        triceps: "cable_triceps_pushdown", triceps_overhead: "cable_triceps_pushdown", skullcrushers: "cable_triceps_pushdown", triceps_kickback: "cable_triceps_pushdown",
+        plank: "cable_crunch", dead_bug: "pallof_press", side_plank: "pallof_press", turkish_getup: "pallof_press", kb_pull_through: "pallof_press",
+        russian_twist: "cable_crunch", ab_wheel: "cable_crunch", hanging_knee: "cable_crunch", weighted_crunch: "cable_crunch",
+        // Konditionsmaskin i stället för fria eller kroppsviktsbaserade alternativ.
+        hyrox_run: "recumbent_bike", hyrox_indoor_cardio: "recumbent_bike", hyrox_home_ski: "recumbent_bike",
+        hyrox_sled_push: "leg_press", hyrox_home_sled_push: "leg_press", hyrox_sled_pull: "machine_row",
+        hyrox_burpees: "leg_press", hyrox_wallballs: "leg_press", hyrox_thrusters: "machine_shoulder_press", db_man_makers: "chest_press_machine",
+        hyrox_carry: "recumbent_bike"
+      };
+
       function buildProgramFromWizard() {
         const isCustom = wizardState.mode === "custom";
         const isStrength = wizardState.goal === "strength";
         const isHyrox = wizardState.goal === "hyrox";
         const isFatLoss = wizardState.goal === "fatloss";
         const isHome = wizardState.equipment === "home_dumbbells";
+        const isMachines = wizardState.equipment === "machines_only";
         const spareBack = wizardState.spareLowerBack;
-        const resolveId = (id) => wizardState.customSwaps[id] || id;
+        const resolveId = (id) => {
+          const selectedId = wizardState.customSwaps[id] || id;
+          return isMachines ? (MACHINE_EXERCISE_MAP[selectedId] || selectedId) : selectedId;
+        };
 
         if (isCustom) {
           initCustomBuilderDays(wizardState.customDaysCount);
@@ -5784,11 +5821,11 @@
 
         // Repetitionsspann per mål: maxstyrka prioriterar tunga baslyft men
         // behåller tillräcklig volym via kompletterande övningar och isolationsarbete.
-        const repMain = isStrength ? [3, 5] : [6, 10];
-        const repAcc = isStrength ? [5, 8] : [8, 12];
-        const repIso = isStrength ? [8, 12] : [10, 15];
-        const restMain = isStrength ? 180 : 120;
-        const restAcc = isStrength ? 120 : 75;
+        const repMain = isStrength ? (isMachines ? [6, 8] : [3, 5]) : [6, 10];
+        const repAcc = isStrength ? (isMachines ? [8, 10] : [5, 8]) : [8, 12];
+        const repIso = isStrength ? (isMachines ? [10, 12] : [8, 12]) : [10, 15];
+        const restMain = isStrength ? (isMachines ? 150 : 180) : 120;
+        const restAcc = isStrength ? (isMachines ? 90 : 120) : 75;
 
         const squatId = isHome ? "goblet_squat" : "squat";
         const hingeId = isHome ? "rdl" : spareBack ? "rdl" : "deadlift";
@@ -6028,6 +6065,16 @@
           ]
         };
       }
+
+      const buildProgramFromWizardBase = buildProgramFromWizard;
+      buildProgramFromWizard = function () {
+        const program = buildProgramFromWizardBase();
+        if (program && wizardState.equipment === "machines_only" && wizardState.goal !== "hyrox" && wizardState.mode !== "custom") {
+          if (!/Maskingym/.test(program.name || "")) program.name = `${program.name} – Maskingym`;
+          program.equipment = "machines_only";
+        }
+        return program;
+      };
 
       function renderWizardStep() {
         const mode = wizardState.mode;
@@ -6370,8 +6417,18 @@
               <span class="badge ${wizardState.equipment === "home_dumbbells" ? "badge-emerald" : ""}">${wizardState.equipment === "home_dumbbells" ? "Vald" : "Välj"}</span>
             </button>
 
+            ${wizardState.goal !== "hyrox" ? `
+              <button type="button" class="choice-card ${wizardState.equipment === "machines_only" ? "selected" : ""}" data-wiz-eq="machines_only">
+                <div>
+                  <div style="font-weight: 800; font-size: 0.96rem;">Maskingym (maskiner &amp; kabelstationer)</div>
+                  <div style="font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px;">Stabila, lättinställda övningar med stöd för kroppen – ett enkelt upplägg för nybörjare och ovana.</div>
+                </div>
+                <span class="badge ${wizardState.equipment === "machines_only" ? "badge-emerald" : ""}">${wizardState.equipment === "machines_only" ? "Vald" : "Välj"}</span>
+              </button>
+            ` : ""}
+
             ${
-              wizardState.goal !== "hyrox"
+              wizardState.goal !== "hyrox" && wizardState.equipment !== "machines_only"
                 ? `<div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);">
                     <button type="button" class="choice-card ${wizardState.spareLowerBack ? "selected" : ""}" id="wizSpareBackToggle">
                       <div>
