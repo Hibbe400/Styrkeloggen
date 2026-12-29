@@ -863,6 +863,28 @@
       animation: pulseEmerald 1s infinite alternate;
     }
 
+    .timer-restore-btn {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(76px + var(--safe-bottom));
+      z-index: 41;
+      border: 1px solid var(--amber);
+      border-radius: 999px;
+      padding: 9px 16px;
+      background: rgba(30, 41, 59, 0.98);
+      color: var(--amber-text);
+      font-size: 0.82rem;
+      font-weight: 800;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+    }
+    .ios-device .timer-restore-btn { bottom: calc(78px + env(safe-area-inset-bottom)); min-height: 44px; }
+    @media (max-width: 430px) {
+      .timer-main-row { flex-wrap: wrap; }
+      .timer-controls { flex-wrap: wrap; justify-content: flex-end; }
+      .timer-controls .t-btn { min-height: 34px; padding: 0 7px; }
+    }
+
     @keyframes pulseEmerald {
       from { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
       to { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
@@ -1191,6 +1213,18 @@
     .ios-device .focus-card .step-input { min-width: 34px; font-size: 16px; font-weight: 800; }
     .ios-device .focus-card .check-btn { width: 52px; height: 54px; }
     .ios-device .focus-card .set-del-btn { width: 34px; height: 42px; }
+    @media (max-width: 430px) {
+      .ios-device .focus-card { padding: 12px; }
+      .ios-device .focus-card .sets-header,
+      .ios-device .focus-card .set-row { grid-template-columns: 24px minmax(0, 1fr) minmax(0, 1fr) 42px 24px; gap: 4px; }
+      .ios-device .focus-card .sets-header.single-metric,
+      .ios-device .focus-card .set-row.single-metric { grid-template-columns: 24px minmax(0, 1fr) 42px 24px; gap: 4px; }
+      .ios-device .focus-card .stepper { min-width: 0; }
+      .ios-device .focus-card .step-btn { width: 26px; min-width: 26px; font-size: 1.15rem; }
+      .ios-device .focus-card .step-input { min-width: 0; padding: 0; font-size: 16px; }
+      .ios-device .focus-card .check-btn { width: 42px; }
+      .ios-device .focus-card .set-del-btn { width: 24px; }
+    }
     .ios-device .focus-card .mini-btn,
     .ios-device #exitWorkoutToLobbyBtn,
     .ios-device #finishWorkoutTopBtn { min-height: 46px; padding: 10px 13px; font-size: 0.9rem; }
@@ -1627,6 +1661,7 @@
         <button type="button" class="t-btn" id="timerPlusBtn">+30s</button>
         <button type="button" class="t-btn amber" id="timerToggleBtn">Start</button>
         <button type="button" class="t-btn" id="timerSkipBtn">Nollställ</button>
+        <button type="button" class="t-btn" id="timerHideBtn" aria-label="Dölj vilotimer" title="Dölj vilotimer">Dölj</button>
       </div>
     </div>
 
@@ -1637,6 +1672,7 @@
       <button type="button" class="rir-btn" data-rir="0 / Max">Max (0 kvar)</button>
     </div>
   </div>
+  <button type="button" id="timerRestoreBtn" class="timer-restore-btn" style="display:none;" aria-label="Visa vilotimer">Visa vilotimer</button>
 
   <!-- ========================================================================
        BOTTENNAVIGATION (5 flikar: Träna, Schema, Pass, Kalender, Grafer)
@@ -3736,7 +3772,8 @@
         targetExIdx: null,
         targetSetIdx: null,
         selectedRir: "",
-        returnToExIdx: null
+        returnToExIdx: null,
+        hidden: false
       };
 
       function getRestTimerSnapshot() {
@@ -3750,6 +3787,7 @@
           targetSetIdx: timer.targetSetIdx,
           selectedRir: timer.selectedRir || "",
           returnToExIdx: timer.returnToExIdx,
+          hidden: Boolean(timer.hidden),
           label: document.getElementById("timerExerciseLabel")?.textContent || ""
         };
       }
@@ -3765,6 +3803,7 @@
         timer.targetSetIdx = Number.isInteger(snapshot.targetSetIdx) ? snapshot.targetSetIdx : null;
         timer.selectedRir = snapshot.selectedRir || "";
         timer.returnToExIdx = Number.isInteger(snapshot.returnToExIdx) ? snapshot.returnToExIdx : null;
+        timer.hidden = Boolean(snapshot.hidden);
         if (snapshot.label) document.getElementById("timerExerciseLabel").textContent = snapshot.label;
       }
 
@@ -3796,8 +3835,10 @@
         const toggleBtn = document.getElementById("timerToggleBtn");
         const statusText = document.getElementById("timerStatusText");
         const rirBar = document.getElementById("rirBar");
+        const restoreBtn = document.getElementById("timerRestoreBtn");
         if (!dock || !disp || !toggleBtn || !statusText || !rirBar) return;
 
+        if (restoreBtn) restoreBtn.style.display = timer.hidden && state.activeSession && document.getElementById("view-train")?.classList.contains("active") ? "block" : "none";
         disp.textContent = formatSeconds(timer.remaining);
         dock.classList.toggle("running", timer.running);
         dock.classList.toggle("finished", timer.finished);
@@ -3910,6 +3951,20 @@
         timer.finished = false;
         timer.endAt = null;
         timer.remaining = timer.duration || 180;
+        renderTimerUI();
+        saveState();
+      });
+
+      document.getElementById("timerHideBtn").addEventListener("click", () => {
+        timer.hidden = true;
+        updateTimerDockVisibility(document.getElementById("view-train").classList.contains("active"));
+        renderTimerUI();
+        saveState();
+      });
+
+      document.getElementById("timerRestoreBtn").addEventListener("click", () => {
+        timer.hidden = false;
+        updateTimerDockVisibility(document.getElementById("view-train").classList.contains("active"));
         renderTimerUI();
         saveState();
       });
@@ -4034,8 +4089,11 @@
       function updateTimerDockVisibility(isTrainTabActive) {
         const dock = document.getElementById("timerDock");
         const shell = document.querySelector(".app-shell");
-        const shouldShow = Boolean(isTrainTabActive && state.activeSession);
+        const hasActiveSession = Boolean(isTrainTabActive && state.activeSession);
+        const shouldShow = Boolean(hasActiveSession && !timer.hidden);
         if (dock) dock.style.display = shouldShow ? "block" : "none";
+        const restoreBtn = document.getElementById("timerRestoreBtn");
+        if (restoreBtn) restoreBtn.style.display = hasActiveSession && timer.hidden ? "block" : "none";
         if (shell) shell.classList.toggle("has-timer-dock", shouldShow);
       }
 
@@ -4493,6 +4551,7 @@
             </div>
 
             ${warmupSetTotal === 0 && warmupRampToAdd.length > 0 ? `<div style="margin: 8px 0 6px;"><button type="button" class="mini-btn" data-act="add-warmup-ramp" style="border-color: rgba(56, 189, 248, 0.45); color: var(--blue);">+ Lägg till uppvärmning</button></div>` : ""}
+            ${warmupSetTotal >= 3 && plannedWorkWeight > 0 ? `<div style="margin: 8px 0 6px;"><button type="button" class="mini-btn" data-act="add-extra-warmup" style="border-color: rgba(56, 189, 248, 0.45); color: var(--blue);">+ Extra uppvärmningsset</button></div>` : ""}
             <div>${setsHtml}</div>
 
             <div style="display:flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin-top: 6px;">
@@ -4529,7 +4588,7 @@
 
       document.getElementById("activeFocusCardContainer").addEventListener("focusin", (e) => {
         if (!document.documentElement.classList.contains("ios-device")) return;
-        const input = e.target.closest('input[data-act="w-in"]');
+        const input = e.target.closest('input[data-act="w-in"], input[data-act="r-in"]');
         if (input) input.select();
       });
 
@@ -4655,6 +4714,28 @@
           const firstWorkIdx = ex.sets.findIndex((item) => !item.isWarmup);
           const insertAt = firstWorkIdx === -1 ? ex.sets.length : firstWorkIdx;
           ex.sets.splice(insertAt, 0, ...ramp.map((item) => ({ ...item, done: false, rir: "" })));
+          saveState();
+          renderActiveFocusSession();
+        } else if (act === "add-extra-warmup") {
+          const workSets = ex.sets.filter((item) => !item.isWarmup);
+          const warmupSets = ex.sets.filter((item) => item.isWarmup);
+          const targetWeight = Math.max(0, ...workSets.map((item) => Number(item.weight) || 0));
+          const lastWarmupWeight = warmupSets.length
+            ? Number(warmupSets[warmupSets.length - 1].weight) || 0
+            : 0;
+          const step = getWeightStepForExercise(ex, targetWeight);
+          const midpoint = (lastWarmupWeight + targetWeight) / 2;
+          let extraWeight = Math.round(midpoint / step) * step;
+          if (extraWeight <= lastWarmupWeight) extraWeight = lastWarmupWeight + step;
+          extraWeight = Math.min(targetWeight - step, extraWeight);
+          extraWeight = Math.round(extraWeight * 10) / 10;
+          if (targetWeight <= 0 || extraWeight <= lastWarmupWeight || extraWeight >= targetWeight) {
+            showToast("Det finns inte tillräckligt med viktutrymme för ytterligare ett uppvärmningsset.");
+            return;
+          }
+          const firstWorkIdx = ex.sets.findIndex((item) => !item.isWarmup);
+          const insertAt = firstWorkIdx === -1 ? ex.sets.length : firstWorkIdx;
+          ex.sets.splice(insertAt, 0, { weight: extraWeight, reps: 1, isWarmup: true, done: false, rir: "" });
           saveState();
           renderActiveFocusSession();
         } else if (act === "del-set") {
